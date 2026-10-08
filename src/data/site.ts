@@ -106,7 +106,7 @@ export const PERFILES = [
 
 export const PASOS = [
   { t: 'Reserva tu lugar', d: 'Te registras en un minuto. Es gratis.' },
-  { t: 'Confirma por WhatsApp', d: 'Nos escribes con un toque y ahí mismo recibes tu enlace de acceso.' },
+  { t: 'Confirma por WhatsApp', d: 'Ahí recibes tu enlace de acceso y los recordatorios.' },
   { t: 'Conéctate el jueves', d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
 ];
 
