@@ -39,9 +39,10 @@ Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en pu
 |---|---|---|
 | `wa-agente` | Webhook de Zernio → agente con Claude **Sonnet 5.5** (effort low, fallbacks default) → registra y responde por WhatsApp. Agrupa mensajes seguidos (7 s). Pasa a persona (pausa el chat) si lo piden o para bajas | Publicada; **falta conectar Zernio** |
 | `id-envios` | pg_cron cada minuto → manda la cola de `comunidad.mensajes`. Hoy: correo de confirmación por Resend (con .ics) | **Funcionando** (probado) |
-| `id-panel` | API del panel: código por correo, resumen, registros, Meet, invitación, chats, facturas | **Funcionando** |
+| `id-panel` | API del panel: código por correo, resumen, registros, Meet, invitación, chats, facturas, crear salas | **Funcionando** |
+| `id-salas` | Crea la sala de Meet de las 2 próximas clases (API de Meet: acceso abierto, solo el anfitrión presenta, reporte de asistencia, grabación automática) y el evento en el Calendar de rodrigo@canseco.mx. Cron diario 9 am CDMX + botón en el panel | Publicada; **falta agregar el permiso `meetings.space.created` en la delegación** |
 
-Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅. Pendientes: `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. El secreto del cron (`id_cron`) vive en el Vault.
+Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGLE_SA_KEY` ✅. Pendientes: `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. El secreto del cron (`id_cron`) vive en el Vault.
 
 ## Proveedores y costos
 - **WhatsApp: Zernio** (mismo número de la Expo, +52 55 9448 6140). México: marketing US$0.0397, utilidad/servicio US$0.0085. Desde 1-oct-2026 se cobran respuestas de servicio después de 1,000/mes por número y la utilidad dentro de la ventana. Ventana gratuita desde anuncio de clic a WhatsApp: Zernio dice "hasta 7 días", YCloud/Meta dicen 72 h → verificar con el campo de precio de cada mensaje.
@@ -51,7 +52,7 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅. Pendie
 
 ## Pendientes (en orden)
 1. **Zernio:** se resuelve el problema de pago (jueves 9 oct) → cargar secretos → apuntar webhook de mensajes entrantes a `https://rkuveeimojmhdkajzpca.supabase.co/functions/v1/wa-agente` (decidir si se quita el webhook de la Expo) → cambiar nombre visible del número → prueba real.
-2. **Meet automático:** el sistema crea la sala de cada jueves con la API de Google Calendar (cuenta de servicio con delegación de dominio en Workspace) y la guarda en `sesiones.meet_url`. Rodrigo debe crear la cuenta de servicio y dar el permiso. Mientras: pegar el enlace del evento recurrente en el panel.
+2. **Meet automático:** función `id-salas` lista. Cuenta de servicio `salas-meet@inmobiliarios-digitales.iam.gserviceaccount.com` (proyecto Google Cloud "Inmobiliarios Digitales", ID de cliente 110495563762681968880), secreto `GOOGLE_SA_KEY` cargado. Falta: agregar `https://www.googleapis.com/auth/meetings.space.created` a la delegación de dominio (ya tiene calendar.events y meetings.space.readonly) y probar con "Crear salas ahora".
 3. **Plantillas de WhatsApp** (`docs/plantillas-whatsapp.md`): alta en Zernio y aprobación de Meta. Luego: confirmación, calentamiento diario, recordatorios, enlace 6:50 pm, invitación, gracias / te la perdiste.
 4. **Botón "Activar invitación"** → mandar la invitación por WhatsApp a quienes entraron (ya guarda la hora).
 5. **`/aplicar`** conectado a GHL (pipeline de GogoBot).

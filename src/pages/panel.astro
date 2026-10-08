@@ -44,12 +44,15 @@ const API = `${DB.url}/functions/v1/id-panel`;
     <div class="kpis" id="kpis"><p class="muted">Cargando datos…</p></div>
 
     <section class="card">
-      <div class="head"><h2>Sala de Google Meet</h2><span class="muted small">Todos los enlaces personales redirigen aquí.</span></div>
-      <form id="f-meet" class="row">
-        <input id="meet" type="url" placeholder="https://meet.google.com/abc-defg-hij" />
-        <button class="btn btn--navy">Guardar</button>
-      </form>
-      <p class="msg" id="meet-msg"></p>
+      <div class="head"><h2>Salas de Google Meet</h2><span class="muted small">Se crean solas cada día a las 9:00 am para las 2 próximas clases (acceso abierto, solo tú presentas, reporte de asistencia).</span></div>
+      <div class="row"><button class="btn btn--navy" id="crear-salas">Crear salas ahora</button><span class="msg" id="salas-msg"></span></div>
+      <details class="mt"><summary class="small">Sala de respaldo (se usa si una clase no tiene sala propia)</summary>
+        <form id="f-meet" class="row mt">
+          <input id="meet" type="url" placeholder="https://meet.google.com/abc-defg-hij" />
+          <button class="btn btn--ghost">Guardar</button>
+        </form>
+        <p class="msg" id="meet-msg"></p>
+      </details>
     </section>
 
     <section class="card">
@@ -154,7 +157,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         datos.sesiones.map((s: any) => {
           const f = String(s.fecha).slice(0, 10);
           const esHoy = f === hoy;
-          return `<tr><td><b>${fFecha(f)}</b><div class="small muted">${esc(s.titulo ?? '')}</div></td>
+          return `<tr><td><b>${fFecha(f)}</b><div class="small muted">${esc(s.titulo ?? '')}</div>${s.meet_url ? `<a class="small" href="${esc(s.meet_url)}" target="_blank" rel="noopener">Sala: ${esc(s.meet_url.replace('https://', ''))}</a>` : s.sala_error ? `<div class="small" style="color:var(--red)">Sala: ${esc(s.sala_error).slice(0, 120)}</div>` : '<div class="small muted">Sala: pendiente</div>'}</td>
             <td>${s.registros}</td><td>${s.calificados} <small class="muted">${pct(s.calificados, s.registros)}</small></td><td>${s.por_whatsapp}</td>
             <td>${s.entraron} <small class="muted">${pct(s.entraron, s.registros)}</small></td><td>${s.en_invitacion}</td><td>${s.clic_aplicar}</td><td>${s.solicitudes}</td>
             <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>
@@ -225,6 +228,13 @@ const API = `${DB.url}/functions/v1/id-panel`;
       if (b.dataset.reanudar) { b.disabled = true; await api('reanudar_chat', { whatsapp: b.dataset.reanudar }); await cargar(); }
     });
 
+    $('crear-salas').addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement; b.disabled = true; $('salas-msg').textContent = 'Creando…';
+      const r = await api('crear_salas');
+      const res = (r.resultados ?? []) as any[];
+      $('salas-msg').textContent = res.length ? res.map((x) => `${fFecha(x.fecha)}: ${x.estado === 'error' ? 'error' : x.estado === 'ya_tenia' ? 'ya tenía sala' : 'creada ✓'}`).join(' · ') : (r.error ?? 'Sin clases próximas');
+      b.disabled = false; await cargar();
+    });
     $('f-meet').addEventListener('submit', async (e) => {
       e.preventDefault();
       const r = await api('guardar_meet', { meet_url: ($('meet') as HTMLInputElement).value.trim() });
@@ -253,6 +263,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .login h1 { font-size: 28px; }
     .stack { display: grid; gap: 12px; }
     .stack[hidden], [hidden] { display: none !important; }
+    .mt { margin-top: 12px; }
     .msg { font-size: 14px; color: var(--muted); min-height: 1em; }
     .muted { color: var(--muted); }
     .small { font-size: 13px; }

@@ -77,7 +77,7 @@ async function sesionValida(req: Request) {
 async function resumen() {
   const [lista, sesiones, totales, paises, origen, gasto, facturas, chats, meet] = await Promise.all([
     clases(),
-    sql`select s.id, s.fecha, s.slug, s.titulo, s.inicio, s.meet_url, s.invitacion_activada_en,
+    sql`select s.id, s.fecha, s.slug, s.titulo, s.inicio, s.meet_url, s.invitacion_activada_en, s.sala_creada_en, s.sala_error, s.google_event_id,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id)::int as registros,
           (select count(*) from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id where r.sesion_id = s.id and c.calificado)::int as calificados,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id and r.fuente = 'whatsapp')::int as por_whatsapp,
@@ -165,6 +165,13 @@ Deno.serve(async (req) => {
         const [r] = await sql`update comunidad.sesiones set invitacion_activada_en = coalesce(invitacion_activada_en, now()) where id = ${s.id} returning invitacion_activada_en`;
         await sql`insert into comunidad.eventos (sesion_id, tipo, datos) values (${s.id}, 'invitacion_activada', ${sql.json({ por: admin })})`;
         return json({ ok: true, activada_en: r.invitacion_activada_en });
+      }
+      case 'crear_salas': {
+        const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
+        const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/id-salas`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cron-secret': s.v }, body: JSON.stringify(b.fecha ? { fecha: b.fecha } : {}),
+        });
+        return json(await r.json().catch(() => ({ ok: false, error: 'id-salas' })));
       }
       case 'reanudar_chat': {
         await sql`update comunidad.conversaciones set pausado = false, actualizado_en = now() where whatsapp = ${b.whatsapp}`;
