@@ -1,0 +1,64 @@
+# inmobiliariosdigitales.com: estado del proyecto
+
+**Última actualización:** 8 de octubre de 2026
+**En línea:** https://inmobiliariosdigitales.com (HTTPS Let's Encrypt)
+**Código:** este repositorio → GitHub privado `RooCanseco/inmobiliariosdigitales-web`
+**Deploy:** Easypanel `vps_canseco` → app `inmobiliariosdigitales-web` (Dockerfile, puerto 80). El Auto Deploy no es confiable: **después de cada push hay que dar Deploy**.
+**DNS (Hostinger):** `A @` y `A www` → `76.13.224.116`; registros de Resend (DKIM `resend._domainkey`, SPF/MX en `send.`, DMARC). No tocar.
+
+## Qué es
+Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo y gratuita **cada jueves 7:00 pm CDMX** por Google Meet. Rodrigo Canseco aparece como **ponente** (tono institucional). **Nunca vender GogoBot en el sitio**: la oferta va al final de la clase (invitación a `/aplicar`).
+
+## Páginas
+| Ruta | Qué hace |
+|---|---|
+| `/` | Home estilo comunidad (Lab10): collage arrastrable, cinta, qué recibes, próxima clase, biblioteca, para quién, ponente, cómo funciona, FAQ, cierre |
+| `/clases` | Biblioteca con filtros por tema |
+| `/clases/[slug]` | Página única por clase (estilo Luma): antes de la fecha = registro; después = grabación (YouTube) |
+| `/clase-en-vivo` | Siempre la próxima clase (URL para anuncios y bio) |
+| `/clase?t=TOKEN` | Enlace personal: registra el clic y redirige a la sala de Meet (noindex) |
+| `/gracias` | Confirmación + enlace personal + calendario |
+| `/panel` | Panel interno (noindex, acceso por código al correo) |
+| `/clases.json` | Lista de clases que lee el agente de WhatsApp |
+
+## Cómo se agrega una clase
+Archivo `src/content/clases/AAAA-MM-DD-slug.md` (ver los existentes). **Mantener siempre 2 clases futuras cargadas**; si no, `/clase-en-vivo` muestra una clase pasada. Después: push + Deploy.
+Serie actual "Del anuncio a la venta": 1) 15 oct agente de IA en WhatsApp; 2) 22 oct más leads no es más ventas. Propuestas: 29 oct anuncios de la competencia; 5 nov seguimiento y CRM; 12 nov atribución.
+Fecha de inicio y jueves sin clase: `src/data/site.ts` → `CLASE.inicio`, `CLASE.sinClase`.
+
+## Base de datos
+Supabase, proyecto **expo-bienes-raices** (`rkuveeimojmhdkajzpca`), esquema **`comunidad`** (separado de las tablas de la Expo en `public`). El plan gratis solo permite 2 proyectos activos y la Expo sigue registrando la Guía. Cuando el webinar genere ingresos: proyecto propio (Pro). Detalle en `supabase/README.md`.
+
+Tablas: contactos, sesiones, registros, asistencias, eventos, mensajes, tarifas, facturas, conversaciones, entrantes, admins, admin_codigos, admin_sesiones, ajustes.
+
+Funciones públicas (clave publicable): `id_registrar` (landing), `id_entrar` (enlace personal). Interna: `id_wa_registrar` (agente).
+Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en publicidad.
+
+## Edge Functions (Supabase)
+| Función | Qué hace | Estado |
+|---|---|---|
+| `wa-agente` | Webhook de Zernio → agente con Claude **Sonnet 5.5** (effort low, fallbacks default) → registra y responde por WhatsApp. Agrupa mensajes seguidos (7 s). Pasa a persona (pausa el chat) si lo piden o para bajas | Publicada; **falta conectar Zernio** |
+| `id-envios` | pg_cron cada minuto → manda la cola de `comunidad.mensajes`. Hoy: correo de confirmación por Resend (con .ics) | **Funcionando** (probado) |
+| `id-panel` | API del panel: código por correo, resumen, registros, Meet, invitación, chats, facturas | **Funcionando** |
+
+Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅. Pendientes: `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. El secreto del cron (`id_cron`) vive en el Vault.
+
+## Proveedores y costos
+- **WhatsApp: Zernio** (mismo número de la Expo, +52 55 9448 6140). México: marketing US$0.0397, utilidad/servicio US$0.0085. Desde 1-oct-2026 se cobran respuestas de servicio después de 1,000/mes por número y la utilidad dentro de la ventana. Ventana gratuita desde anuncio de clic a WhatsApp: Zernio dice "hasta 7 días", YCloud/Meta dicen 72 h → verificar con el campo de precio de cada mensaje.
+- **Correo: Resend** plan gratis (3 dominios, 3,000/mes, 100/día).
+- **Transmisión: Google Meet** (Workspace Business Standard; Business Plus da reporte de asistencia con minutos y 500 personas).
+- **Agente:** Claude Sonnet 5.5 ≈ US$0.05 por persona registrada.
+
+## Pendientes (en orden)
+1. **Zernio:** se resuelve el problema de pago (jueves 9 oct) → cargar secretos → apuntar webhook de mensajes entrantes a `https://rkuveeimojmhdkajzpca.supabase.co/functions/v1/wa-agente` (decidir si se quita el webhook de la Expo) → cambiar nombre visible del número → prueba real.
+2. **Meet automático:** el sistema crea la sala de cada jueves con la API de Google Calendar (cuenta de servicio con delegación de dominio en Workspace) y la guarda en `sesiones.meet_url`. Rodrigo debe crear la cuenta de servicio y dar el permiso. Mientras: pegar el enlace del evento recurrente en el panel.
+3. **Plantillas de WhatsApp** (`docs/plantillas-whatsapp.md`): alta en Zernio y aprobación de Meta. Luego: confirmación, calentamiento diario, recordatorios, enlace 6:50 pm, invitación, gracias / te la perdiste.
+4. **Botón "Activar invitación"** → mandar la invitación por WhatsApp a quienes entraron (ya guarda la hora).
+5. **`/aplicar`** conectado a GHL (pipeline de GogoBot).
+6. **Asistencia real** con el reporte de Meet (Business Plus) o la API de Meet.
+7. **Medición:** GTM + Stape + Meta (eventos registro y registro_calificado; API de conversiones para WhatsApp con ctwa_clid).
+8. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
+
+## Notas
+- El registro de Rodrigo (+52 771 117 5923, roocanseco@gmail.com) se queda a propósito: recibe todo lo que se manda a los registrados.
+- Admin del panel: `rodrigo@canseco.mx` (tabla `comunidad.admins`).
