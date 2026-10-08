@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /panel
+Disallow: /clase?
 
 User-agent: GPTBot
 Allow: /

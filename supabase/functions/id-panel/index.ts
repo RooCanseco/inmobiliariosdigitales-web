@@ -1,0 +1,190 @@
+// API del panel interno de Inmobiliarios Digitales (Supabase Edge Function, Deno).
+//
+// Acceso: correo autorizado (comunidad.admins) → código de 6 dígitos por Resend → token de sesión (12 h).
+// Todo lo demás exige `Authorization: Bearer <token>`. Secretos: RESEND_API_KEY.
+
+import postgres from 'npm:postgres@3';
+
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
+const SITIO = 'https://inmobiliariosdigitales.com';
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+async function sha256(s: string) {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const aleatorio = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+async function clases() {
+  try {
+    const r = await fetch(`${SITIO}/clases.json`, { signal: AbortSignal.timeout(8000) });
+    return (await r.json()).clases as any[];
+  } catch { return []; }
+}
+
+// ---------------------------------------------------------------------------
+// Acceso
+
+async function pedirCodigo(email: string) {
+  const [admin] = await sql`select email from comunidad.admins where email = ${email}`;
+  if (!admin) return; // no revela si el correo existe
+  const [{ n }] = await sql`select count(*)::int as n from comunidad.admin_codigos where email = ${email} and creado_en > now() - interval '1 hour'`;
+  if (n >= 5) return;
+  const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+  await sql`insert into comunidad.admin_codigos (email, codigo_hash, expira_en) values (${email}, ${await sha256(codigo + email)}, now() + interval '10 minutes')`;
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: 'Inmobiliarios Digitales <panel@inmobiliariosdigitales.com>',
+      to: [email],
+      subject: `Tu código del panel: ${codigo}`,
+      text: `Tu código para entrar al panel de Inmobiliarios Digitales es ${codigo}.\n\nVence en 10 minutos. Si no lo pediste, ignora este correo.`,
+      html: `<div style="font-family:Arial,sans-serif;color:#0f2233"><p>Tu código para entrar al panel de Inmobiliarios Digitales:</p><p style="font-size:32px;font-weight:700;letter-spacing:6px;margin:8px 0 16px">${codigo}</p><p style="color:#5b6b7a;font-size:13px">Vence en 10 minutos. Si no lo pediste, ignora este correo.</p></div>`,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+}
+
+async function verificar(email: string, codigo: string) {
+  const [c] = await sql`select * from comunidad.admin_codigos where email = ${email} and usado_en is null and expira_en > now() order by id desc limit 1`;
+  if (!c || c.intentos >= 5) return null;
+  if (c.codigo_hash !== (await sha256(codigo + email))) {
+    await sql`update comunidad.admin_codigos set intentos = intentos + 1 where id = ${c.id}`;
+    return null;
+  }
+  await sql`update comunidad.admin_codigos set usado_en = now() where id = ${c.id}`;
+  const token = aleatorio(32);
+  await sql`insert into comunidad.admin_sesiones (token_hash, email, expira_en) values (${await sha256(token)}, ${email}, now() + interval '12 hours')`;
+  return token;
+}
+
+async function sesionValida(req: Request) {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token || token.length < 32) return null;
+  const [s] = await sql`select email from comunidad.admin_sesiones where token_hash = ${await sha256(token)} and expira_en > now()`;
+  return s?.email ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Datos
+
+async function resumen() {
+  const [lista, sesiones, totales, paises, origen, gasto, facturas, chats, meet] = await Promise.all([
+    clases(),
+    sql`select s.id, s.fecha, s.slug, s.titulo, s.inicio, s.meet_url, s.invitacion_activada_en,
+          (select count(*) from comunidad.registros r where r.sesion_id = s.id)::int as registros,
+          (select count(*) from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id where r.sesion_id = s.id and c.calificado)::int as calificados,
+          (select count(*) from comunidad.registros r where r.sesion_id = s.id and r.fuente = 'whatsapp')::int as por_whatsapp,
+          (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.clic_en is not null)::int as entraron,
+          (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.minutos is not null)::int as con_minutos,
+          (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.presente_en_invitacion)::int as en_invitacion,
+          (select count(*) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'clic_aplicar')::int as clic_aplicar,
+          (select count(*) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'aplicacion')::int as solicitudes
+        from comunidad.sesiones s order by s.fecha desc`,
+    sql`select count(*)::int as contactos, count(*) filter (where calificado)::int as calificados,
+               count(*) filter (where baja_en is not null)::int as bajas,
+               count(*) filter (where creado_en > now() - interval '24 hours')::int as ultimas_24h
+          from comunidad.contactos`,
+    sql`select coalesce(nullif(pais,''), 'Sin dato') as pais, count(*)::int as n from comunidad.contactos group by 1 order by 2 desc limit 8`,
+    sql`select origen, count(*)::int as n from comunidad.contactos group by 1`,
+    sql`select to_char(date_trunc('month', coalesce(enviado_en, actualizado_en)), 'YYYY-MM') as mes, canal,
+               count(*)::int as mensajes, count(*) filter (where estado = 'fallido')::int as fallidos,
+               coalesce(sum(costo_supuesto_usd), 0)::float as supuesto, coalesce(sum(costo_reportado_usd), 0)::float as reportado
+          from comunidad.mensajes group by 1, 2 order by 1 desc, 2`,
+    sql`select to_char(mes, 'YYYY-MM') as mes, proveedor, monto_usd::float, notas from comunidad.facturas order by mes desc`,
+    sql`select v.whatsapp, v.nombre_perfil, v.pausado, v.actualizado_en, c.nombre
+          from comunidad.conversaciones v left join comunidad.contactos c on c.whatsapp = v.whatsapp
+         where v.pausado order by v.actualizado_en desc limit 50`,
+    sql`select valor from comunidad.ajustes where clave = 'meet_url'`,
+  ]);
+  // Une las clases del sitio (aunque aún no tengan registros) con las sesiones de la base.
+  const porFecha = new Map(sesiones.map((s: any) => [String(s.fecha instanceof Date ? s.fecha.toISOString().slice(0, 10) : s.fecha).slice(0, 10), s]));
+  for (const c of lista) {
+    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, entraron: 0, con_minutos: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
+    else { const s: any = porFecha.get(c.fecha); s.titulo ??= c.titulo; s.slug ??= c.slug; }
+  }
+  const todas = [...porFecha.values()].sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
+  return { sesiones: todas, totales: totales[0], paises, origen, gasto, facturas, chats, meet_url: meet[0]?.valor ?? null };
+}
+
+async function registros(fecha: string | null) {
+  return await sql`
+    select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en,
+           r.creado_en as registrado_en, r.fuente, s.fecha, a.clic_en, a.minutos, a.presente_en_invitacion,
+           (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' order by m.actualizado_en desc limit 1) as correo_confirmacion
+      from comunidad.registros r
+      join comunidad.contactos c on c.id = r.contacto_id
+      join comunidad.sesiones s on s.id = r.sesion_id
+      left join comunidad.asistencias a on a.contacto_id = c.id and a.sesion_id = s.id
+     where (${fecha}::date is null or s.fecha = ${fecha}::date)
+     order by r.creado_en desc limit 2000`;
+}
+
+// ---------------------------------------------------------------------------
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'método' }, 405);
+  let b: any = {};
+  try { b = await req.json(); } catch { return json({ error: 'json' }, 400); }
+  const email = String(b.email ?? '').trim().toLowerCase();
+
+  try {
+    if (b.accion === 'pedir_codigo') { await pedirCodigo(email); return json({ ok: true }); }
+    if (b.accion === 'verificar') {
+      const token = await verificar(email, String(b.codigo ?? '').replace(/\D/g, ''));
+      return token ? json({ ok: true, token, email }) : json({ ok: false, error: 'codigo' }, 401);
+    }
+
+    const admin = await sesionValida(req);
+    if (!admin) return json({ error: 'sesion' }, 401);
+
+    switch (b.accion) {
+      case 'resumen': return json({ ok: true, admin, ...(await resumen()) });
+      case 'registros': return json({ ok: true, filas: await registros(b.fecha ?? null) });
+      case 'guardar_meet': {
+        const url = String(b.meet_url ?? '').trim();
+        if (url && !/^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(url)) return json({ ok: false, error: 'El enlace debe ser de meet.google.com' }, 400);
+        if (b.fecha) {
+          const [s] = await sql`select comunidad.asegura_sesion(${b.fecha}::date, ${b.slug ?? null}, ${b.titulo ?? null}) as id`;
+          await sql`update comunidad.sesiones set meet_url = ${url || null} where id = ${s.id}`;
+        } else {
+          await sql`insert into comunidad.ajustes (clave, valor) values ('meet_url', ${url || null})
+                    on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()`;
+        }
+        return json({ ok: true });
+      }
+      case 'activar_invitacion': {
+        const [s] = await sql`select comunidad.asegura_sesion(${b.fecha}::date, ${b.slug ?? null}, ${b.titulo ?? null}) as id`;
+        const [r] = await sql`update comunidad.sesiones set invitacion_activada_en = coalesce(invitacion_activada_en, now()) where id = ${s.id} returning invitacion_activada_en`;
+        await sql`insert into comunidad.eventos (sesion_id, tipo, datos) values (${s.id}, 'invitacion_activada', ${sql.json({ por: admin })})`;
+        return json({ ok: true, activada_en: r.invitacion_activada_en });
+      }
+      case 'reanudar_chat': {
+        await sql`update comunidad.conversaciones set pausado = false, actualizado_en = now() where whatsapp = ${b.whatsapp}`;
+        return json({ ok: true });
+      }
+      case 'guardar_factura': {
+        const monto = Number(b.monto_usd);
+        if (!/^\d{4}-\d{2}$/.test(b.mes ?? '') || !['meta', 'zernio', 'resend', 'anthropic'].includes(b.proveedor) || !(monto >= 0)) return json({ ok: false, error: 'datos' }, 400);
+        await sql`insert into comunidad.facturas (mes, proveedor, monto_usd, notas) values (${b.mes + '-01'}::date, ${b.proveedor}, ${monto}, ${b.notas ?? null})`;
+        return json({ ok: true });
+      }
+      case 'salir': {
+        const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+        await sql`delete from comunidad.admin_sesiones where token_hash = ${await sha256(token)}`;
+        return json({ ok: true });
+      }
+    }
+    return json({ error: 'accion' }, 400);
+  } catch (e) {
+    console.error('[id-panel]', (e as Error).message);
+    return json({ error: 'interno' }, 500);
+  }
+});

@@ -1,0 +1,292 @@
+---
+// Panel interno (no indexable). Acceso por código al correo; los datos vienen de la función id-panel.
+import '../styles/global.css';
+import { DB } from '../data/site';
+const API = `${DB.url}/functions/v1/id-panel`;
+---
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Panel · Inmobiliarios Digitales</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+</head>
+<body data-api={API}>
+  <header class="top">
+    <div class="wrap top__in">
+      <span class="brand"><img src="/icono.png" alt="" width="30" height="30" />Inmobiliarios <b>Digitales</b> <em>Panel</em></span>
+      <span class="who" id="who" hidden><span id="who-mail"></span><button class="lnk" id="salir">Salir</button></span>
+    </div>
+  </header>
+
+  <!-- Acceso -->
+  <main class="wrap" id="login">
+    <div class="card login">
+      <h1>Entrar al panel</h1>
+      <p class="muted">Te mandamos un código de 6 dígitos a tu correo.</p>
+      <form id="f-mail" class="stack">
+        <div class="field"><label for="mail">Correo</label><input id="mail" type="email" required autocomplete="email" /></div>
+        <button class="btn btn--navy">Enviarme el código</button>
+      </form>
+      <form id="f-code" class="stack" hidden>
+        <div class="field"><label for="code">Código</label><input id="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" /></div>
+        <button class="btn btn--red">Entrar</button>
+        <button type="button" class="lnk" id="otro">Usar otro correo</button>
+      </form>
+      <p class="msg" id="login-msg" role="status"></p>
+    </div>
+  </main>
+
+  <!-- Panel -->
+  <main class="wrap dash" id="dash" hidden>
+    <div class="kpis" id="kpis"><p class="muted">Cargando datos…</p></div>
+
+    <section class="card">
+      <div class="head"><h2>Sala de Google Meet</h2><span class="muted small">Todos los enlaces personales redirigen aquí.</span></div>
+      <form id="f-meet" class="row">
+        <input id="meet" type="url" placeholder="https://meet.google.com/abc-defg-hij" />
+        <button class="btn btn--navy">Guardar</button>
+      </form>
+      <p class="msg" id="meet-msg"></p>
+    </section>
+
+    <section class="card">
+      <div class="head"><h2>Clases</h2><span class="muted small">Embudo por clase: registro → entrada → invitación → solicitud.</span></div>
+      <div class="tablewrap"><table id="t-clases"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="head">
+        <h2>Registros <span id="reg-de" class="muted small"></span></h2>
+        <div class="row">
+          <input id="buscar" type="search" placeholder="Buscar nombre, correo o WhatsApp" />
+          <select id="filtro"><option value="">Todos</option><option value="cal">Solo calificados</option><option value="wa">Por WhatsApp</option><option value="landing">Por landing</option></select>
+          <button class="btn btn--ghost" id="csv">Exportar CSV</button>
+        </div>
+      </div>
+      <div class="tablewrap"><table id="t-reg"></table></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card"><div class="head"><h2>Países</h2></div><ul class="bars" id="paises"></ul></section>
+      <section class="card"><div class="head"><h2>Origen</h2></div><ul class="bars" id="origen"></ul></section>
+    </div>
+
+    <section class="card">
+      <div class="head"><h2>WhatsApp: chats con una persona</h2><span class="muted small">El agente se pausó en estos chats. Contesta desde Zernio y reanuda cuando termines.</span></div>
+      <div class="tablewrap"><table id="t-chats"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="head"><h2>Gasto</h2><span class="muted small">Lo que suponemos, lo que reporta Meta y lo facturado.</span></div>
+      <div class="tablewrap"><table id="t-gasto"></table></div>
+      <h3>Facturas</h3>
+      <div class="tablewrap"><table id="t-fact"></table></div>
+      <form id="f-fact" class="row">
+        <input id="fa-mes" type="month" required />
+        <select id="fa-prov" required><option value="meta">Meta</option><option value="zernio">Zernio</option><option value="resend">Resend</option><option value="anthropic">Anthropic</option></select>
+        <input id="fa-monto" type="number" step="0.01" min="0" placeholder="Monto USD" required />
+        <input id="fa-notas" placeholder="Notas (opcional)" />
+        <button class="btn btn--navy">Agregar</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const API = document.body.dataset.api!;
+    const $ = (id: string) => document.getElementById(id)!;
+    const K = 'id-panel';
+    let token = '', email = '', datos: any = null, filas: any[] = [], fechaSel: string | null = null;
+    try { const s = JSON.parse(localStorage.getItem(K) || 'null'); if (s?.token) { token = s.token; email = s.email; } } catch {}
+
+    const api = async (accion: string, extra: Record<string, unknown> = {}) => {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ accion, ...extra }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401 && token && accion !== 'verificar') { salir(); throw new Error('sesion'); }
+      return j;
+    };
+    const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const fFecha = (s: string) => new Date(s.length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' });
+    const fHora = (s: string | null) => (s ? new Date(s).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' }) : '—');
+    const usd = (n: number) => `US$${(n ?? 0).toFixed(2)}`;
+    const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
+
+    function salir() { try { localStorage.removeItem(K); } catch {} token = ''; $('dash').hidden = true; $('who').hidden = true; $('login').hidden = false; }
+    $('salir').addEventListener('click', async () => { try { await api('salir'); } catch {} salir(); });
+
+    // ---- Acceso
+    $('f-mail').addEventListener('submit', async (e) => {
+      e.preventDefault(); email = ($('mail') as HTMLInputElement).value.trim().toLowerCase();
+      $('login-msg').textContent = 'Enviando…';
+      await api('pedir_codigo', { email });
+      $('f-mail').hidden = true; $('f-code').hidden = false; ($('code') as HTMLInputElement).focus();
+      $('login-msg').textContent = 'Si tu correo está autorizado, te llegó un código. Revisa también spam.';
+    });
+    $('otro').addEventListener('click', () => { $('f-code').hidden = true; $('f-mail').hidden = false; $('login-msg').textContent = ''; });
+    $('f-code').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await api('verificar', { email, codigo: ($('code') as HTMLInputElement).value });
+      if (!r.ok) { $('login-msg').textContent = 'Código incorrecto o vencido.'; return; }
+      token = r.token; try { localStorage.setItem(K, JSON.stringify({ token, email })); } catch {}
+      iniciar();
+    });
+
+    // ---- Panel
+    async function iniciar() {
+      $('login').hidden = true; $('dash').hidden = false; $('who').hidden = false; $('who-mail').textContent = email;
+      await cargar();
+    }
+
+    async function cargar() {
+      datos = await api('resumen');
+      if (!datos.ok) return;
+      const t = datos.totales;
+      $('kpis').innerHTML = [
+        ['Contactos', t.contactos], ['Calificados', `${t.calificados} <small>${pct(t.calificados, t.contactos)}</small>`],
+        ['Últimas 24 h', t.ultimas_24h], ['Bajas', t.bajas],
+      ].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join('');
+      ($('meet') as HTMLInputElement).value = datos.meet_url ?? '';
+
+      const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+      $('t-clases').innerHTML = `<thead><tr><th>Clase</th><th>Registros</th><th>Calificados</th><th>Por WhatsApp</th><th>Entraron</th><th>En la invitación</th><th>Clic en aplicar</th><th>Solicitudes</th><th></th></tr></thead><tbody>${
+        datos.sesiones.map((s: any) => {
+          const f = String(s.fecha).slice(0, 10);
+          const esHoy = f === hoy;
+          return `<tr><td><b>${fFecha(f)}</b><div class="small muted">${esc(s.titulo ?? '')}</div></td>
+            <td>${s.registros}</td><td>${s.calificados} <small class="muted">${pct(s.calificados, s.registros)}</small></td><td>${s.por_whatsapp}</td>
+            <td>${s.entraron} <small class="muted">${pct(s.entraron, s.registros)}</small></td><td>${s.en_invitacion}</td><td>${s.clic_aplicar}</td><td>${s.solicitudes}</td>
+            <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>
+            ${s.invitacion_activada_en ? `<span class="tag ok">Invitación ${fHora(s.invitacion_activada_en)}</span>` : esHoy ? `<button class="btn btn--red sm" data-inv="${f}" data-slug="${esc(s.slug ?? '')}" data-titulo="${esc(s.titulo ?? '')}">Activar invitación</button>` : ''}</td></tr>`;
+        }).join('') || '<tr><td colspan="9" class="muted">Aún no hay clases.</td></tr>'
+      }</tbody>`;
+
+      const barras = (lista: { k: string; n: number }[]) => { const max = Math.max(1, ...lista.map((x) => x.n)); return lista.map((x) => `<li><span>${esc(x.k)}</span><i style="width:${(x.n / max) * 100}%"></i><b>${x.n}</b></li>`).join('') || '<li class="muted">Sin datos</li>'; };
+      $('paises').innerHTML = barras(datos.paises.map((p: any) => ({ k: p.pais, n: p.n })));
+      $('origen').innerHTML = barras(datos.origen.map((p: any) => ({ k: p.origen === 'whatsapp' ? 'WhatsApp (agente)' : 'Landing', n: p.n })));
+
+      $('t-chats').innerHTML = `<thead><tr><th>Contacto</th><th>Desde</th><th></th></tr></thead><tbody>${
+        datos.chats.map((c: any) => `<tr><td><b>${esc(c.nombre ?? c.nombre_perfil ?? '')}</b><div class="small muted">${esc(c.whatsapp)}</div></td><td>${fHora(c.actualizado_en)}</td>
+          <td class="acts"><a class="btn btn--ghost sm" target="_blank" rel="noopener" href="https://wa.me/${esc(c.whatsapp.replace('+', ''))}">Abrir chat</a><button class="btn btn--navy sm" data-reanudar="${esc(c.whatsapp)}">Reanudar agente</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Ningún chat pausado.</td></tr>'
+      }</tbody>`;
+
+      $('t-gasto').innerHTML = `<thead><tr><th>Mes</th><th>Canal</th><th>Mensajes</th><th>Fallidos</th><th>Supuesto</th><th>Reportado por Meta</th><th>Diferencia</th></tr></thead><tbody>${
+        datos.gasto.map((g: any) => `<tr><td>${g.mes}</td><td>${g.canal}</td><td>${g.mensajes}</td><td>${g.fallidos}</td><td>${usd(g.supuesto)}</td><td>${g.canal === 'whatsapp' ? usd(g.reportado) : '—'}</td><td>${g.canal === 'whatsapp' ? usd(g.reportado - g.supuesto) : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Sin envíos todavía.</td></tr>'
+      }</tbody>`;
+      $('t-fact').innerHTML = `<thead><tr><th>Mes</th><th>Proveedor</th><th>Monto</th><th>Notas</th></tr></thead><tbody>${
+        datos.facturas.map((f: any) => `<tr><td>${f.mes}</td><td>${f.proveedor}</td><td>${usd(f.monto_usd)}</td><td>${esc(f.notas ?? '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Sin facturas capturadas.</td></tr>'
+      }</tbody>`;
+
+      await cargarRegistros(fechaSel);
+    }
+
+    async function cargarRegistros(fecha: string | null) {
+      fechaSel = fecha;
+      $('reg-de').textContent = fecha ? `· ${fFecha(fecha)}` : '· todas las clases';
+      const r = await api('registros', { fecha });
+      filas = r.filas ?? [];
+      pintarRegistros();
+    }
+    function visibles() {
+      const q = ($('buscar') as HTMLInputElement).value.trim().toLowerCase();
+      const f = ($('filtro') as HTMLSelectElement).value;
+      return filas.filter((x) => (!q || `${x.nombre} ${x.correo} ${x.whatsapp}`.toLowerCase().includes(q))
+        && (!f || (f === 'cal' && x.calificado) || (f === 'wa' && x.fuente === 'whatsapp') || (f === 'landing' && x.fuente !== 'whatsapp')));
+    }
+    function pintarRegistros() {
+      const v = visibles();
+      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Correo</th><th>Entró</th></tr></thead><tbody>${
+        v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
+          <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
+          <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
+          <td>${fHora(x.registrado_en)}</td><td>${x.correo_confirmacion === 'enviado' ? '<span class="tag ok">Enviado</span>' : x.correo_confirmacion === 'fallido' ? '<span class="tag bad">Falló</span>' : '<span class="tag">Pendiente</span>'}</td>
+          <td>${x.clic_en ? fHora(x.clic_en) + (x.minutos ? ` · ${x.minutos} min` : '') : '—'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Sin registros.</td></tr>'
+      }</tbody>`;
+    }
+    $('buscar').addEventListener('input', pintarRegistros);
+    $('filtro').addEventListener('change', pintarRegistros);
+
+    $('csv').addEventListener('click', () => {
+      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'clic_en', 'minutos'];
+      const csv = [cols.join(','), ...visibles().map((x) => cols.map((c) => `"${String(x[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `registros-${fechaSel ?? 'todas'}.csv`; a.click();
+    });
+
+    document.addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+      if (!b) return;
+      if (b.dataset.ver) { await cargarRegistros(b.dataset.ver); $('t-reg').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (b.dataset.inv && confirm('¿Activar la invitación para esta clase? Queda registrada la hora exacta.')) {
+        b.disabled = true; await api('activar_invitacion', { fecha: b.dataset.inv, slug: b.dataset.slug, titulo: b.dataset.titulo }); await cargar();
+      }
+      if (b.dataset.reanudar) { b.disabled = true; await api('reanudar_chat', { whatsapp: b.dataset.reanudar }); await cargar(); }
+    });
+
+    $('f-meet').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await api('guardar_meet', { meet_url: ($('meet') as HTMLInputElement).value.trim() });
+      $('meet-msg').textContent = r.ok ? 'Guardado ✓' : (r.error ?? 'No se pudo guardar');
+    });
+    $('f-fact').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await api('guardar_factura', { mes: ($('fa-mes') as HTMLInputElement).value, proveedor: ($('fa-prov') as HTMLSelectElement).value, monto_usd: ($('fa-monto') as HTMLInputElement).value, notas: ($('fa-notas') as HTMLInputElement).value });
+      if (r.ok) { (e.target as HTMLFormElement).reset(); await cargar(); }
+    });
+
+    if (token) iniciar().catch(() => {});
+  </script>
+
+  <style is:global>
+    body { background: var(--bg); }
+    .top { background: var(--navy); color: #fff; }
+    .top__in { display: flex; justify-content: space-between; align-items: center; height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+    .brand b { color: #ff8b95; }
+    .brand em { font-style: normal; font-size: 12px; background: rgba(255,255,255,.14); padding: 3px 9px; border-radius: 999px; margin-left: 4px; }
+    .who { display: flex; gap: 14px; align-items: center; font-size: 14px; }
+    .lnk { background: none; border: 0; color: inherit; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+    .login { max-width: 420px; margin: 64px auto; display: grid; gap: 14px; }
+    .login h1 { font-size: 28px; }
+    .stack { display: grid; gap: 12px; }
+    .stack[hidden], [hidden] { display: none !important; }
+    .msg { font-size: 14px; color: var(--muted); min-height: 1em; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 24px 64px; }
+    .dash > *, .card { min-width: 0; }
+    #t-clases td:first-child { min-width: 240px; }
+    #t-reg td:first-child { min-width: 180px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+    .kpi span { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .kpi b { display: block; font-size: 30px; letter-spacing: -0.03em; }
+    .kpi small { font-size: 14px; color: var(--muted); font-weight: 600; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .head h2 { font-size: 20px; letter-spacing: -0.02em; }
+    h3 { font-size: 16px; margin: 18px 0 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row input, .row select, .field input { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(15,34,51,.16); background: #fff; min-width: 0; }
+    #f-meet input { flex: 1; min-width: 240px; }
+    .tablewrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td a { color: var(--navy); font-weight: 600; }
+    .acts { white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+    .btn.sm { padding: 7px 12px; font-size: 13px; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+    .tag.ok { background: #e3f6ea; color: #1b7a3f; }
+    .tag.bad { background: var(--red-soft); color: var(--red); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .bars li { display: grid; grid-template-columns: 140px 1fr 40px; gap: 10px; align-items: center; font-size: 14px; }
+    .bars i { height: 10px; border-radius: 999px; background: var(--navy); display: block; }
+    .bars b { text-align: right; }
+    @media (max-width: 760px) { .kpis, .grid2 { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</body>
+</html>

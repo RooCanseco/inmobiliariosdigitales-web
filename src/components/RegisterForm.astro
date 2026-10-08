@@ -11,7 +11,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       <select name="lada" id="f-lada" aria-label="País" data-ladas={JSON.stringify(LADAS.map((l) => ({ lada: l.lada, tz: l.tz })))}>
         {LADAS.map((l) => <option value={l.lada} data-pais={l.pais} selected={l.lada === '52'}>{l.flag} +{l.lada}</option>)}
       </select>
-      <input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="Tu número" pattern="[\d\s()\-]{7,}" />
+      <input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="Tu número" minlength="7" />
     </div>
   </div>
   <div class="field"><label for="f-correo">Correo</label><input id="f-correo" name="correo" type="email" autocomplete="email" required placeholder="tu@correo.com" /></div>
