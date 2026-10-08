@@ -1,0 +1,276 @@
+// Agente de WhatsApp de Inmobiliarios Digitales (Supabase Edge Function, Deno).
+//
+// Zernio → este webhook → (espera unos segundos para agrupar mensajes) → Claude con herramientas
+// → registro en la base (esquema `comunidad`) → respuesta por Zernio.
+//
+// Secretos (Supabase → Edge Functions → Secrets):
+//   ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID, ZERNIO_WEBHOOK_SECRET, ANTHROPIC_API_KEY
+// SUPABASE_DB_URL lo pone Supabase automáticamente.
+
+import Anthropic from 'npm:@anthropic-ai/sdk';
+import postgres from 'npm:postgres@3';
+
+const ZERNIO = 'https://zernio.com/api/v1';
+const SITIO = 'https://inmobiliariosdigitales.com';
+const MODELO = 'claude-opus-5-5';
+const ESPERA_MS = 7000; // agrupa los mensajes que la persona manda seguidos
+
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
+const claude = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
+
+// ---------------------------------------------------------------------------
+// Utilidades
+
+/** Busca una clave en cualquier nivel del objeto (el payload de Zernio varía por tipo de mensaje). */
+function hurgar(obj: unknown, claves: string[]): string | null {
+  if (!obj || typeof obj !== 'object') return null;
+  const o = obj as Record<string, unknown>;
+  for (const k of claves) {
+    const v = o[k];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+    if (typeof v === 'number') return String(v);
+  }
+  for (const v of Object.values(o)) {
+    if (v && typeof v === 'object') {
+      const h = hurgar(v, claves);
+      if (h) return h;
+    }
+  }
+  return null;
+}
+
+async function firmaValida(crudo: string, firma: string) {
+  const secreto = Deno.env.get('ZERNIO_WEBHOOK_SECRET');
+  if (!secreto || !firma) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secreto), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(crudo)));
+  const esperada = [...mac].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (esperada.length !== firma.length) return false;
+  let dif = 0;
+  for (let i = 0; i < esperada.length; i++) dif |= esperada.charCodeAt(i) ^ firma.charCodeAt(i);
+  return dif === 0;
+}
+
+async function responder(conversacionId: string, texto: string) {
+  const r = await fetch(`${ZERNIO}/inbox/conversations/${encodeURIComponent(conversacionId)}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accountId: Deno.env.get('ZERNIO_ACCOUNT_ID'), message: texto }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const cuerpo = await r.text();
+  let id: string | null = null;
+  try { id = hurgar(JSON.parse(cuerpo), ['id', 'messageId']); } catch { /* sin json */ }
+  return { ok: r.ok, status: r.status, id, detalle: r.ok ? null : cuerpo.slice(0, 300) };
+}
+
+let clasesCache: { t: number; data: any } | null = null;
+async function clases() {
+  if (clasesCache && Date.now() - clasesCache.t < 10 * 60_000) return clasesCache.data;
+  const r = await fetch(`${SITIO}/clases.json`, { signal: AbortSignal.timeout(8000) });
+  const data = await r.json();
+  clasesCache = { t: Date.now(), data };
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// Instrucciones y herramientas
+
+const INSTRUCCIONES = `Eres el asistente de WhatsApp de Inmobiliarios Digitales, una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada jueves hay una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. El ponente titular es Rodrigo Canseco.
+
+Tu trabajo:
+1. Resolver dudas sobre la comunidad y las clases (tema, fecha, hora, para quién es, cómo se entra).
+2. Registrar a la persona en la próxima clase con la herramienta registrar_en_clase.
+
+Para registrar necesitas: nombre, correo, qué es (una de: "Broker o asesor inmobiliario", "Inmobiliaria", "Desarrollador", "Marketing") y si invierte en publicidad digital (una de: "Sí, actualmente", "Lo he hecho, ahora no", "Todavía no"). El WhatsApp ya lo tienes: es el número desde el que escribe, no lo pidas.
+Pide los datos de forma natural, de uno o dos por mensaje, sin que parezca un formulario. Si la persona ya dio algún dato, no lo vuelvas a pedir. Si su respuesta no coincide exacto con las opciones, elige la que corresponda; si no está claro, pregunta.
+Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que es su acceso a la clase y que le recordaremos antes de empezar.
+
+Estilo:
+- Mensajes cortos, cálidos y claros, como un buen asesor por WhatsApp. Trata de tú.
+- Formato de WhatsApp: *negritas* con un asterisco, sin encabezados ni tablas.
+- Un emoji ocasional está bien; no abuses.
+- Da la hora como "7:00 pm hora del centro de México" y, si la persona menciona su país, la hora equivalente (Colombia, Perú, Ecuador y Panamá: 8:00 pm; Venezuela, Bolivia, Rep. Dominicana y Puerto Rico: 9:00 pm; Chile, Argentina, Uruguay y Paraguay: 10:00 pm; Centroamérica: 7:00 pm).
+
+Límites:
+- Las clases son gratuitas. No vendas servicios ni productos, no des precios y no prometas resultados. Si alguien pregunta por servicios, implementación o agentes de IA para su negocio, dile que en la clase se explica cómo funciona y que al final Rodrigo comparte cómo pueden ayudarle; si insiste en hablar con alguien, usa pasar_a_persona.
+- Si piden hablar con una persona, tienen una queja o algo que no puedes resolver, usa pasar_a_persona.
+- Si preguntan por la Guía Inmobiliaria de COPARMEX Hidalgo, comparte https://expocoparmexhgo.com/guia-inmobiliaria.
+- No inventes datos de las clases: usa solo la información de "Clases" que tienes abajo.
+- Si la persona pide no recibir mensajes, confírmalo y usa pasar_a_persona con el motivo "baja".`;
+
+const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
+  {
+    name: 'registrar_en_clase',
+    description: 'Registra a la persona en una clase y en la comunidad. Devuelve su enlace personal para entrar a la clase. Úsala solo cuando tengas los cuatro datos.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['nombre', 'correo', 'perfil', 'pauta', 'fecha'],
+      properties: {
+        nombre: { type: 'string', description: 'Nombre de la persona' },
+        correo: { type: 'string', description: 'Correo electrónico' },
+        perfil: { type: 'string', enum: ['Broker o asesor inmobiliario', 'Inmobiliaria', 'Desarrollador', 'Marketing'] },
+        pauta: { type: 'string', enum: ['Sí, actualmente', 'Lo he hecho, ahora no', 'Todavía no'] },
+        fecha: { type: 'string', description: 'Fecha de la clase (AAAA-MM-DD). Normalmente la próxima clase.' },
+      },
+    },
+  },
+  {
+    name: 'pasar_a_persona',
+    description: 'Pasa la conversación a una persona del equipo y deja de responder automáticamente en este chat.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['motivo'],
+      properties: { motivo: { type: 'string', description: 'Por qué se pasa (ej. "quiere hablar con alguien", "baja", "duda de servicios")' } },
+    },
+  },
+];
+
+async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctwaClid: string | null }) {
+  if (nombre === 'registrar_en_clase') {
+    const data = await clases();
+    const clase = (data.clases as any[]).find((c) => c.fecha === input.fecha);
+    if (!clase || clase.pasada) return { ok: false, error: 'Esa fecha no tiene clase disponible. Usa la próxima clase de la lista.' };
+    const [fila] = await sql`select public.id_wa_registrar(${sql.json({
+      nombre: input.nombre, correo: input.correo, perfil: input.perfil, pauta: input.pauta,
+      whatsapp: ctx.whatsapp, fecha: clase.fecha, clase: clase.slug, titulo: clase.titulo,
+      ctwa_clid: ctx.ctwaClid ?? '', utm: { utm_source: 'whatsapp' },
+    })}) as r`;
+    const r = fila.r as { ok: boolean; token?: string; error?: string };
+    if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.' : `No se pudo registrar (${r.error}).` };
+    return { ok: true, clase: clase.titulo, fecha: `${clase.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: `${SITIO}/clase?t=${r.token}` };
+  }
+  if (nombre === 'pasar_a_persona') {
+    await sql`update comunidad.conversaciones set pausado = true, actualizado_en = now() where whatsapp = ${ctx.whatsapp}`;
+    await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
+              values ((select id from comunidad.contactos where whatsapp = ${ctx.whatsapp}), 'escalado', ${sql.json({ motivo: input.motivo, whatsapp: ctx.whatsapp })})`;
+    if (input.motivo === 'baja') await sql`update comunidad.contactos set invitacion_semanal = false, baja_en = now() where whatsapp = ${ctx.whatsapp}`;
+    return { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat.' };
+  }
+  return { ok: false, error: 'Herramienta desconocida' };
+}
+
+// ---------------------------------------------------------------------------
+// Conversación
+
+async function atender(whatsapp: string) {
+  const [conv] = await sql`select * from comunidad.conversaciones where whatsapp = ${whatsapp}`;
+  if (!conv || conv.pausado) return;
+
+  // Junta todo lo que llegó y no se ha contestado.
+  const pendientes = await sql`update comunidad.entrantes set procesado = true
+    where whatsapp = ${whatsapp} and not procesado returning texto, recibido_en`;
+  if (!pendientes.length) return;
+  const texto = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
+
+  const data = await clases();
+  const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full', timeStyle: 'short' }).format(new Date());
+  const contexto = `Fecha y hora actual (CDMX): ${hoy}
+Nombre de perfil de WhatsApp: ${conv.nombre_perfil ?? 'desconocido'} (puede no ser su nombre real; confírmalo).
+${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
+
+Clases (usa solo esta información):
+${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url })), null, 1)}`;
+
+  const historial: Anthropic.Beta.BetaMessageParam[] = conv.historial ?? [];
+  historial.push({ role: 'user', content: texto });
+
+  let respuesta = '';
+  for (let vuelta = 0; vuelta < 5; vuelta++) {
+    const r = await claude.beta.messages.create({
+      model: MODELO,
+      max_tokens: 4000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low' },
+      system: [
+        { type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: contexto },
+      ],
+      tools: HERRAMIENTAS,
+      messages: historial,
+    } as any);
+    historial.push({ role: 'assistant', content: r.content as any });
+
+    if (r.stop_reason === 'tool_use') {
+      const resultados: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+      for (const b of r.content) {
+        if (b.type !== 'tool_use') continue;
+        let salida: unknown;
+        try { salida = await ejecutar(b.name, b.input, { whatsapp, ctwaClid: conv.ctwa_clid }); }
+        catch (e) { salida = { ok: false, error: (e as Error).message }; }
+        resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(salida) });
+      }
+      historial.push({ role: 'user', content: resultados });
+      continue;
+    }
+    respuesta = r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
+    if (r.stop_reason === 'refusal' && !respuesta) respuesta = 'Gracias por escribir. En un momento alguien del equipo te responde por aquí.';
+    break;
+  }
+
+  await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, actualizado_en = now() where whatsapp = ${whatsapp}`;
+  if (!respuesta || !conv.conversacion_id) return;
+
+  // Control de gasto: ventana gratuita si llegó por anuncio en los últimos 7 días (Zernio); si no, servicio.
+  const fep = conv.entrada_anuncio_en && Date.now() - +new Date(conv.entrada_anuncio_en) < 7 * 86400_000;
+  const envio = await responder(conv.conversacion_id, respuesta);
+  await sql`insert into comunidad.mensajes (contacto_id, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en)
+    values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'whatsapp', null, 'service', ${fep ? 'fep' : 'servicio'},
+            ${fep ? 0 : 0.0085}, ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now())`;
+}
+
+// ---------------------------------------------------------------------------
+// Webhook
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return new Response('ok');
+  const crudo = await req.text();
+  if (!(await firmaValida(crudo, req.headers.get('x-zernio-signature') ?? ''))) {
+    return new Response(JSON.stringify({ error: 'firma' }), { status: 401 });
+  }
+  let cuerpo: Record<string, unknown>;
+  try { cuerpo = JSON.parse(crudo); } catch { return new Response('ok'); }
+  const evento = String(cuerpo.event ?? '');
+  if (evento && !evento.includes('message.received')) return Response.json({ ok: true, ignorado: evento });
+
+  const numero = hurgar(cuerpo, ['participantId', 'from', 'phone', 'waId']);
+  if (!numero) return Response.json({ ok: true, sinNumero: true });
+  const [n] = await sql`select comunidad.normaliza_whatsapp(${numero}) as wa`;
+  const whatsapp = n.wa as string | null;
+  if (!whatsapp) return Response.json({ ok: true, numeroInvalido: true });
+
+  const conversacionId = hurgar(cuerpo, ['conversationId']);
+  const nombre = hurgar(cuerpo, ['participantName', 'pushName', 'name']);
+  const ctwaClid = hurgar(cuerpo, ['ctwa_clid', 'ctwaClid']);
+  const waId = hurgar(cuerpo.message as unknown, ['id']) ?? hurgar(cuerpo, ['messageId', 'id']);
+  let texto = hurgar(cuerpo.message as unknown, ['text', 'body', 'caption']) ?? (typeof cuerpo.message === 'string' ? cuerpo.message : '');
+  if (!texto) texto = '[La persona envió un audio, imagen o archivo. Pídele amablemente que lo escriba en texto.]';
+
+  await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, nombre_perfil, ctwa_clid, entrada_anuncio_en)
+    values (${whatsapp}, ${conversacionId}, ${nombre}, ${ctwaClid}, ${ctwaClid ? new Date() : null})
+    on conflict (whatsapp) do update set
+      conversacion_id = coalesce(excluded.conversacion_id, comunidad.conversaciones.conversacion_id),
+      nombre_perfil = coalesce(excluded.nombre_perfil, comunidad.conversaciones.nombre_perfil),
+      ctwa_clid = coalesce(excluded.ctwa_clid, comunidad.conversaciones.ctwa_clid),
+      entrada_anuncio_en = case when excluded.ctwa_clid is not null then now() else comunidad.conversaciones.entrada_anuncio_en end,
+      actualizado_en = now()`;
+  const ins = await sql`insert into comunidad.entrantes (whatsapp, texto, wa_id) values (${whatsapp}, ${texto}, ${waId})
+    on conflict (wa_id) do nothing returning id, recibido_en`;
+  if (!ins.length) return Response.json({ ok: true, duplicado: true });
+  const mio = ins[0];
+
+  // Responde ya a Zernio y atiende en segundo plano: espera para agrupar mensajes seguidos.
+  // @ts-ignore EdgeRuntime existe en Supabase
+  EdgeRuntime.waitUntil((async () => {
+    await new Promise((r) => setTimeout(r, ESPERA_MS));
+    const [nuevo] = await sql`select 1 from comunidad.entrantes where whatsapp = ${whatsapp} and id > ${mio.id} limit 1`;
+    if (nuevo) return; // llegó otro mensaje después: ese turno contesta todo junto
+    try { await atender(whatsapp); } catch (e) { console.error('[wa-agente]', (e as Error).message); }
+  })());
+  return Response.json({ ok: true });
+});
