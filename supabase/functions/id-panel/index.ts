@@ -77,7 +77,10 @@ async function sesionValida(req: Request) {
 async function resumen() {
   const [lista, sesiones, totales, paises, origen, gasto, facturas, chats, meet] = await Promise.all([
     clases(),
-    sql`select s.id, s.fecha, s.slug, s.titulo, s.inicio, s.meet_url, s.invitacion_activada_en, s.sala_creada_en, s.sala_error, s.google_event_id,
+    sql`select s.id, s.fecha, s.slug, s.titulo, s.inicio, s.fin, s.meet_url, s.invitacion_activada_en, s.sala_creada_en, s.sala_error, s.google_event_id,
+          s.google_space, s.asistencia_importada_en, s.asistencia_error,
+          (select count(*) from comunidad.meet_participantes p where p.sesion_id = s.id and p.coincidencia is distinct from 'anfitrion')::int as en_meet,
+          (select count(*) from comunidad.meet_participantes p where p.sesion_id = s.id and p.contacto_id is null and p.coincidencia is distinct from 'anfitrion' and p.coincidencia is distinct from 'manual')::int as sin_identificar,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id)::int as registros,
           (select count(*) from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id where r.sesion_id = s.id and c.calificado)::int as calificados,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id and r.fuente = 'whatsapp')::int as por_whatsapp,
@@ -106,7 +109,7 @@ async function resumen() {
   // Une las clases del sitio (aunque aún no tengan registros) con las sesiones de la base.
   const porFecha = new Map(sesiones.map((s: any) => [String(s.fecha instanceof Date ? s.fecha.toISOString().slice(0, 10) : s.fecha).slice(0, 10), s]));
   for (const c of lista) {
-    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, entraron: 0, con_minutos: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
+    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
     else { const s: any = porFecha.get(c.fecha); s.titulo ??= c.titulo; s.slug ??= c.slug; }
   }
   const todas = [...porFecha.values()].sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
@@ -116,7 +119,7 @@ async function resumen() {
 async function registros(fecha: string | null) {
   return await sql`
     select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en,
-           r.creado_en as registrado_en, r.fuente, s.fecha, a.clic_en, a.minutos, a.presente_en_invitacion,
+           r.creado_en as registrado_en, r.fuente, s.fecha, a.clic_en, a.entrada, a.minutos, a.presente_en_invitacion, a.nombre_meet,
            (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' order by m.actualizado_en desc limit 1) as correo_confirmacion
       from comunidad.registros r
       join comunidad.contactos c on c.id = r.contacto_id
@@ -124,6 +127,15 @@ async function registros(fecha: string | null) {
       left join comunidad.asistencias a on a.contacto_id = c.id and a.sesion_id = s.id
      where (${fecha}::date is null or s.fecha = ${fecha}::date)
      order by r.creado_en desc limit 2000`;
+}
+
+// Llama a id-asistencia (importa de Meet y consolida en asistencias).
+async function asistencia(cuerpo: Record<string, unknown>) {
+  const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
+  const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/id-asistencia`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cron-secret': s.v }, body: JSON.stringify(cuerpo),
+  });
+  return await r.json().catch(() => ({ ok: false, error: 'id-asistencia' }));
 }
 
 // ---------------------------------------------------------------------------
@@ -172,6 +184,26 @@ Deno.serve(async (req) => {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cron-secret': s.v }, body: JSON.stringify(b.fecha ? { fecha: b.fecha } : {}),
         });
         return json(await r.json().catch(() => ({ ok: false, error: 'id-salas' })));
+      }
+      case 'importar_asistencia': return json(await asistencia({ fecha: b.fecha, forzar: true }));
+      case 'participantes': {
+        const [s] = await sql`select id from comunidad.sesiones where fecha = ${b.fecha}::date`;
+        if (!s) return json({ ok: true, participantes: [], registrados: [] });
+        const [participantes, registrados] = await Promise.all([
+          sql`select p.id, p.nombre, p.tipo, p.entrada, p.salida, p.minutos, p.en_invitacion, p.contacto_id, p.coincidencia, c.nombre as contacto
+                from comunidad.meet_participantes p left join comunidad.contactos c on c.id = p.contacto_id
+               where p.sesion_id = ${s.id} order by p.coincidencia is not distinct from 'anfitrion', p.contacto_id is not null, p.minutos desc nulls last`,
+          sql`select c.id, c.nombre, c.whatsapp from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id
+               where r.sesion_id = ${s.id} order by c.nombre`,
+        ]);
+        return json({ ok: true, participantes, registrados });
+      }
+      case 'vincular': {
+        // contacto_id null = "no es ningún registrado" (queda fijo y no se vuelve a emparejar solo).
+        const [p] = await sql`update comunidad.meet_participantes set contacto_id = ${b.contacto_id || null}, coincidencia = 'manual', actualizado_en = now()
+                               where id = ${b.id} returning (select fecha from comunidad.sesiones where id = sesion_id) as fecha`;
+        if (!p) return json({ ok: false, error: 'participante' }, 404);
+        return json(await asistencia({ fecha: String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10), forzar: true }));
       }
       case 'reanudar_chat': {
         await sql`update comunidad.conversaciones set pausado = false, actualizado_en = now() where whatsapp = ${b.whatsapp}`;

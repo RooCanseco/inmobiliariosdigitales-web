@@ -4,7 +4,7 @@ interface Props { clase?: string; fecha?: string; titulo?: string }
 const { clase = '', fecha = '', titulo = '' } = Astro.props;
 ---
 <form id="registro" class="rf" novalidate data-clase={clase} data-fecha={fecha} data-titulo={titulo} data-db={JSON.stringify(DB)}>
-  <div class="field"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" autocomplete="name" required minlength="2" placeholder="Tu nombre" /></div>
+  <div class="field"><label for="f-nombre">Nombre y apellido</label><input id="f-nombre" name="nombre" autocomplete="name" required minlength="2" placeholder="Como aparecerás en la clase" /></div>
   <div class="field">
     <label for="f-wa">WhatsApp</label>
     <div class="rf__tel">
@@ -47,7 +47,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   const db = JSON.parse(form.dataset.db || '{}');
   const params = new URLSearchParams(location.search);
   const msg: Record<string, string> = {
-    nombre: 'Escribe tu nombre.',
+    nombre: 'Escribe tu nombre y apellido.',
     whatsapp: 'Revisa tu número de WhatsApp y el país.',
     correo: 'Revisa tu correo.',
     fecha: 'Esta clase ya no acepta registros. Recarga la página para ver la siguiente.',

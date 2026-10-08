@@ -39,7 +39,8 @@ Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en pu
 |---|---|---|
 | `wa-agente` | Webhook de Zernio → agente con Claude **Sonnet 5.5** (effort low, fallbacks default) → registra y responde por WhatsApp. Agrupa mensajes seguidos (7 s). Pasa a persona (pausa el chat) si lo piden o para bajas | Publicada; **falta conectar Zernio** |
 | `id-envios` | pg_cron cada minuto → manda la cola de `comunidad.mensajes`. Hoy: correo de confirmación por Resend (con .ics) | **Funcionando** (probado) |
-| `id-panel` | API del panel: código por correo, resumen, registros, Meet, invitación, chats, facturas, crear salas | **Funcionando** |
+| `id-panel` | API del panel: código por correo, resumen, registros, Meet, invitación, chats, facturas, crear salas, asistencia (importar, ver, vincular a mano) | **Funcionando** |
+| `id-asistencia` | Después de cada clase lee de la API de Meet quién entró y cuántos minutos estuvo, lo empareja por nombre con los registrados (desempata con el clic al enlace personal) y llena `asistencias` + evento `asistencia`. Cron viernes 9 pm, 11 pm y 9 am CDMX + botón "Actualizar desde Meet" en el panel. El anfitrión (ajuste `anfitrion_nombres`) no cuenta | **Publicada**; probada contra Google (aún no hay clases con datos) |
 | `id-salas` | Crea la sala de Meet de las 2 próximas clases (acceso abierto, controles del anfitrión, solo el anfitrión presenta, grabación automática, reporte de asistencia si el plan lo permite) y el evento en el Calendar de rodrigo@canseco.mx. Cron diario 9 am CDMX + botón en el panel. Con `{"reconfigurar":true}` aplica la configuración a salas existentes sin cambiar el enlace | **Funcionando**: 15 oct `meet.google.com/acf-xiop-iif`, 22 oct `meet.google.com/mxo-youe-jnz` |
 
 Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGLE_SA_KEY` ✅. Pendientes: `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. El secreto del cron (`id_cron`) vive en el Vault.
@@ -56,10 +57,10 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 3. **Plantillas de WhatsApp** (`docs/plantillas-whatsapp.md`): alta en Zernio y aprobación de Meta. Luego: confirmación, calentamiento diario, recordatorios, enlace 6:50 pm, invitación, gracias / te la perdiste.
 4. **Botón "Activar invitación"** → mandar la invitación por WhatsApp a quienes entraron (ya guarda la hora).
 5. **`/aplicar`** conectado a GHL (pipeline de GogoBot).
-6. **Asistencia real** con el reporte de Meet (Business Plus) o la API de Meet.
-7. **Medición:** GTM + Stape + Meta (eventos registro y registro_calificado; API de conversiones para WhatsApp con ctwa_clid).
-8. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
+6. **Medición:** GTM + Stape + Meta (eventos registro y registro_calificado; API de conversiones para WhatsApp con ctwa_clid).
+7. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
 ## Notas
+- Asistencia: el registro pide "Nombre y apellido" para poder emparejar con el nombre que aparece en Meet. Quien no se identifique solo se vincula en el panel → Clases → Asistencia.
 - El registro de Rodrigo (+52 771 117 5923, roocanseco@gmail.com) se queda a propósito: recibe todo lo que se manda a los registrados.
 - Admin del panel: `rodrigo@canseco.mx` (tabla `comunidad.admins`).

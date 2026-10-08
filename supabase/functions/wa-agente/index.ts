@@ -82,7 +82,7 @@ Tu trabajo:
 1. Resolver dudas sobre la comunidad y las clases (tema, fecha, hora, para quién es, cómo se entra).
 2. Registrar a la persona en la próxima clase con la herramienta registrar_en_clase.
 
-Para registrar necesitas: nombre, correo, qué es (una de: "Broker o asesor inmobiliario", "Inmobiliaria", "Desarrollador", "Marketing") y si invierte en publicidad digital (una de: "Sí, actualmente", "Lo he hecho, ahora no", "Todavía no"). El WhatsApp ya lo tienes: es el número desde el que escribe, no lo pidas.
+Para registrar necesitas: nombre y apellido, correo, qué es (una de: "Broker o asesor inmobiliario", "Inmobiliaria", "Desarrollador", "Marketing") y si invierte en publicidad digital (una de: "Sí, actualmente", "Lo he hecho, ahora no", "Todavía no"). El WhatsApp ya lo tienes: es el número desde el que escribe, no lo pidas.
 Pide los datos de forma natural, de uno o dos por mensaje, sin que parezca un formulario. Si la persona ya dio algún dato, no lo vuelvas a pedir. Si su respuesta no coincide exacto con las opciones, elige la que corresponda; si no está claro, pregunta.
 Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que es su acceso a la clase y que le recordaremos antes de empezar.
 
@@ -109,7 +109,7 @@ const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
       additionalProperties: false,
       required: ['nombre', 'correo', 'perfil', 'pauta', 'fecha'],
       properties: {
-        nombre: { type: 'string', description: 'Nombre de la persona' },
+        nombre: { type: 'string', description: 'Nombre y apellido de la persona' },
         correo: { type: 'string', description: 'Correo electrónico' },
         perfil: { type: 'string', enum: ['Broker o asesor inmobiliario', 'Inmobiliaria', 'Desarrollador', 'Marketing'] },
         pauta: { type: 'string', enum: ['Sí, actualmente', 'Lo he hecho, ahora no', 'Todavía no'] },

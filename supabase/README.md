@@ -7,7 +7,8 @@ separado de las tablas de la Expo (`public`). El plan gratuito solo permite 2 pr
 - `contactos`: una fila por persona (WhatsApp único, token del enlace personal, calificado, UTM, ctwa_clid).
 - `sesiones`: un jueves = una sesión (enlace de Meet, hora en que se activó la invitación).
 - `registros`: contacto × sesión.
-- `asistencias`: clic en el enlace personal + datos del reporte de Meet (entrada, salida, minutos).
+- `asistencias`: clic en el enlace personal + datos de Meet (entrada, salida, minutos, presente al activar la invitación). Una fila por contacto y clase.
+- `meet_participantes`: cada persona que entró a la sala según la API de Meet, con su emparejamiento (`exacta`, `parcial`, `manual`, `anfitrion` o vacío = sin identificar). Lo llena `id-asistencia`.
 - `eventos`: embudo y eventos para Meta (registro, registro_calificado, clic_clase, clic_aplicar, aplicacion).
 - `mensajes`: control de gasto por mensaje (supuesto vs. reportado por Meta).
 - `tarifas`: tarifas por categoría y país (MX, oct 2026).

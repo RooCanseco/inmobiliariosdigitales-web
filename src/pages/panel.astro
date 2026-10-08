@@ -56,8 +56,17 @@ const API = `${DB.url}/functions/v1/id-panel`;
     </section>
 
     <section class="card">
-      <div class="head"><h2>Clases</h2><span class="muted small">Embudo por clase: registro → entrada → invitación → solicitud.</span></div>
+      <div class="head"><h2>Clases</h2><span class="muted small">Embudo por clase: registro → clic en su enlace → asistencia real en Meet → invitación → solicitud.</span></div>
       <div class="tablewrap"><table id="t-clases"></table></div>
+    </section>
+
+    <section class="card" id="asis" hidden>
+      <div class="head">
+        <h2>Asistencia en Meet <span id="asis-de" class="muted small"></span></h2>
+        <div class="row"><button class="btn btn--navy" id="asis-act">Actualizar desde Meet</button><span class="msg" id="asis-msg"></span></div>
+      </div>
+      <p class="muted small">Se importa sola el viernes (9 pm, 11 pm y 9 am). Cada persona se empareja por su nombre en Meet con su registro; si no se pudo, elige a quién corresponde.</p>
+      <div class="tablewrap"><table id="t-asis"></table></div>
     </section>
 
     <section class="card">
@@ -153,16 +162,18 @@ const API = `${DB.url}/functions/v1/id-panel`;
       ($('meet') as HTMLInputElement).value = datos.meet_url ?? '';
 
       const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
-      $('t-clases').innerHTML = `<thead><tr><th>Clase</th><th>Registros</th><th>Calificados</th><th>Por WhatsApp</th><th>Entraron</th><th>En la invitación</th><th>Clic en aplicar</th><th>Solicitudes</th><th></th></tr></thead><tbody>${
+      $('t-clases').innerHTML = `<thead><tr><th>Clase</th><th>Registros</th><th>Calificados</th><th>Por WhatsApp</th><th>Clic en su enlace</th><th>Asistieron (Meet)</th><th>En la invitación</th><th>Clic en aplicar</th><th>Solicitudes</th><th></th></tr></thead><tbody>${
         datos.sesiones.map((s: any) => {
           const f = String(s.fecha).slice(0, 10);
           const esHoy = f === hoy;
           return `<tr><td><b>${fFecha(f)}</b><div class="small muted">${esc(s.titulo ?? '')}</div>${s.meet_url ? `<a class="small" href="${esc(s.meet_url)}" target="_blank" rel="noopener">Sala: ${esc(s.meet_url.replace('https://', ''))}</a>` : s.sala_error ? `<div class="small" style="color:var(--red)">Sala: ${esc(s.sala_error).slice(0, 120)}</div>` : '<div class="small muted">Sala: pendiente</div>'}</td>
             <td>${s.registros}</td><td>${s.calificados} <small class="muted">${pct(s.calificados, s.registros)}</small></td><td>${s.por_whatsapp}</td>
-            <td>${s.entraron} <small class="muted">${pct(s.entraron, s.registros)}</small></td><td>${s.en_invitacion}</td><td>${s.clic_aplicar}</td><td>${s.solicitudes}</td>
-            <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>
+            <td>${s.entraron} <small class="muted">${pct(s.entraron, s.registros)}</small></td>
+            <td>${s.asistencia_importada_en ? `${s.con_minutos} <small class="muted">${pct(s.con_minutos, s.registros)}</small><div class="small muted">${s.en_meet} en la sala${s.sin_identificar ? ` · <b style="color:var(--red)">${s.sin_identificar} sin identificar</b>` : ''}</div>` : s.asistencia_error ? `<span class="small" style="color:var(--red)">${esc(s.asistencia_error).slice(0, 80)}</span>` : '<span class="muted">—</span>'}</td>
+            <td>${s.en_invitacion}</td><td>${s.clic_aplicar}</td><td>${s.solicitudes}</td>
+            <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>${s.google_space && f <= hoy ? `<button class="btn btn--ghost sm" data-asis="${f}">Asistencia</button>` : ''}
             ${s.invitacion_activada_en ? `<span class="tag ok">Invitación ${fHora(s.invitacion_activada_en)}</span>` : esHoy ? `<button class="btn btn--red sm" data-inv="${f}" data-slug="${esc(s.slug ?? '')}" data-titulo="${esc(s.titulo ?? '')}">Activar invitación</button>` : ''}</td></tr>`;
-        }).join('') || '<tr><td colspan="9" class="muted">Aún no hay clases.</td></tr>'
+        }).join('') || '<tr><td colspan="10" class="muted">Aún no hay clases.</td></tr>'
       }</tbody>`;
 
       const barras = (lista: { k: string; n: number }[]) => { const max = Math.max(1, ...lista.map((x) => x.n)); return lista.map((x) => `<li><span>${esc(x.k)}</span><i style="width:${(x.n / max) * 100}%"></i><b>${x.n}</b></li>`).join('') || '<li class="muted">Sin datos</li>'; };
@@ -199,19 +210,19 @@ const API = `${DB.url}/functions/v1/id-panel`;
     }
     function pintarRegistros() {
       const v = visibles();
-      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Correo</th><th>Entró</th></tr></thead><tbody>${
+      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Correo</th><th>Asistencia</th></tr></thead><tbody>${
         v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
           <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
           <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
           <td>${fHora(x.registrado_en)}</td><td>${x.correo_confirmacion === 'enviado' ? '<span class="tag ok">Enviado</span>' : x.correo_confirmacion === 'fallido' ? '<span class="tag bad">Falló</span>' : '<span class="tag">Pendiente</span>'}</td>
-          <td>${x.clic_en ? fHora(x.clic_en) + (x.minutos ? ` · ${x.minutos} min` : '') : '—'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Sin registros.</td></tr>'
+          <td>${x.minutos != null ? `<b>${x.minutos} min</b>${x.presente_en_invitacion ? ' <span class="tag ok">En la invitación</span>' : ''}<div class="small muted">${fHora(x.entrada ?? x.clic_en)}</div>` : x.clic_en ? `Clic ${fHora(x.clic_en)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Sin registros.</td></tr>'
       }</tbody>`;
     }
     $('buscar').addEventListener('input', pintarRegistros);
     $('filtro').addEventListener('change', pintarRegistros);
 
     $('csv').addEventListener('click', () => {
-      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'clic_en', 'minutos'];
+      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
       const csv = [cols.join(','), ...visibles().map((x) => cols.map((c) => `"${String(x[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -221,11 +232,46 @@ const API = `${DB.url}/functions/v1/id-panel`;
     document.addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
       if (!b) return;
+      if (b.dataset.asis) { await cargarAsistencia(b.dataset.asis); $('asis').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       if (b.dataset.ver) { await cargarRegistros(b.dataset.ver); $('t-reg').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       if (b.dataset.inv && confirm('¿Activar la invitación para esta clase? Queda registrada la hora exacta.')) {
         b.disabled = true; await api('activar_invitacion', { fecha: b.dataset.inv, slug: b.dataset.slug, titulo: b.dataset.titulo }); await cargar();
       }
       if (b.dataset.reanudar) { b.disabled = true; await api('reanudar_chat', { whatsapp: b.dataset.reanudar }); await cargar(); }
+    });
+
+    // ---- Asistencia en Meet
+    let asisFecha: string | null = null;
+    async function cargarAsistencia(fecha: string) {
+      asisFecha = fecha; $('asis').hidden = false; $('asis-de').textContent = `· ${fFecha(fecha)}`;
+      const r = await api('participantes', { fecha });
+      const opciones = (sel: string | null) => `<option value="">— Sin identificar —</option>` + (r.registrados ?? []).map((c: any) =>
+        `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nombre)} · ${esc(c.whatsapp)}</option>`).join('');
+      const etiqueta = (p: any) => p.coincidencia === 'anfitrion' ? '<span class="tag">Anfitrión</span>'
+        : p.coincidencia === 'manual' ? '<span class="tag ok">Manual</span>'
+        : p.coincidencia ? '<span class="tag ok">Automático</span>' : '<span class="tag bad">Revisar</span>';
+      $('t-asis').innerHTML = `<thead><tr><th>Nombre en Meet</th><th>Entrada</th><th>Minutos</th><th>En la invitación</th><th>Registro</th><th></th></tr></thead><tbody>${
+        (r.participantes ?? []).map((p: any) => `<tr><td><b>${esc(p.nombre ?? 'Sin nombre')}</b><div class="small muted">${p.tipo === 'google' ? 'Cuenta de Google' : p.tipo === 'telefono' ? 'Teléfono' : 'Sin cuenta'}</div></td>
+          <td>${fHora(p.entrada)}</td><td>${p.minutos ?? '—'}</td><td>${p.en_invitacion ? 'Sí' : '—'}</td>
+          <td>${p.coincidencia === 'anfitrion' ? '—' : `<select data-vincular="${p.id}">${opciones(p.contacto_id)}</select>`}</td><td>${etiqueta(p)}</td></tr>`).join('')
+        || '<tr><td colspan="6" class="muted">Sin datos de Meet todavía. Usa "Actualizar desde Meet" después de la clase.</td></tr>'
+      }</tbody>`;
+    }
+    $('asis-act').addEventListener('click', async (e) => {
+      if (!asisFecha) return;
+      const b = e.currentTarget as HTMLButtonElement; b.disabled = true; $('asis-msg').textContent = 'Importando…';
+      const r = await api('importar_asistencia', { fecha: asisFecha });
+      const x = (r.resultados ?? [])[0];
+      $('asis-msg').textContent = !x ? (r.error ?? 'Sin datos') : x.error ? `Error: ${x.error}` : x.nota ?? `${x.personas} personas · ${x.identificadas} identificadas`;
+      b.disabled = false; await cargar(); await cargarAsistencia(asisFecha);
+    });
+    document.addEventListener('change', async (e) => {
+      const sel = (e.target as HTMLElement).closest('select[data-vincular]') as HTMLSelectElement | null;
+      if (!sel) return;
+      sel.disabled = true; $('asis-msg').textContent = 'Guardando…';
+      await api('vincular', { id: Number(sel.dataset.vincular), contacto_id: sel.value || null });
+      $('asis-msg').textContent = 'Guardado ✓';
+      await cargar(); if (asisFecha) await cargarAsistencia(asisFecha);
     });
 
     $('crear-salas').addEventListener('click', async (e) => {
@@ -271,6 +317,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .dash > *, .card { min-width: 0; }
     #t-clases td:first-child { min-width: 240px; }
     #t-reg td:first-child { min-width: 180px; }
+    td select { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(15,34,51,.16); background: #fff; max-width: 280px; }
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .kpi { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; }
     .kpi span { font-size: 13px; color: var(--muted); font-weight: 600; }
