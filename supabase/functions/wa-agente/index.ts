@@ -13,7 +13,7 @@ import postgres from 'npm:postgres@3';
 
 const ZERNIO = 'https://zernio.com/api/v1';
 const SITIO = 'https://inmobiliariosdigitales.com';
-const MODELO = 'claude-sonnet-5-5'; // Sonnet 5.5: mitad de costo que Opus; suficiente para registro
+const MODELO = 'claude-haiku-5-5'; // Haiku 5.5: el más económico; sin respaldo automático (no lleva `fallbacks`)
 const ESPERA_MS = 7000; // agrupa los mensajes que la persona manda seguidos
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
@@ -207,7 +207,11 @@ ${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
 Clases (usa solo esta información):
 ${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url })), null, 1)}`;
 
-  const historial: Anthropic.Beta.BetaMessageParam[] = conv.historial ?? [];
+  // El historial solo crece (nunca se reescribe): Haiku 5.5 rechaza conversaciones con turnos anteriores modificados.
+  // Por eso el contexto que cambia (hora, registro, clases) entra como mensaje de sistema nuevo en cada turno,
+  // y las instrucciones fijas van en `system`, que no cambia.
+  const historial: any[] = conv.historial ?? [];
+  historial.push({ role: 'system', content: contexto });
   historial.push({ role: 'user', content: texto });
 
   let respuesta = '';
@@ -216,13 +220,8 @@ ${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, f
       const r = await claude.beta.messages.create({
         model: MODELO,
         max_tokens: 4000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
         output_config: { effort: 'low' },
-        system: [
-          { type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } },
-          { type: 'text', text: contexto },
-        ],
+        system: [{ type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } }],
         tools: HERRAMIENTAS,
         messages: historial,
       } as any);
