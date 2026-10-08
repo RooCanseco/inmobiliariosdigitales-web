@@ -9,17 +9,21 @@ Para dar de alta en Zernio (WhatsApp Cloud API) con el número de la Expo. Idiom
 
 ---
 
-## 1. `id_confirmacion` · Utilidad · al registrarse
+## 1. `id_confirmacion` · Utilidad · 5 min después del registro en la landing, solo si no nos escribió
 
-> Hola {{1}}, tu lugar está confirmado ✅
+> Hola {{1}}, recibimos tu registro a la clase en vivo de Inmobiliarios Digitales:
 >
-> **Clase en vivo:** {{2}}
-> **Cuándo:** {{3}}, 7:00 pm (hora del centro de México)
+> *{{2}}*
+> 📅 {{3}}, 7:00 pm (CDMX) por Google Meet
 >
-> Este es tu enlace personal para entrar. Guárdalo: te lo recordamos antes de empezar.
+> Toca el botón para confirmar tu lugar y aquí mismo te enviamos tu enlace de acceso.
 
-- **Botón URL:** "Mi enlace a la clase" → `https://inmobiliariosdigitales.com/clase?t={{1}}`
-- Ejemplo: {{1}} = Laura · {{2}} = Un agente de IA en tu WhatsApp · {{3}} = jueves 15 de octubre
+- **Botón de respuesta rápida:** "Confirmar mi lugar" (texto exacto: el sistema lo reconoce así).
+- Ejemplo de variables para Meta: {{1}} = Laura · {{2}} = Un agente de IA en tu WhatsApp · {{3}} = jueves 15 de octubre
+- Sin enlace a propósito: para recibirlo tiene que contestar, y eso abre la ventana de 24 h. El enlace también va en el correo.
+- Texto solo de confirmación (sin "aprende", "no te lo pierdas" ni promoción) para que Meta la deje en **utilidad**.
+- **Qué pasa al tocar el botón** (`wa-agente`): mensaje fijo, sin IA: "¡Listo, {nombre}! Tu lugar está confirmado para *{clase}*, {día}, 7:00 pm (CDMX)" + enlace personal + enlace para el calendario; aparte, la pregunta del reto (si aún no la conocemos). Queda el evento `confirmo_whatsapp` y todo se guarda en la conversación, así que cuando conteste su reto el agente sigue con contexto. Si en vez del botón escribe otra cosa, contesta el agente sabiendo qué plantilla recibió.
+- **Cómo se activa:** cuando Meta la apruebe, poner el nombre en `comunidad.ajustes` → `plantilla_confirmacion` = `id_confirmacion` (vacío = apagado). Espera en `plantilla_confirmacion_minutos` (5). Si alguien escribe antes, no se manda (queda "omitido" en Mensajes).
 
 ## 2. `id_calentamiento_pregunta` · Marketing · día 1 a las 10 am
 

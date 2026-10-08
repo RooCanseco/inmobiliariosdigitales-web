@@ -280,7 +280,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     }
     const estadoEnvio = (canal: string, e: string | null) => {
       const [cls, txt] = e === 'confirmo' ? ['ok', 'confirmó'] : e === 'sin_confirmar' ? ['', 'no ha confirmado'] : e === 'leido' ? ['ok', 'leído'] : e === 'entregado' ? ['ok', 'entregado'] : e === 'enviado' ? ['ok', 'enviado']
-        : e === 'fallido' ? ['bad', 'falló'] : e === 'pendiente' ? ['', 'en cola'] : ['', 'sin enviar'];
+        : e === 'fallido' ? ['bad', 'falló'] : e === 'pendiente' ? ['', 'en cola'] : e === 'omitido' ? ['', 'no se mandó'] : ['', 'sin enviar'];
       return `<span class="tag ${cls}">${canal}: ${txt}</span>`;
     };
     function pintarRegistros() {
@@ -289,7 +289,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
           <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
           <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
-          <td>${fHora(x.registrado_en)}</td><td class="conf">${estadoEnvio('Correo', x.correo_confirmacion)}${estadoEnvio('WhatsApp', x.wa_confirmo ? 'confirmo' : x.wa_confirmacion ?? 'sin_confirmar')}</td>
+          <td>${fHora(x.registrado_en)}</td><td class="conf">${estadoEnvio('Correo', x.correo_confirmacion)}${x.wa_confirmo ? estadoEnvio('WhatsApp', 'confirmo') : x.wa_confirmacion && x.wa_confirmacion !== 'omitido' ? estadoEnvio('Plantilla WhatsApp', x.wa_confirmacion) : estadoEnvio('WhatsApp', 'sin_confirmar')}</td>
           <td class="prob">${x.problema ? esc(x.problema) : '<span class="muted">—</span>'}</td>
           <td>${x.minutos != null ? `<b>${x.minutos} min</b>${x.presente_en_invitacion ? ' <span class="tag ok">En la invitación</span>' : ''}<div class="small muted">${fHora(x.entrada ?? x.clic_en)}</div>` : x.clic_en ? `Clic ${fHora(x.clic_en)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Sin registros.</td></tr>'
       }</tbody>`;

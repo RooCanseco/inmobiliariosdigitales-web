@@ -1,10 +1,13 @@
 // Envíos programados de Inmobiliarios Digitales (Supabase Edge Function, Deno).
 //
 // pg_cron la llama cada minuto. Toma de comunidad.mensajes lo pendiente (enviar_en <= ahora) y lo manda.
-// Hoy: correo de confirmación por Resend. Después: plantillas de WhatsApp por Zernio.
+// - Correo de confirmación por Resend.
+// - Plantilla de WhatsApp de confirmación por Zernio, unos minutos después del registro en la landing, solo si la persona
+//   no nos escribió (ajustes `plantilla_confirmacion` = nombre aprobado en Meta, vacío = apagado; `plantilla_confirmacion_minutos`).
+//   Su botón de respuesta rápida "Confirmar mi lugar" lo contesta wa-agente con un mensaje fijo.
 //
 // Seguridad: solo responde si trae el encabezado x-cron-secret igual al secreto `id_cron` del Vault.
-// Secretos: RESEND_API_KEY (Supabase → Edge Functions → Secrets).
+// Secretos: RESEND_API_KEY, ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID (Supabase → Edge Functions → Secrets).
 
 import postgres from 'npm:postgres@3';
 
@@ -13,6 +16,11 @@ const SITIO = 'https://inmobiliariosdigitales.com';
 const WHATSAPP = '525594486140'; // número de la comunidad (Zernio)
 const REMITENTE = 'Inmobiliarios Digitales <clases@inmobiliariosdigitales.com>';
 const RESPONDER_A = 'contacto@canseco.mx';
+const ZERNIO = 'https://zernio.com/api/v1';
+
+// Texto aprobado de la plantilla (docs/plantillas-whatsapp.md). Se guarda para el panel y para que el agente sepa qué recibió.
+const textoPlantilla = (nombre: string, titulo: string, dia: string) =>
+  `Hola ${nombre}, recibimos tu registro a la clase en vivo de Inmobiliarios Digitales:\n\n*${titulo}*\n📅 ${dia}, 7:00 pm (CDMX) por Google Meet\n\nToca el botón para confirmar tu lugar y aquí mismo te enviamos tu enlace de acceso.\n\n[Botón: Confirmar mi lugar]`;
 
 const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const fmt = (d: Date, tz: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-MX', { timeZone: tz, ...o }).format(d);
@@ -85,6 +93,48 @@ async function enviarCorreo(m: any) {
   return r.ok ? { ok: true, id: j.id as string } : { ok: false, error: `resend_${r.status}: ${JSON.stringify(j).slice(0, 200)}` };
 }
 
+async function enviarPlantilla(m: any): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string }> {
+  const aj = Object.fromEntries((await sql`select clave, valor from comunidad.ajustes
+                                            where clave in ('plantilla_confirmacion', 'plantilla_idioma')`).map((a) => [a.clave, a.valor]));
+  if (!aj.plantilla_confirmacion) return { ok: false, omitido: true, error: 'plantilla_inactiva' };
+  const [d] = await sql`
+    select c.nombre, c.whatsapp, c.baja_en, s.titulo, s.inicio, r.creado_en as registrado_en,
+           exists (select 1 from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = s.id and e.tipo = 'confirmo_whatsapp') as confirmo,
+           exists (select 1 from comunidad.entrantes x where x.whatsapp = c.whatsapp and x.recibido_en > r.creado_en - interval '10 minutes') as escribio
+      from comunidad.contactos c join comunidad.registros r on r.contacto_id = c.id join comunidad.sesiones s on s.id = r.sesion_id
+     where c.id = ${m.contacto_id} and s.id = ${m.sesion_id}`;
+  if (!d?.whatsapp || d.baja_en) return { ok: false, omitido: true, error: 'sin_whatsapp_o_baja' };
+  if (d.confirmo || d.escribio) return { ok: false, omitido: true, error: 'ya_escribio' };
+  if (new Date(d.inicio) <= new Date()) return { ok: false, omitido: true, error: 'clase_pasada' };
+
+  const nombre = d.nombre.split(/\s+/)[0];
+  const dia = fmt(new Date(d.inicio), 'America/Mexico_City', { weekday: 'long', day: 'numeric', month: 'long' });
+  const r = await fetch(`${ZERNIO}/inbox/conversations`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      accountId: Deno.env.get('ZERNIO_ACCOUNT_ID'),
+      participantId: d.whatsapp.replace(/\D/g, ''),
+      templateName: aj.plantilla_confirmacion,
+      templateLanguage: aj.plantilla_idioma || 'es_MX',
+      templateParams: [nombre, d.titulo ?? 'Clase en vivo', dia],
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, error: `zernio_${r.status}: ${JSON.stringify(j).slice(0, 200)}` };
+
+  // Deja el contexto para el agente: si contesta con texto libre (no con el botón), sabe que responde a esta plantilla.
+  const texto = textoPlantilla(nombre, d.titulo ?? 'Clase en vivo', dia);
+  const nota = `[Nota del sistema: como no había escrito tras registrarse en la página, se le envió esta plantilla de WhatsApp:\n"${texto}"\nLo que escribe a continuación es su respuesta a esa plantilla.]`;
+  await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, nota_pendiente)
+            values (${d.whatsapp}, ${j.data?.conversationId ?? null}, ${nota})
+            on conflict (whatsapp) do update set
+              conversacion_id = coalesce(excluded.conversacion_id, comunidad.conversaciones.conversacion_id),
+              nota_pendiente = excluded.nota_pendiente, actualizado_en = now()`;
+  return { ok: true, id: j.data?.messageId ?? null, texto };
+}
+
 Deno.serve(async (req) => {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
   if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
@@ -93,16 +143,18 @@ Deno.serve(async (req) => {
   const lote = await sql`
     update comunidad.mensajes set estado = 'enviando', actualizado_en = now()
      where id in (select id from comunidad.mensajes
-                   where estado = 'pendiente' and enviar_en <= now() and canal = 'email'
+                   where estado = 'pendiente' and enviar_en <= now() and canal in ('email', 'whatsapp')
                    order by enviar_en limit 40 for update skip locked)
     returning *`;
 
   let ok = 0, fallidos = 0;
   for (const m of lote) {
-    let r: { ok: boolean; id?: string; error?: string };
-    try { r = await enviarCorreo(m); } catch (e) { r = { ok: false, error: (e as Error).message }; }
-    if (r.ok) ok++; else fallidos++;
-    await sql`update comunidad.mensajes set estado = ${r.ok ? 'enviado' : 'fallido'}, proveedor_id = ${r.id ?? null},
+    let r: { ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string };
+    try { r = m.canal === 'whatsapp' ? await enviarPlantilla(m) : await enviarCorreo(m); } catch (e) { r = { ok: false, error: (e as Error).message }; }
+    if (r.ok) ok++; else if (!r.omitido) fallidos++;
+    const estado = r.ok ? 'enviado' : r.omitido ? 'omitido' : 'fallido';
+    await sql`update comunidad.mensajes set estado = ${estado}, proveedor_id = ${r.id ?? null}, texto = coalesce(${r.texto ?? null}, texto),
+              costo_supuesto_usd = ${r.omitido ? 0 : m.costo_supuesto_usd},
               error = ${r.error ?? null}, enviado_en = ${r.ok ? new Date() : null}, actualizado_en = now() where id = ${m.id}`;
   }
   return Response.json({ procesados: lote.length, ok, fallidos });

@@ -197,6 +197,9 @@ const NOTA_PREGUNTA = `[Nota del sistema: después de tu último mensaje se le e
 // El aviso va al inicio del siguiente mensaje de la persona: la API no acepta mensajes de sistema justo después del agente.
 const conNota = (nota: string | null, texto: string) => (nota ? `${nota}\n\n${texto}` : texto);
 
+// Botón de respuesta rápida de la plantilla de confirmación (id-envios). Se contesta con un mensaje fijo, sin Claude.
+const BOTON_CONFIRMAR = /^\W*confirmar mi lugar\W*$/i;
+
 const partes = (texto: string) => texto.split(/\n\s*-{3,}\s*\n/).map((t) => t.trim()).filter(Boolean);
 
 // Comentarios activos del equipo (panel → "Comentar"): se siguen desde el siguiente turno.
@@ -326,7 +329,7 @@ async function atender(whatsapp: string) {
 
   // ¿Ya está registrada? (p. ej. llegó del botón "Confirmar mi registro por WhatsApp"): el agente le entrega su enlace.
   const [yo] = await sql`select id, nombre, token from comunidad.contactos where whatsapp = ${whatsapp}`;
-  const proximas = yo ? await sql`select s.id, s.fecha, s.titulo from comunidad.registros r join comunidad.sesiones s on s.id = r.sesion_id
+  const proximas = yo ? await sql`select s.id, s.fecha, s.titulo, s.inicio from comunidad.registros r join comunidad.sesiones s on s.id = r.sesion_id
                                    where r.contacto_id = ${yo.id} and s.fin > now() order by s.fecha` : [];
   let confirmoAhora = false;
   for (const p of proximas) {
@@ -341,6 +344,34 @@ async function atender(whatsapp: string) {
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
 
   const historial: any[] = conv.historial ?? [];
+  const fechaDe = (p: any) => String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10);
+
+  // Tocó "Confirmar mi lugar" en la plantilla: confirmación fija (siempre igual de bien, sin "¿a qué clase?") y la pregunta
+  // del reto aparte. Todo queda en el historial para que el agente sepa qué pasó cuando la persona conteste.
+  const [plantilla] = BOTON_CONFIRMAR.test(nuevos) && !enPausa.length && confirmoAhora && proximas.length
+    ? await sql`select 1 from comunidad.mensajes where whatsapp = ${whatsapp} and canal = 'whatsapp' and plantilla = 'confirmacion'
+                   and estado in ('enviado', 'entregado', 'leido') limit 1`
+    : [];
+  if (plantilla) {
+    const c = proximas[0];
+    const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(c.inicio));
+    const confirmacion = `¡Listo, ${String(yo.nombre).split(/\s+/)[0]}! Tu lugar está confirmado para *${c.titulo}*, ${dia}, 7:00 pm (CDMX).\n\n` +
+      `Tu enlace personal para entrar: ${SITIO}/clase?t=${yo.token}\nAgrégala a tu calendario: ${SITIO}/agendar?f=${fechaDe(c)}&t=${yo.token}`;
+    const [ya] = await sql`select coalesce(c.problema, v.problema) as p from comunidad.conversaciones v left join comunidad.contactos c on c.whatsapp = v.whatsapp where v.whatsapp = ${whatsapp}`;
+    const envios = [confirmacion, ...(ya?.p ? [] : [PREGUNTA_RETO])];
+    historial.push({ role: 'user', content: conNota(conv.nota_pendiente, texto) }, { role: 'assistant', content: envios.join('\n---\n') });
+    await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, nota_pendiente = null,
+              agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
+    if (!conv.conversacion_id) return;
+    for (const [i, parte] of envios.entries()) {
+      if (i) await new Promise((r) => setTimeout(r, 1500));
+      const envio = await responder(conv.conversacion_id, parte);
+      await sql`insert into comunidad.mensajes (contacto_id, sesion_id, whatsapp, canal, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)
+        values (${yo.id}, ${c.id}, ${whatsapp}, 'whatsapp', 'service', 'servicio', 0.0085, ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now(), ${parte}, 'sistema')`;
+    }
+    return;
+  }
+
   let respuesta = '', registroOk = false;
   try {
     ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), conNota(conv.nota_pendiente, texto), async (nombre, input) => {
