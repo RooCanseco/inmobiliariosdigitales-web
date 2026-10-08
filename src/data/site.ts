@@ -27,6 +27,9 @@ export const CLASE = {
   minute: 0,
   durationMin: 75,
   timeZone: 'America/Mexico_City',
+  // Primera clase de la comunidad y jueves sin clase (AAAA-MM-DD).
+  inicio: '2026-10-15',
+  sinClase: [] as string[],
   // Dónde se transmite (se muestra en el sitio). El enlace se envía al registrarse.
   plataforma: 'En vivo por Google Meet',
   temaPorDefecto: {

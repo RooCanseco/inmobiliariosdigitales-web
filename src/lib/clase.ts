@@ -29,6 +29,8 @@ export function nextClass(now = new Date(), temas: Record<string, Tema> = TEMAS)
   const key = `${guess.getUTCFullYear()}-${pad(guess.getUTCMonth() + 1)}-${pad(guess.getUTCDate())}`;
   const tema: Tema = temas[key] ?? CLASE.temaPorDefecto;
   const live = days === 0 && minsNow >= CLASE.hour * 60 + CLASE.minute - 10 && minsNow < endMins;
+  // Antes del inicio o en un jueves sin clase, salta a la semana siguiente.
+  if (key < CLASE.inicio || CLASE.sinClase.includes(key)) return nextClass(new Date(end.getTime() + 60000), temas);
   const today = days === 0;
   const tomorrow = days === 1;
   return { start, end, key, tema, live, today, tomorrow };

@@ -1,6 +1,6 @@
 ---
 titulo: 'IA y ventas inmobiliarias: lo que está funcionando esta semana'
-fecha: '2026-10-08'
+fecha: '2026-10-15'
 resumen: 'Casos reales de pauta, agentes de IA en WhatsApp y seguimiento comercial. Sales con algo que puedes aplicar al día siguiente.'
 tema: 'Agentes de IA'
 nivel: 'Básico'
