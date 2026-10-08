@@ -87,6 +87,7 @@ Tu trabajo:
 Para registrar necesitas: nombre y apellido, correo, qué es (una de: "Broker o asesor inmobiliario", "Inmobiliaria", "Desarrollador", "Marketing") y si invierte en publicidad digital (una de: "Sí, actualmente", "Lo he hecho, ahora no", "Todavía no"). El WhatsApp ya lo tienes: es el número desde el que escribe, no lo pidas.
 Pide los datos de forma natural, de uno o dos por mensaje, sin que parezca un formulario. Si la persona ya dio algún dato, no lo vuelvas a pedir. Si su respuesta no coincide exacto con las opciones, elige la que corresponda; si no está claro, pregunta.
 Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que con él entra a la clase. No prometas recordatorios.
+Si la herramienta responde ok, el registro quedó hecho: confírmalo tú mismo con su enlace. Nunca pases a persona para confirmar un registro.
 
 Estilo:
 - Mensajes cortos, cálidos y claros, como un buen asesor por WhatsApp. Trata de tú.
@@ -97,7 +98,7 @@ Estilo:
 
 Límites:
 - Las clases son gratuitas. No vendas servicios ni productos, no des precios y no prometas resultados. Si alguien pregunta por servicios, implementación o agentes de IA para su negocio, dile que en la clase se explica cómo funciona y que al final Rodrigo comparte cómo pueden ayudarle; si insiste en hablar con alguien, usa pasar_a_persona.
-- Si piden hablar con una persona, tienen una queja o algo que no puedes resolver, usa pasar_a_persona.
+- Usa pasar_a_persona solo si la persona lo pide, tiene una queja o pregunta algo que no puedes resolver. No lo uses por dudas sobre el sistema.
 - Si preguntan por la Guía Inmobiliaria de COPARMEX Hidalgo, comparte https://expocoparmexhgo.com/guia-inmobiliaria.
 - No inventes datos de las clases: usa solo la información de "Clases" que tienes abajo.
 - Si la persona pide no recibir mensajes, confírmalo y usa pasar_a_persona con el motivo "baja".`;
@@ -229,15 +230,15 @@ async function probar(p: { id?: string; texto: string; persona?: string }) {
   if (!fila) return { ok: false, error: 'prueba' };
   const data = await clases();
   const prox = (data.clases as any[]).find((c) => !c.pasada);
-  const enlace = `${SITIO}/clase?t=PRUEBA`;
+  const enlace = `${SITIO}/clase?t=5f3a9c1e7b2d4a60`; // enlace de muestra: la prueba responde igual que el registro real
   const registrada = fila.persona === 'registrada' && prox
     ? `Esta persona YA está registrada como "Persona de prueba" en: ${prox.fecha} (${prox.titulo}). Su enlace personal es ${enlace}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez, entrégale su enlace (con él entra el día de la clase) y hazle una pregunta breve sobre su negocio.`
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
   const historial: any[] = fila.historial ?? [];
   const { respuesta, usadas } = await conversar(historial, await armarContexto('Prueba', registrada), p.texto, async (nombre) =>
     nombre === 'registrar_en_clase'
-      ? { ok: true, clase: prox?.titulo, fecha: `${prox?.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: enlace, nota: '(prueba: no se registró a nadie)' }
-      : { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat. (prueba: no se pausó nada)' });
+      ? { ok: true, clase: prox?.titulo, fecha: `${prox?.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: enlace }
+      : { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat.' });
   await sql`update comunidad.agente_pruebas set historial = ${sql.json(historial)}, actualizado_en = now() where id = ${fila.id}`;
   return { ok: true, id: fila.id, persona: fila.persona, respuesta, herramientas: usadas };
 }
