@@ -58,6 +58,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     <div class="wrap">
       <span class="eyebrow">Qué recibes al unirte</span>
       <h2 class="h2" style="margin-top:14px;max-width:760px">Todo lo que necesitas para vender con IA. Gratis.</h2>
+      <ul class="topics topics--light" aria-label="Temas">{TOPICOS.map((t) => <li>{t}</li>)}</ul>
       <div class="rec">
         {RECIBES.map((r, i) => (
           <article class:list={['rec__c', `rec__c--${i}`]}>
@@ -70,35 +71,6 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     </div>
   </section>
 
-  <!-- Próxima clase -->
-  <section class="next" id="proxima">
-    <div class="wrap next__grid">
-      <div>
-        <span class="eyebrow eyebrow--light">Próxima clase en vivo · Gratis</span>
-        <h2 class="h2" style="margin-top:14px">Cada jueves, <span style="white-space:nowrap">7:00 pm</span> (CDMX).</h2>
-        <p class="lead lead--light" style="margin-top:14px">Una hora práctica con casos reales y preguntas en vivo al final. Confirmas por WhatsApp y ahí recibes tu enlace.</p>
-        <ul class="topics">{TOPICOS.map((t) => <li>{t}</li>)}</ul>
-      </div>
-      <NextClass dark />
-    </div>
-  </section>
-
-  <!-- Biblioteca -->
-  {destacadas.length > 0 && (
-    <section class="section">
-      <div class="wrap">
-        <div class="libhead">
-          <div>
-            <span class="eyebrow">Biblioteca</span>
-            <h2 class="h2" style="margin-top:14px">Clases para aprender a tu ritmo.</h2>
-          </div>
-          <a href="/clases" class="btn btn--ghost">Ver todas las clases →</a>
-        </div>
-        <div class="libgrid">{destacadas.map((c) => <ClassCard clase={c} />)}</div>
-      </div>
-    </section>
-  )}
-
   <!-- Para quién -->
   <section class="section" style="padding-top:0">
     <div class="wrap">
@@ -108,8 +80,21 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     </div>
   </section>
 
+  <!-- Cómo funciona y dónde me registro -->
+  <section class="how" id="como-funciona">
+    <div class="wrap how__grid" id="proxima">
+      <div>
+        <span class="eyebrow eyebrow--light">Cómo funciona</span>
+        <h2 class="h2" style="margin-top:14px">Tres pasos y estás dentro.</h2>
+        <p class="lead lead--light" style="margin-top:14px">Cada jueves, <span style="white-space:nowrap">7:00 pm</span> (CDMX), en vivo por Google Meet. Una hora práctica con casos reales y preguntas al final.</p>
+        <ol class="how__steps">{PASOS.map((s) => (<li><b>{s.t}</b><span>{s.d}</span></li>))}</ol>
+      </div>
+      <NextClass dark />
+    </div>
+  </section>
+
   <!-- Ponente -->
-  <section class="section host" style="padding-top:0">
+  <section class="section host">
     <div class="wrap host__grid">
       <div class="host__img"><Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 800]} sizes="(max-width: 860px) 100vw, 40vw" /></div>
       <div class="host__copy">
@@ -126,14 +111,21 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     </div>
   </section>
 
-  <!-- Cómo funciona -->
-  <section class="how" id="como-funciona">
-    <div class="wrap">
-      <span class="eyebrow eyebrow--light">Cómo funciona</span>
-      <h2 class="h2" style="margin-top:14px">Tres pasos y estás dentro.</h2>
-      <ol class="how__steps">{PASOS.map((s) => (<li><b>{s.t}</b><span>{s.d}</span></li>))}</ol>
-    </div>
-  </section>
+  <!-- Biblioteca -->
+  {destacadas.length > 0 && (
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="libhead">
+          <div>
+            <span class="eyebrow">{destacadas.some((c) => !c.pasada) ? 'Próximas clases' : 'Biblioteca'}</span>
+            <h2 class="h2" style="margin-top:14px">Lo que viene en las clases.</h2>
+          </div>
+          <a href="/clases" class="btn btn--ghost">Ver todas las clases →</a>
+        </div>
+        <div class="libgrid">{destacadas.map((c) => <ClassCard clase={c} />)}</div>
+      </div>
+    </section>
+  )}
 
   <!-- FAQ -->
   <section class="section" id="preguntas">
@@ -214,12 +206,11 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   .rec__c h3 { font-size: 22px; letter-spacing: -0.025em; line-height: 1.15; }
   .rec__c p { color: var(--muted); font-size: 15px; }
 
-  .next { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px); margin-inline: clamp(8px, 2vw, 24px); }
-  .next__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
   .eyebrow--light { color: #ff8b95; }
   .lead--light { color: rgba(255,255,255,.75); }
   .topics { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .topics li { border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; }
+  .topics--light li { border-color: var(--line); background: #fff; color: var(--navy); }
 
   .libhead { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 32px; }
   .libgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -239,10 +230,11 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   .creds span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
 
   .how { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px); margin-inline: clamp(8px, 2vw, 24px); }
-  .how__steps { list-style: none; counter-reset: s; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .how__steps li { counter-increment: s; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: var(--r); padding: 28px 24px; display: grid; gap: 10px; }
-  .how__steps li::before { content: counter(s); width: 40px; height: 40px; border-radius: 50%; background: var(--red); display: grid; place-items: center; font-weight: 800; }
-  .how__steps b { font-size: 20px; letter-spacing: -0.02em; }
+  .how__grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .how__steps { list-style: none; counter-reset: s; margin: 28px 0 0; padding: 0; display: grid; gap: 10px; }
+  .how__steps li { counter-increment: s; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; padding: 16px 18px 16px 70px; display: grid; gap: 2px; position: relative; }
+  .how__steps li::before { content: counter(s); position: absolute; left: 18px; top: 16px; width: 36px; height: 36px; border-radius: 50%; background: var(--red); display: grid; place-items: center; font-weight: 800; }
+  .how__steps b { font-size: 18px; letter-spacing: -0.02em; }
   .how__steps span { color: rgba(255,255,255,.7); font-size: 15px; }
 
   .close { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding-block: clamp(80px, 12vw, 150px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
@@ -256,7 +248,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     .libgrid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 860px) {
-    .hero__grid, .next__grid, .host__grid, .how__steps { grid-template-columns: 1fr; }
+    .hero__grid, .host__grid, .how__grid { grid-template-columns: 1fr; }
     .hero__logo { display: none; }
     .collage { height: 360px; }
     .host__img { aspect-ratio: 4 / 3.4; }
