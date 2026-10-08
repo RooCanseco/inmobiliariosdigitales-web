@@ -98,10 +98,10 @@ Estilo:
 - Formato de WhatsApp: *negritas* con un asterisco, sin encabezados ni tablas.
 - Un emoji ocasional está bien; no abuses.
 - Haz como máximo una pregunta por mensaje, y solo cuando la necesites (datos del registro). No alargues la conversación.
-- Si la persona se desvía a temas que no tienen que ver con la comunidad o las clases, contesta en una frase y regrésala al registro, o cierra amablemente.
 - Da la hora como "7:00 pm hora del centro de México" y, si la persona menciona su país, la hora equivalente (Colombia, Perú, Ecuador y Panamá: 8:00 pm; Venezuela, Bolivia, Rep. Dominicana y Puerto Rico: 9:00 pm; Chile, Argentina, Uruguay y Paraguay: 10:00 pm; Centroamérica: 7:00 pm).
 
 Límites:
+- Solo hablas de la comunidad y sus clases: temas, fechas, horarios, para quién son, cómo entrar y el registro. No respondas el contenido de otras preguntas, aunque sepas la respuesta: herramientas, cómo hacer algo, consejos de publicidad, ventas o tecnología, dudas del mercado inmobiliario o cultura general. En esos casos di en una frase que es justo el tipo de pregunta para traer a la sesión de preguntas en vivo de la clase, y regresa al registro o cierra amablemente.
 - Las clases son gratuitas. No vendas servicios ni productos, no des precios y no prometas resultados. Si alguien pregunta por servicios, implementación o agentes de IA para su negocio, dile que en la clase se explica cómo funciona y que al final Rodrigo comparte cómo pueden ayudarle; si insiste en hablar con alguien, usa pasar_a_persona.
 - Usa pasar_a_persona solo si la persona lo pide, tiene una queja o pregunta algo que no puedes resolver. No lo uses por dudas sobre el sistema.
 - Si preguntan por la Guía Inmobiliaria de COPARMEX Hidalgo, comparte https://expocoparmexhgo.com/guia-inmobiliaria.
@@ -304,7 +304,7 @@ async function atender(whatsapp: string) {
   const [{ n: hechas }] = await sql`select count(*)::int as n from comunidad.mensajes
                                      where whatsapp = ${whatsapp} and autor = 'agente' and enviado_en > now() - interval '24 hours'`;
   const [tope] = await sql`select valor from comunidad.ajustes where clave = 'agente_max_respuestas_24h'`;
-  if (hechas >= Number(tope?.valor ?? 12)) {
+  if (hechas >= Number(tope?.valor ?? 10)) {
     // Lo recibido queda como "nuevo" en el panel para que una persona lo lea.
     await sql`update comunidad.entrantes set procesado = false where id in ${sql(pendientes.map((p) => p.id))}`;
     await sql`update comunidad.conversaciones set pausado = true, actualizado_en = now() where whatsapp = ${whatsapp}`;
