@@ -5,7 +5,7 @@ export const SITE = {
   url: 'https://inmobiliariosdigitales.com',
   title: 'Inmobiliarios Digitales | Clases de IA para vender inmuebles',
   description:
-    'Comunidad gratuita para asesores, inmobiliarias y desarrolladores. Cada jueves, una clase en vivo sobre inteligencia artificial, pauta y ventas inmobiliarias.',
+    'Comunidad educativa del sector inmobiliario. Clases en vivo y gratuitas cada jueves sobre inteligencia artificial, pauta y ventas para asesores, inmobiliarias y desarrolladores.',
   host: { name: 'Rodrigo Canseco', url: 'https://rodrigocanseco.com' },
   // Número de WhatsApp comercial con lada, sin + ni espacios (ej. 5217711234567). Vacío = se ocultan los botones de WhatsApp.
   whatsapp: '',
@@ -90,7 +90,7 @@ export const FAQ = [
   { q: '¿Cómo me llega el enlace?', a: 'Por WhatsApp y correo, con un recordatorio un día antes y otro minutos antes de empezar.' },
   { q: '¿Para quién es?', a: 'Para asesores, brokers, inmobiliarias y desarrolladores que quieren vender más usando inteligencia artificial y datos.' },
   { q: '¿Necesito saber de tecnología?', a: 'No. Todo se explica desde lo práctico: qué hacer, con qué herramienta y cómo medir si funcionó.' },
-  { q: '¿Quién da las clases?', a: 'Rodrigo Canseco, con 10 años en marketing inmobiliario, y en algunas sesiones invitados del sector.' },
+  { q: '¿Quién da las clases?', a: 'El ponente titular es Rodrigo Canseco, especialista en marketing inmobiliario e inteligencia artificial. En algunas sesiones participan invitados del sector.' },
 ];
 
 // GoHighLevel: formulario de registro a la clase. Completa formId y el mapeo de campos cuando el formulario exista en GHL.

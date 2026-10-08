@@ -24,7 +24,7 @@ const l = labels(n.start, n.today, n.tomorrow);
 
         <div class="host">
           <img src="/rodrigo.jpg" alt="Rodrigo Canseco" width="52" height="52" class="host__av" />
-          <p><b>Con Rodrigo Canseco</b><span>10 años en marketing inmobiliario · Presidente de la Comisión de Vivienda de COPARMEX Hidalgo</span></p>
+          <p><span class="host__k">Ponente</span><b>Rodrigo Canseco</b><span>Especialista en marketing inmobiliario e IA · Presidente de la Comisión de Vivienda de COPARMEX Hidalgo</span></p>
         </div>
       </div>
 
@@ -57,6 +57,7 @@ const l = labels(n.start, n.today, n.tomorrow);
   .host { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
   .host__av { border-radius: 50%; border: 3px solid #fff; box-shadow: var(--shadow); }
   .host p { display: grid; font-size: 14px; color: var(--muted); }
+  .host__k { font-size: 11px !important; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--red) !important; }
   .host b { color: var(--ink); font-size: 16px; }
   .reg__card { background: #fff; border-radius: var(--r); padding: clamp(22px, 3vw, 34px); box-shadow: 0 30px 60px rgba(15,34,51,.1); border: 1px solid var(--line); display: grid; gap: 14px; position: sticky; top: 92px; }
   .reg__card h2 { font-size: 28px; }

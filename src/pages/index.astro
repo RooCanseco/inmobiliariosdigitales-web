@@ -17,14 +17,14 @@ const faqSchema = {
   <section class="hero">
     <div class="wrap hero__grid">
       <div class="hero__copy">
-        <span class="pill"><span class="dot"></span>Cada jueves · 7:00 pm (CDMX) · Gratis</span>
+        <span class="pill"><span class="dot"></span>Comunidad educativa del sector inmobiliario</span>
         <h1>Aprende a vender inmuebles con <span class="hl">inteligencia artificial</span>.</h1>
-        <p class="lead">Una clase en vivo cada semana para asesores, inmobiliarias y desarrolladores. Casos reales, herramientas que puedes aplicar mañana y una comunidad que avanza contigo.</p>
+        <p class="lead">Clases en vivo y gratuitas cada jueves para asesores, inmobiliarias y desarrolladores de México y Latinoamérica. Casos reales, herramientas aplicables y una comunidad que aprende junta.</p>
         <div class="hero__ctas">
           <a href="/clase-en-vivo" class="btn btn--red">Reservar mi lugar gratis</a>
           <a href="#recibes" class="btn btn--ghost">Qué vas a aprender</a>
         </div>
-        <p class="hero__by">Dirige <a href={SITE.host.url}>Rodrigo Canseco</a> · 10 años en marketing inmobiliario</p>
+        <p class="hero__by">Cada jueves · 7:00 pm (CDMX) · En vivo y gratis</p>
       </div>
       <NextClass />
     </div>
@@ -44,12 +44,12 @@ const faqSchema = {
   <!-- Prueba -->
   <section class="proof">
     <div class="wrap">
-      <p class="proof__t">Aprende de quien opera comercialización inmobiliaria todos los días</p>
+      <p class="proof__t">Así aprendemos en Inmobiliarios Digitales</p>
       <div class="proof__grid">
-        <div><b>10 años</b><span>en marketing inmobiliario</span></div>
-        <div><b>Top 3</b><span>en ventas de Mérida, dos años seguidos (Softec)</span></div>
-        <div><b>5 semanas</b><span>para vender dos casas de $9.2 M</span></div>
-        <div><b>9 de 10</b><span>casas de $18 M vendidas desde preventa</span></div>
+        <div><b>1 clase</b><span>en vivo cada jueves</span></div>
+        <div><b>100 %</b><span>gratuita para la comunidad</span></div>
+        <div><b>Casos</b><span>reales, con datos y fuente</span></div>
+        <div><b>LATAM</b><span>México y Latinoamérica, en español</span></div>
       </div>
     </div>
   </section>
@@ -78,11 +78,15 @@ const faqSchema = {
         <Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 800]} sizes="(max-width: 860px) 100vw, 40vw" />
       </div>
       <div class="host__copy">
-        <span class="eyebrow">Quién da las clases</span>
+        <span class="eyebrow">Ponente</span>
         <h2 class="h2">Rodrigo Canseco</h2>
-        <p class="lead">Desde 2016 ayuda a desarrolladores e inmobiliarias a vender más rápido y a saber, con datos, qué estrategia produjo cada venta. Es fundador de Canseco AI &amp; Sales Strategy y preside la Comisión de Vivienda de COPARMEX Hidalgo.</p>
-        <p class="lead">En cada clase comparte lo que está viendo en los datos esa semana, sin teoría de relleno.</p>
-        <a href={SITE.host.url} class="btn btn--ghost">Conoce su trayectoria</a>
+        <p class="lead">Especialista en marketing inmobiliario e inteligencia artificial desde 2016. Ha llevado la comercialización digital de desarrollos en Mérida, Ciudad de México e Hidalgo, y preside la Comisión de Vivienda, Desarrollo Urbano e Inmobiliaria de COPARMEX Hidalgo.</p>
+        <ul class="creds">
+          <li><b>Top 3</b><span>en ventas de Mérida, dos años seguidos (Softec)</span></li>
+          <li><b>9 de 10</b><span>casas de $18 M vendidas desde preventa</span></li>
+          <li><b>5 semanas</b><span>para vender dos casas de $9.2 M</span></li>
+        </ul>
+        <a href={SITE.host.url} class="btn btn--ghost">Conoce al ponente</a>
       </div>
     </div>
   </section>
@@ -172,6 +176,11 @@ const faqSchema = {
   .host__img { border-radius: var(--r); overflow: hidden; aspect-ratio: 4 / 4.4; }
   .host__img img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 20%; }
   .host__copy { display: grid; gap: 18px; justify-items: start; }
+  .creds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  .creds li { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .creds b { display: block; font-size: 24px; letter-spacing: -0.04em; color: var(--navy); }
+  .creds span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 520px) { .creds { grid-template-columns: 1fr; } }
 
 
   .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 36px; }
