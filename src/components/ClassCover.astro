@@ -38,6 +38,7 @@ const { titulo, tema, fecha, ponente, size = 'lg' } = Astro.props;
   .cov__who img { border-radius: 50%; border: 2px solid #fff; }
   .cov__who span { display: grid; font-size: 14px; line-height: 1.2; }
   .cov__who small { opacity: .7; font-size: 12px; }
+  .cov--lg { aspect-ratio: auto; min-height: clamp(300px, 32vw, 420px); }
   .cov--sm { aspect-ratio: 16 / 9; padding: 18px; gap: 8px; border-radius: 20px; }
   .cov--sm .cov__brand { font-size: 12px; }
   .cov--sm .cov__brand img { width: 22px; height: 22px; }
@@ -45,5 +46,5 @@ const { titulo, tema, fecha, ponente, size = 'lg' } = Astro.props;
   .cov--sm .cov__tema { font-size: 11px; padding: 4px 9px; }
   .cov--sm .cov__t { font-size: 19px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .cov--sm .cov__date { font-size: 12px; padding: 5px 10px; }
-  @media (max-width: 480px) { .cov--lg { aspect-ratio: auto; min-height: 300px; } .cov--lg .cov__tag { display: none; } }
+  @media (max-width: 480px) { .cov--lg .cov__tag { display: none; } }
 </style>

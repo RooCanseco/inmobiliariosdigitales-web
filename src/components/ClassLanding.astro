@@ -31,7 +31,7 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
         )}
 
         <div class="cl__head">
-          <div class="cl__chips"><span class="chip chip--red">{clase.pasada ? (d.youtubeId ? 'Clase grabada' : 'Clase pasada') : 'Clase en vivo · Gratis'}</span><span class="chip">{d.tema}</span><span class="chip">{d.nivel}</span></div>
+          <div class="cl__chips"><span class="chip chip--red">{clase.pasada ? (d.youtubeId ? 'Clase grabada' : 'Clase pasada') : 'Clase en vivo · Gratis'}</span>{d.serie && <span class="chip chip--navy">{d.serie.nombre} · Clase {d.serie.parte}</span>}<span class="chip">{d.tema}</span><span class="chip">{d.nivel}</span></div>
           <h1>{d.titulo}</h1>
           <p class="lead">{d.resumen}</p>
         </div>
@@ -74,7 +74,10 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
             <h2>Reserva tu lugar</h2>
             <p class="muted small">Gratis. El enlace te llega por WhatsApp y correo.</p>
             <RegisterForm clase={clase.slug} fecha={d.fecha} titulo={d.titulo} />
-            <details class="tz"><summary>Ver la hora en tu país</summary><ul>{l.paises.map((p) => <li><span>{p.pais}</span><b>{p.hora}</b></li>)}</ul></details>
+            <div class="tz"><p>La hora en tu país</p><ul>{l.paises.map((p) => <li><span>{p.pais}</span><b>{p.hora}</b></li>)}</ul></div>
+            {siguiente && siguiente.start > clase.start && (
+              <a class="nextup" href={`/clases/${siguiente.slug}`}><small>Después de esta clase</small><b>{siguiente.data.titulo}</b><span>{labels(siguiente.start).fecha} · Regístrate a la comunidad y no te la pierdas →</span></a>
+            )}
             <div class="addcal"><a href={cal.google} target="_blank" rel="noopener">+ Google Calendar</a><a href={cal.ics} download="clase.ics">+ Apple u Outlook</a></div>
           </div>
         ) : (
@@ -107,6 +110,7 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
   .cl__head { display: grid; gap: 14px; }
   .cl__chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); }
+  .chip--navy { background: var(--navy); color: #fff; border-color: transparent; }
   .chip--red { background: var(--red-soft); color: var(--red); border-color: transparent; }
   h1 { font-size: clamp(32px, 4.4vw, 52px); letter-spacing: -0.045em; line-height: 1.04; }
   .cl__block { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: clamp(20px, 3vw, 32px); display: grid; gap: 14px; }
@@ -135,9 +139,13 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
   .cal { width: 56px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); text-align: center; flex: none; }
   .cal small { display: block; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 0; }
   .cal b { display: block; font-size: 22px; padding: 4px 0; }
-  .tz summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--navy); text-align: center; }
+  .tz p { font-size: 13px; font-weight: 700; color: var(--navy); }
   .tz ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
   .tz li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+  .nextup { display: grid; gap: 4px; background: var(--bg); border-radius: 16px; padding: 14px; text-decoration: none; }
+  .nextup small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+  .nextup b { font-size: 15px; line-height: 1.25; }
+  .nextup span { font-size: 12px; color: var(--muted); }
   .addcal { display: flex; justify-content: center; gap: 16px; font-size: 13px; font-weight: 600; }
   .addcal a { color: var(--muted); }
   .full { width: 100%; }

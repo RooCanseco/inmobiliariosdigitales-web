@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 const { slug } = Astro.props;
 const clases = await getClases();
 const clase = clases.find((c) => c.slug === slug)!;
-const siguiente = clases.find((c) => !c.pasada && c.slug !== slug) ?? null;
+const siguiente = clases.find((c) => !c.pasada && c.start > clase.start) ?? clases.find((c) => !c.pasada && c.slug !== slug) ?? null;
 const similares = clases.filter((c) => c.slug !== slug).sort((a, b) => (a.data.tema === clase.data.tema ? -1 : 0) - (b.data.tema === clase.data.tema ? -1 : 0)).slice(0, 3);
 const d = clase.data;
 const schema = [

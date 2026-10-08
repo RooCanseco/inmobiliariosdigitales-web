@@ -44,13 +44,36 @@ export const TEMAS: Record<string, { titulo: string; descripcion: string }> = {
   // '2026-10-08': { titulo: '…', descripcion: '…' },
 };
 
-// Horarios que se muestran "en tu país".
+// Horarios que se muestran "en tu país" (la clase es a las 7:00 pm del centro de México).
 export const PAISES = [
-  { pais: 'México', tz: 'America/Mexico_City' },
-  { pais: 'Colombia · Perú · Ecuador', tz: 'America/Bogota' },
+  { pais: 'Centro de México · Centroamérica', tz: 'America/Mexico_City' },
+  { pais: 'Cancún · Quintana Roo', tz: 'America/Cancun' },
+  { pais: 'Tijuana · Baja California', tz: 'America/Tijuana' },
+  { pais: 'Colombia · Perú · Ecuador · Panamá', tz: 'America/Bogota' },
+  { pais: 'Venezuela · Bolivia · Rep. Dominicana · Puerto Rico', tz: 'America/Caracas' },
   { pais: 'Chile', tz: 'America/Santiago' },
-  { pais: 'Argentina · Uruguay', tz: 'America/Argentina/Buenos_Aires' },
-  { pais: 'España', tz: 'Europe/Madrid' },
+  { pais: 'Argentina · Uruguay · Paraguay', tz: 'America/Argentina/Buenos_Aires' },
+];
+
+// Ladas permitidas en el registro (solo Latinoamérica). tz = zonas que preseleccionan ese país.
+export const LADAS = [
+  { pais: 'México', lada: '52', flag: '🇲🇽', tz: ['America/Mexico_City', 'America/Monterrey', 'America/Cancun', 'America/Tijuana', 'America/Hermosillo', 'America/Mazatlan', 'America/Chihuahua', 'America/Merida', 'America/Matamoros', 'America/Bahia_Banderas'] },
+  { pais: 'Argentina', lada: '54', flag: '🇦🇷', tz: ['America/Argentina/Buenos_Aires', 'America/Argentina/Cordoba', 'America/Argentina/Mendoza'] },
+  { pais: 'Bolivia', lada: '591', flag: '🇧🇴', tz: ['America/La_Paz'] },
+  { pais: 'Chile', lada: '56', flag: '🇨🇱', tz: ['America/Santiago'] },
+  { pais: 'Colombia', lada: '57', flag: '🇨🇴', tz: ['America/Bogota'] },
+  { pais: 'Costa Rica', lada: '506', flag: '🇨🇷', tz: ['America/Costa_Rica'] },
+  { pais: 'Ecuador', lada: '593', flag: '🇪🇨', tz: ['America/Guayaquil'] },
+  { pais: 'El Salvador', lada: '503', flag: '🇸🇻', tz: ['America/El_Salvador'] },
+  { pais: 'Guatemala', lada: '502', flag: '🇬🇹', tz: ['America/Guatemala'] },
+  { pais: 'Honduras', lada: '504', flag: '🇭🇳', tz: ['America/Tegucigalpa'] },
+  { pais: 'Nicaragua', lada: '505', flag: '🇳🇮', tz: ['America/Managua'] },
+  { pais: 'Panamá', lada: '507', flag: '🇵🇦', tz: ['America/Panama'] },
+  { pais: 'Paraguay', lada: '595', flag: '🇵🇾', tz: ['America/Asuncion'] },
+  { pais: 'Perú', lada: '51', flag: '🇵🇪', tz: ['America/Lima'] },
+  { pais: 'Rep. Dominicana', lada: '1', flag: '🇩🇴', tz: ['America/Santo_Domingo'] },
+  { pais: 'Uruguay', lada: '598', flag: '🇺🇾', tz: ['America/Montevideo'] },
+  { pais: 'Venezuela', lada: '58', flag: '🇻🇪', tz: ['America/Caracas'] },
 ];
 
 export const RECIBES = [
@@ -77,7 +100,7 @@ export const PASOS = [
 
 export const FAQ = [
   { q: '¿Cuánto cuesta?', a: 'Nada. Las clases en vivo de los jueves son gratuitas. Solo necesitas registrarte para recibir el enlace.' },
-  { q: '¿A qué hora es?', a: 'Todos los jueves a las 7:00 pm, hora del centro de México. Al registrarte ves la hora de tu país.' },
+  { q: '¿A qué hora es?', a: 'Todos los jueves a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.' },
   { q: '¿Cómo me llega el enlace?', a: 'Por WhatsApp y correo, con un recordatorio un día antes y otro minutos antes de empezar.' },
   { q: '¿Para quién es?', a: 'Para asesores, brokers, inmobiliarias y desarrolladores que quieren vender más usando inteligencia artificial y datos.' },
   { q: '¿Necesito saber de tecnología?', a: 'No. Todo se explica desde lo práctico: qué hacer, con qué herramienta y cómo medir si funcionó.' },

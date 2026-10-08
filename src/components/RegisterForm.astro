@@ -1,38 +1,42 @@
 ---
-import { DB } from '../data/site';
+import { DB, LADAS } from '../data/site';
 interface Props { clase?: string; fecha?: string; titulo?: string }
 const { clase = '', fecha = '', titulo = '' } = Astro.props;
 ---
 <form id="registro" class="rf" novalidate data-clase={clase} data-fecha={fecha} data-titulo={titulo} data-db={JSON.stringify(DB)}>
   <div class="field"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" autocomplete="name" required minlength="2" placeholder="Tu nombre" /></div>
-  <div class="field"><label for="f-wa">WhatsApp</label><input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Ej. 771 123 4567" pattern="[\d\s()+\-]{10,}" /></div>
+  <div class="field">
+    <label for="f-wa">WhatsApp</label>
+    <div class="rf__tel">
+      <select name="lada" id="f-lada" aria-label="País" data-ladas={JSON.stringify(LADAS.map((l) => ({ lada: l.lada, tz: l.tz })))}>
+        {LADAS.map((l) => <option value={l.lada} data-pais={l.pais} selected={l.lada === '52'}>{l.flag} +{l.lada}</option>)}
+      </select>
+      <input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="Tu número" pattern="[\d\s()\-]{7,}" />
+    </div>
+  </div>
   <div class="field"><label for="f-correo">Correo</label><input id="f-correo" name="correo" type="email" autocomplete="email" required placeholder="tu@correo.com" /></div>
-  <div class="rf__row">
-    <div class="field">
-      <label for="f-perfil">¿Qué eres?</label>
-      <select id="f-perfil" name="perfil" required>
-        <option value="">Selecciona</option>
-        <option>Asesor independiente</option>
-        <option>Broker o dueño de inmobiliaria</option>
-        <option>Asesor en una inmobiliaria</option>
-        <option>Desarrollador</option>
-        <option>Otro</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="f-equipo">¿Cuántos asesores son?</label>
-      <select id="f-equipo" name="equipo" required>
-        <option value="">Selecciona</option>
-        <option>Solo yo</option>
-        <option>De 2 a 5</option>
-        <option>De 6 a 15</option>
-        <option>Más de 15</option>
-      </select>
-    </div>
+  <div class="field">
+    <label for="f-perfil">¿Qué eres?</label>
+    <select id="f-perfil" name="perfil" required>
+      <option value="">Selecciona</option>
+      <option>Broker o asesor inmobiliario</option>
+      <option>Inmobiliaria</option>
+      <option>Desarrollador</option>
+      <option>Marketing</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-pauta">¿Inviertes en publicidad digital?</label>
+    <select id="f-pauta" name="pauta" required>
+      <option value="">Selecciona</option>
+      <option>Sí, actualmente</option>
+      <option>Lo he hecho, ahora no</option>
+      <option>Todavía no</option>
+    </select>
   </div>
   <input class="hp" name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <button class="btn btn--red rf__btn" type="submit">Reservar mi lugar gratis</button>
-  <p class="rf__note" role="status">Te enviamos el enlace por WhatsApp y correo. Al registrarte aceptas el <a href="/aviso-de-privacidad" rel="nofollow">aviso de privacidad</a>.</p>
+  <p class="rf__note" role="status">Al registrarte entras a la comunidad: te avisamos de cada clase por WhatsApp y correo. Aceptas el <a href="/aviso-de-privacidad" rel="nofollow">aviso de privacidad</a>.</p>
 </form>
 
 <script>
@@ -44,10 +48,18 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   const params = new URLSearchParams(location.search);
   const msg: Record<string, string> = {
     nombre: 'Escribe tu nombre.',
-    whatsapp: 'Revisa tu número de WhatsApp (10 dígitos).',
+    whatsapp: 'Revisa tu número de WhatsApp y el país.',
     correo: 'Revisa tu correo.',
     fecha: 'Esta clase ya no acepta registros. Recarga la página para ver la siguiente.',
   };
+
+  // Preselecciona la lada según la zona horaria del navegador.
+  const ladaSel = form.querySelector('#f-lada') as HTMLSelectElement;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const hit = (JSON.parse(ladaSel.dataset.ladas || '[]') as { lada: string; tz: string[] }[]).find((l) => l.tz.includes(tz));
+    if (hit) ladaSel.value = hit.lada;
+  } catch {}
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -71,7 +83,9 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       whatsapp: String(data.get('whatsapp') ?? ''),
       correo: String(data.get('correo') ?? '').trim().toLowerCase(),
       perfil: String(data.get('perfil') ?? ''),
-      equipo: String(data.get('equipo') ?? ''),
+      pauta: String(data.get('pauta') ?? ''),
+      lada: String(data.get('lada') ?? '52'),
+      pais: (form.querySelector('#f-lada option:checked') as HTMLOptionElement)?.dataset.pais ?? '',
       fecha, clase, titulo, utm, event_id: eventId,
     };
 
@@ -95,8 +109,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
 
     // Medición: registro para todos; registro_calificado solo para perfiles prioritarios.
     const [first, ...rest] = body.nombre.split(/\s+/);
-    let phone = body.whatsapp.replace(/\D/g, '');
-    if (phone.length === 10) phone = '52' + phone;
+    const phone = body.lada + body.whatsapp.replace(/\D/g, '').replace(/^0+/, '');
     const w = window as any;
     if (w.dataLayer) {
       const user_data = { email: body.correo, phone_number: '+' + phone, first_name: (first ?? '').toLowerCase(), last_name: rest.join(' ').toLowerCase() };
@@ -110,8 +123,9 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
 
 <style>
   .rf { display: grid; gap: 14px; position: relative; }
-  .rf__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rf :global(.field) { min-width: 0; }
+  .rf__tel { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
+  .rf select, .rf input { min-width: 0; max-width: 100%; }
   .rf__btn { width: 100%; padding-block: 17px; font-size: 17px; }
   .rf__note { font-size: 13px; color: var(--muted); text-align: center; }
-  @media (max-width: 520px) { .rf__row { grid-template-columns: 1fr; } }
 </style>

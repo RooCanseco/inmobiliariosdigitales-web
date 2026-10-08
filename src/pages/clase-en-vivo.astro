@@ -6,7 +6,7 @@ import { nextClass, labels } from '../lib/clase';
 import ClassLanding from '../components/ClassLanding.astro';
 import { proximaClase } from '../lib/clases';
 const { clase, clases } = await proximaClase();
-const siguiente = clase ? (clases.find((c) => !c.pasada && c.slug !== clase.slug) ?? null) : null;
+const siguiente = clase ? (clases.find((c) => !c.pasada && c.start > clase.start) ?? null) : null;
 const similares = clase ? clases.filter((c) => c.slug !== clase.slug).slice(0, 3) : [];
 const n = nextClass();
 const l = labels(n.start, n.today, n.tomorrow);

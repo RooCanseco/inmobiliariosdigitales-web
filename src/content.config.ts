@@ -18,6 +18,7 @@ const clases = defineCollection({
       cargo: 'Especialista en marketing inmobiliario e IA',
       foto: '/rodrigo.jpg',
     }),
+    serie: z.object({ nombre: z.string(), parte: z.number() }).optional(),
     youtubeId: z.string().optional(), // grabación (después de la clase)
     materiales: z.array(z.object({ t: z.string(), url: z.string() })).default([]),
     borrador: z.boolean().default(false),
