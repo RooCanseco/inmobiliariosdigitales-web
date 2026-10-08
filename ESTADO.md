@@ -12,9 +12,9 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 ## Páginas
 | Ruta | Qué hace |
 |---|---|
-| `/` | Home estilo comunidad (Lab10): collage arrastrable, cinta, qué recibes, próxima clase, biblioteca, para quién, ponente, cómo funciona, FAQ, cierre |
-| `/clases` | Biblioteca con filtros por tema |
-| `/clases/[slug]` | Página única por clase (estilo Luma): antes de la fecha = registro; después = grabación (YouTube) |
+| `/` | Home ordenado por las dudas del visitante: hero (collage) → cinta → qué recibes (con temas) → para quién → cómo funciona + registro a la próxima clase → ponente (CANSECO OS en 4 pasos y cifras en USD) → próximas clases → FAQ → cierre |
+| `/clases` | Biblioteca con filtros por tema. De las próximas, solo la siguiente se ve normal; las demás atenuadas (aún no abren registro) |
+| `/clases/[slug]` | Página única por clase (estilo Luma): antes de la fecha = registro sin distracciones (sin "agregar al calendario" ni "más clases"; botón fijo "Reservar mi lugar" en móvil); después = grabación (YouTube) y más clases |
 | `/clase-en-vivo` | Siempre la próxima clase (URL para anuncios y bio) |
 | `/clase?t=TOKEN` | Enlace personal: registra el clic y redirige a la sala de Meet (noindex) |
 | `/gracias` | Último paso: confirmar por WhatsApp (botón con mensaje prellenado) + calendario |
@@ -30,9 +30,9 @@ Fecha de inicio y jueves sin clase: `src/data/site.ts` → `CLASE.inicio`, `CLAS
 ## Base de datos
 Supabase, proyecto **expo-bienes-raices** (`rkuveeimojmhdkajzpca`), esquema **`comunidad`** (separado de las tablas de la Expo en `public`). El plan gratis solo permite 2 proyectos activos y la Expo sigue registrando la Guía. Cuando el webinar genere ingresos: proyecto propio (Pro). Detalle en `supabase/README.md`.
 
-Tablas: contactos, sesiones, registros, asistencias, eventos, mensajes, tarifas, facturas, conversaciones, entrantes, admins, admin_codigos, admin_sesiones, ajustes.
+Tablas: contactos, sesiones, registros, asistencias, meet_participantes, eventos, mensajes, tarifas, facturas, conversaciones, entrantes, agente_pruebas, agente_notas, admins, admin_codigos, admin_sesiones, ajustes.
 
-Funciones públicas (clave publicable): `id_registrar` (landing), `id_entrar` (enlace personal). Interna: `id_wa_registrar` (agente).
+Funciones públicas (clave publicable): `id_registrar` (landing; si ya estaba registrado devuelve `ya_registrado` sin duplicar eventos), `id_reenviar_acceso` (reenvía el acceso al correo, máx. 1 cada 10 min), `id_entrar` (enlace personal). Interna: `id_wa_registrar` (agente).
 Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en publicidad.
 
 ## Edge Functions (Supabase)
@@ -44,7 +44,7 @@ Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en pu
 | `id-asistencia` | Después de cada clase lee de la API de Meet quién entró y cuántos minutos estuvo, lo empareja por nombre con los registrados (desempata con el clic al enlace personal) y llena `asistencias` + evento `asistencia`. Cron viernes 9 pm, 11 pm y 9 am CDMX + botón "Actualizar desde Meet" en el panel. El anfitrión (ajuste `anfitrion_nombres`) no cuenta | **Publicada**; probada contra Google (aún no hay clases con datos) |
 | `id-salas` | Crea la sala de Meet de las 2 próximas clases (acceso abierto, controles del anfitrión, solo el anfitrión presenta, grabación automática, reporte de asistencia si el plan lo permite) y el evento en el Calendar de rodrigo@canseco.mx. Cron diario 9 am CDMX + botón en el panel. Con `{"reconfigurar":true}` aplica la configuración a salas existentes sin cambiar el enlace | **Funcionando**: 15 oct `meet.google.com/acf-xiop-iif`, 22 oct `meet.google.com/mxo-youe-jnz` |
 
-Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGLE_SA_KEY` ✅. Pendientes: `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. El secreto del cron (`id_cron`) vive en el Vault.
+Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA_KEY`, `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY` ✅. Por venir: `STRIPE_SECRET_KEY` (clave restringida), `META_CAPI_TOKEN`. El secreto del cron (`id_cron`) vive en el Vault.
 
 ## Proveedores y costos
 - **WhatsApp: Zernio** (mismo número de la Expo, +52 55 9448 6140). México: marketing US$0.0397, utilidad/servicio US$0.0085. Desde 1-oct-2026 se cobran respuestas de servicio después de 1,000/mes por número y la utilidad dentro de la ventana. Ventana gratuita desde anuncio de clic a WhatsApp: Zernio dice "hasta 7 días", YCloud/Meta dicen 72 h → verificar con el campo de precio de cada mensaje.
@@ -57,12 +57,14 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 2. **Meet automático: funcionando.** Cuenta de servicio `salas-meet@inmobiliarios-digitales.iam.gserviceaccount.com` (proyecto Google Cloud "Inmobiliarios Digitales", ID de cliente 110495563762681968880). Los asistentes entran como participantes (se ven). **Micrófonos:** la API no tiene ese ajuste; en cada clase, antes de que entre la gente: Controles del anfitrión → desactivar "Activar su micrófono"; para dar la palabra se vuelve a activar o se pide levantar la mano. Workspace en **Business Plus** (desde 8 oct): las dos salas ya tienen reporte de asistencia y grabación automática.
 3. **Plantillas de WhatsApp** (`docs/plantillas-whatsapp.md`): alta en Zernio y aprobación de Meta. Luego: confirmación, calentamiento diario, recordatorios, enlace 6:50 pm, invitación, gracias / te la perdiste.
 4. **Botón "Activar invitación"** → mandar la invitación por WhatsApp a quienes entraron (ya guarda la hora).
-5. **`/aplicar`** conectado a GHL (pipeline de GogoBot).
-6. **Medición (meta: calidad de eventos ≥ 9.3):** landing con GTM web + Stape (servidor) → Pixel + API de conversiones con el mismo event_id; WhatsApp por API de conversiones para mensajería (ctwa_clid) desde Supabase. Eventos: `Lead` (todos, primera vez) y `RegistroCalificado` (personalizado) para optimizar cuando haya volumen. Faltan de Rodrigo: ID de GTM, contenedor/dominio de Stape, ID del conjunto de datos y token (en Stape y en Supabase Secrets como META_CAPI_TOKEN), y WABA conectada al conjunto de datos.
-7. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
+5. **Oferta al final de la clase: `/implementacion`** (oculta, noindex, sin enlaces desde el sitio; solo llega quien recibe la invitación). Implementación de GogoBot = le hacemos su agente; **US$497 → US$297** pago único (el descuento es el bono de acción rápida, válido 24 h); ellos pagan sus suscripciones mensuales; **5 plazas** por clase para garantizar el servicio. Cobro con **Stripe Checkout** creado del lado del servidor → evento `Purchase` a Meta y el comprador al pipeline de GHL. Faltan de Rodrigo: confirmar qué incluye (¿CRM?, ¿cuánto acompañamiento?) y qué suscripciones paga el cliente, país de la cuenta de Stripe (México → MSI), `STRIPE_SECRET_KEY` restringida en Secrets y si el comprador va a GHL.
+6. **Medición (meta: calidad de eventos ≥ 9.3):** landing con GTM web + Stape (servidor) → Pixel + API de conversiones con el mismo event_id; WhatsApp por API de conversiones para mensajería (ctwa_clid) desde Supabase. Eventos (sin duplicar: un registro repetido no manda otra conversión): `CompleteRegistration` para todos los registros y `Lead` solo para calificados; después personalizados `Asistio`, `Aplico`, `Pago` para audiencias y optimización. Instalar al menos el píxel básico antes de lanzar campañas. Faltan de Rodrigo: ID de GTM, contenedor/dominio de Stape, ID del conjunto de datos y token (en Stape y en Supabase Secrets como META_CAPI_TOKEN), y WABA conectada al conjunto de datos.
+7. **Primera campaña (plan):** $7,000 MXN ($1,000/día) optimizando a `CompleteRegistration`, luego a `Lead`. Recomendado México + LATAM (sin España). Las plantillas de recordatorio por WhatsApp pesan mucho en la asistencia.
+8. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
 ## Notas
 - **SEO/AEO (9 oct):** datos estructurados por página (Organización educativa + Persona del ponente; en el inicio el evento de la próxima clase y FAQ; en cada clase Event + LearningResource + migas; en /clases ItemList), `/llms.txt` generado desde los datos, `robots.txt` con las mismas reglas para buscadores y bots de IA. Móvil: menú, carruseles deslizables, fotos que no bloquean el scroll y botón fijo "Reservar mi lugar" en cada clase.
+- **Límites del agente:** solo habla de la comunidad y sus clases. Si preguntan otra cosa (herramientas, consejos, temas de la clase) no lo contesta: dice que es justo el tipo de pregunta para la sesión de preguntas en vivo. Confirma registros él mismo (nunca pasa a persona para eso); pasa a persona solo si lo piden, hay queja o no puede resolver.
 - **Tope del agente:** máximo `agente_max_respuestas_24h` (ajustes, hoy 10) respuestas por persona en 24 h; al llegar se despide, se pausa (evento `limite_agente`) y el chat queda en "Necesita persona".
 - **Problema de prospección:** tras confirmar un registro (con enlace personal y enlace `/agendar` para Google/Apple/Outlook), el sistema manda aparte una pregunta fija (`PREGUNTA_RETO`) sobre su reto actual. Cuando contesta, el agente lo guarda con `anotar_problema` en `contactos.problema` (columna "Problema que contó" en Registros, CSV y chat), agradece, dice que lo tomamos en cuenta y cierra sin más preguntas.
 - **Mejora del agente:** los comentarios (botón "Comentar" en pruebas y chats, o "Indicaciones del equipo") quedan en `comunidad.agente_notas`; los activos se agregan al contexto de cada turno. Revisarlos periódicamente: consolidar en `INSTRUCCIONES` de `wa-agente` y desactivarlos.
@@ -73,3 +75,4 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 - Asistencia: el registro pide "Nombre y apellido" para poder emparejar con el nombre que aparece en Meet. Quien no se identifique solo se vincula en el panel → Clases → Asistencia.
 - El registro de Rodrigo (+52 771 117 5923, roocanseco@gmail.com) se queda a propósito: recibe todo lo que se manda a los registrados.
 - Admin del panel: `rodrigo@canseco.mx` (tabla `comunidad.admins`).
+- **Pendientes menores:** correo del perfil de WhatsApp (clases@ no recibe); agregar redes sociales al schema cuando la comunidad tenga las suyas; consolidar `agente_notas` en las INSTRUCCIONES de `wa-agente` de vez en cuando.
