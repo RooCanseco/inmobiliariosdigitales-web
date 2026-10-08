@@ -84,7 +84,14 @@ export const FAQ = [
   { q: '¿Quién da las clases?', a: 'El ponente titular es Rodrigo Canseco, especialista en marketing inmobiliario e inteligencia artificial. En algunas sesiones participan invitados del sector.' },
 ];
 
-// GoHighLevel: formulario de registro a la clase. Completa formId y el mapeo de campos cuando el formulario exista en GHL.
+// Supabase (proyecto expo-bienes-raices, esquema `comunidad`). La clave es PUBLICABLE: solo puede llamar
+// las funciones id_registrar e id_entrar; las tablas no son accesibles desde el navegador.
+export const DB = {
+  url: 'https://rkuveeimojmhdkajzpca.supabase.co',
+  key: 'sb_publishable_nDpdeU1_TPRJvkCJsDbfTg_bYLY89RT',
+};
+
+// GoHighLevel: se usará para /aplicar (solicitudes), no para el registro a la clase. Completa formId y el mapeo de campos cuando el formulario exista en GHL.
 export const GHL = {
   formId: '',
   locationId: '1mzrPsESeGx0HRsGg9vz',

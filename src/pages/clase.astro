@@ -1,0 +1,54 @@
+---
+// Enlace personal: /clase?t=TOKEN. Registra quién entra y lo manda a la transmisión.
+import Base from '../layouts/Base.astro';
+import { DB } from '../data/site';
+---
+<Base title="Entrar a la clase" noindex bare>
+  <section class="go">
+    <div class="wrap go__in" id="go" data-db={JSON.stringify(DB)}>
+      <span class="pill"><span class="dot dot--live"></span><span id="go-eye">Clase en vivo</span></span>
+      <h1 id="go-t">Conectándote a la clase…</h1>
+      <p class="lead" id="go-d">Un momento, te estamos llevando a la transmisión.</p>
+      <div class="go__ctas" id="go-ctas" hidden>
+        <a class="btn btn--red" id="go-btn" href="/clase-en-vivo" data-c-link>Ver la próxima clase</a>
+        <button class="btn btn--ghost" id="go-retry" type="button">Volver a intentar</button>
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  const box = document.getElementById('go')!;
+  const db = JSON.parse(box.dataset.db || '{}');
+  const t = new URLSearchParams(location.search).get('t') || '';
+  const $ = (id: string) => document.getElementById(id)!;
+  const fmt = (iso: string) => new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' }).format(new Date(iso));
+  const show = (title: string, desc: string) => { $('go-t').textContent = title; $('go-d').textContent = desc; $('go-ctas').hidden = false; };
+  $('go-retry').addEventListener('click', () => location.reload());
+
+  (async () => {
+    try {
+      const r = await fetch(`${db.url}/rest/v1/rpc/id_entrar`, {
+        method: 'POST',
+        headers: { apikey: db.key, Authorization: `Bearer ${db.key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: t }),
+      });
+      const s = await r.json();
+      if (s.estado === 'en_vivo' && s.meet_url) { location.replace(s.meet_url); return; }
+      if (s.estado === 'sin_enlace') return show('La sala abre en unos minutos', 'Vuelve a intentar en un momento: el enlace se activa poco antes de empezar.');
+      if (s.estado === 'pronto' && s.inicio) {
+        $('go-eye').textContent = 'Próxima clase';
+        return show('Todavía no empieza', `La clase es el ${fmt(s.inicio)} (CDMX). Vuelve a este mismo enlace 10 minutos antes.`);
+      }
+      show('No hay una clase en vivo ahora', 'Reserva tu lugar en la próxima clase del jueves.');
+    } catch {
+      show('No pudimos conectarte', 'Revisa tu conexión y vuelve a intentar.');
+    }
+  })();
+</script>
+<style>
+  .go { padding-block: clamp(56px, 10vw, 120px); min-height: 60vh; }
+  .go__in { display: grid; gap: 20px; justify-items: center; text-align: center; max-width: 720px; }
+  h1 { font-size: clamp(34px, 5vw, 56px); letter-spacing: -0.045em; }
+  .go__ctas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .go__ctas[hidden] { display: none; }
+</style>
