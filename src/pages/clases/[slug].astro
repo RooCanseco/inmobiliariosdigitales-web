@@ -14,13 +14,28 @@ const clase = clases.find((c) => c.slug === slug)!;
 const siguiente = clases.find((c) => !c.pasada && c.start > clase.start) ?? clases.find((c) => !c.pasada && c.slug !== slug) ?? null;
 const similares = clases.filter((c) => c.slug !== slug).sort((a, b) => (a.data.tema === clase.data.tema ? -1 : 0) - (b.data.tema === clase.data.tema ? -1 : 0)).slice(0, 3);
 const d = clase.data;
+const url = `${SITE.url}/clases/${slug}`;
 const schema = [
   {
-    '@type': 'Event', name: d.titulo, description: d.resumen, startDate: clase.start.toISOString(), endDate: clase.end.toISOString(),
+    '@type': 'Event', '@id': `${url}#clase`, name: d.titulo, description: d.resumen, url, startDate: clase.start.toISOString(), endDate: clase.end.toISOString(),
     eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
-    location: { '@type': 'VirtualLocation', url: `${SITE.url}/clases/${slug}` }, isAccessibleForFree: true,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN', availability: 'https://schema.org/InStock', url: `${SITE.url}/clases/${slug}` },
-    organizer: { '@id': `${SITE.url}/#org` }, performer: { '@type': 'Person', name: d.ponente.nombre },
+    location: { '@type': 'VirtualLocation', url }, isAccessibleForFree: true, inLanguage: 'es', image: `${SITE.url}/og.png`,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN', availability: clase.pasada ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url, validFrom: '2026-10-01T00:00:00-06:00' },
+    organizer: { '@id': `${SITE.url}/#org` },
+    performer: d.ponente.nombre === SITE.host.name ? { '@id': `${SITE.host.url}/#rodrigo-canseco` } : { '@type': 'Person', name: d.ponente.nombre },
+    about: d.tema, audience: { '@type': 'Audience', audienceType: d.paraQuien },
+    ...(d.serie ? { superEvent: { '@type': 'EventSeries', name: d.serie.nombre, organizer: { '@id': `${SITE.url}/#org` } } } : {}),
+  },
+  {
+    '@type': 'LearningResource', '@id': `${url}#temario`, name: d.titulo, url, inLanguage: 'es', educationalLevel: d.nivel, isAccessibleForFree: true,
+    teaches: d.aprenderas, learningResourceType: 'Clase en vivo', provider: { '@id': `${SITE.url}/#org` },
+  },
+  {
+    '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Clases', item: `${SITE.url}/clases` },
+      { '@type': 'ListItem', position: 3, name: d.titulo, item: url },
+    ],
   },
   ...(d.youtubeId ? [{ '@type': 'VideoObject', name: d.titulo, description: d.resumen, thumbnailUrl: `https://i.ytimg.com/vi/${d.youtubeId}/hqdefault.jpg`, uploadDate: clase.start.toISOString(), embedUrl: `https://www.youtube-nocookie.com/embed/${d.youtubeId}` }] : []),
 ];

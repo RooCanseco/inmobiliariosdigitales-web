@@ -11,8 +11,9 @@ interface Props {
   schema?: Record<string, unknown>[];
   bare?: boolean; // sin navegación (páginas de registro)
   canonicalPath?: string;
+  evento?: boolean; // agrega el evento de la próxima clase (solo en el inicio; cada clase trae el suyo)
 }
-const { title, description = SITE.description, noindex = false, schema = [], bare = false, canonicalPath } = Astro.props;
+const { title, description = SITE.description, noindex = false, schema = [], bare = false, canonicalPath, evento = false } = Astro.props;
 const fullTitle = title ? (title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title) : SITE.title;
 const cleanPath = Astro.url.pathname.replace(/\/index\.html$|\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(canonicalPath ?? cleanPath, SITE.url).href;
@@ -21,19 +22,29 @@ const og = new URL('/og.png', SITE.url).href;
 const temas = temasMap(await getClases());
 const n = nextClass(new Date(), temas);
 const eventUrl = `${SITE.url}${n.tema.slug ? `/clases/${n.tema.slug}` : '/clase-en-vivo'}`;
+const ponente = `${SITE.host.url}/#rodrigo-canseco`;
 const graph = [
   {
-    '@type': 'Organization',
+    '@type': ['Organization', 'EducationalOrganization'],
     '@id': `${SITE.url}/#org`,
     name: SITE.name,
     url: SITE.url,
     logo: `${SITE.url}/favicon-512.png`,
+    image: og,
     description: SITE.description,
-    founder: { '@type': 'Person', '@id': `${SITE.host.url}/#rodrigo-canseco`, name: SITE.host.name, url: SITE.host.url },
+    email: SITE.email,
+    areaServed: ['México', 'Latinoamérica'],
+    knowsAbout: ['Inteligencia artificial', 'Marketing inmobiliario', 'Publicidad digital', 'Agentes de IA en WhatsApp', 'Ventas inmobiliarias', 'Atribución de ventas'],
+    founder: { '@id': ponente },
     ...(Object.values(SITE.social).some(Boolean) ? { sameAs: Object.values(SITE.social).filter(Boolean) } : {}),
   },
-  { '@type': 'WebSite', '@id': `${SITE.url}/#website`, url: SITE.url, name: SITE.name, inLanguage: 'es-MX', publisher: { '@id': `${SITE.url}/#org` } },
   {
+    '@type': 'Person', '@id': ponente, name: SITE.host.name, url: SITE.host.url, sameAs: [SITE.host.url],
+    jobTitle: 'Especialista en marketing inmobiliario e inteligencia artificial',
+    knowsAbout: ['Marketing inmobiliario', 'Inteligencia artificial', 'Publicidad digital'],
+  },
+  { '@type': 'WebSite', '@id': `${SITE.url}/#website`, url: SITE.url, name: SITE.name, inLanguage: 'es-MX', publisher: { '@id': `${SITE.url}/#org` } },
+  ...(evento ? [{
     '@type': 'Event',
     name: `Clase en vivo: ${n.tema.titulo}`,
     description: n.tema.descripcion,
@@ -45,9 +56,10 @@ const graph = [
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN', availability: 'https://schema.org/InStock', url: eventUrl },
     organizer: { '@id': `${SITE.url}/#org` },
-    performer: { '@type': 'Person', name: SITE.host.name, url: SITE.host.url },
+    performer: { '@id': ponente },
+    inLanguage: 'es',
     image: og,
-  },
+  }] : []),
   ...schema,
 ];
 ---
@@ -72,6 +84,9 @@ const graph = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Inmobiliarios Digitales: clases en vivo de IA para vender inmuebles, cada jueves a las 7:00 pm (CDMX)" />
     <meta property="og:locale" content="es_MX" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })} />
@@ -96,7 +111,20 @@ const graph = [
             <a href="/#preguntas">Preguntas</a>
           </nav>
         )}
-        <a href="/clase-en-vivo" class="btn btn--red hdr__cta" data-c-link>Únete gratis</a>
+        <div class="hdr__acts">
+          <a href="/clase-en-vivo" class="btn btn--red hdr__cta" data-c-link>Únete<span class="hdr__cta-x"> gratis</span></a>
+          {!bare && (
+            <details class="mnu">
+              <summary aria-label="Menú"><span></span><span></span><span></span></summary>
+              <nav class="mnu__panel" aria-label="Menú">
+                <a href="/clase-en-vivo" data-c-link>Próxima clase</a>
+                <a href="/clases">Todas las clases</a>
+                <a href="/#recibes">Comunidad</a>
+                <a href="/#preguntas">Preguntas frecuentes</a>
+              </nav>
+            </details>
+          )}
+        </div>
       </div>
     </header>
     <script type="application/json" id="temas" set:html={JSON.stringify(temas)} />
@@ -138,6 +166,7 @@ const graph = [
       const href = n.tema.slug ? `/clases/${n.tema.slug}` : '/clase-en-vivo';
       document.querySelectorAll<HTMLAnchorElement>('[data-c-link]').forEach((a) => (a.href = href));
       if (n.live) document.querySelectorAll('.dot').forEach((d) => d.classList.add('dot--live'));
+      document.querySelectorAll<HTMLAnchorElement>('.mnu__panel a').forEach((a) => a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')));
     </script>
   </body>
 </html>
@@ -152,9 +181,27 @@ const graph = [
   .nav a { text-decoration: none; font-size: 15px; font-weight: 600; padding: 8px 16px; border-radius: 999px; color: var(--muted); }
   .nav a:hover { background: var(--sky); color: var(--navy); }
   .hdr__cta { padding: 11px 20px; font-size: 15px; }
-  @media (max-width: 880px) { .nav { display: none; } }
-  @media (max-width: 480px) { .brand span { font-size: 15px; } .hdr__cta { padding: 10px 14px; font-size: 14px; } }
-  @media (max-width: 380px) { .brand span { display: none; } }
+  .hdr__acts { display: flex; align-items: center; gap: 8px; }
+  .mnu { display: none; position: relative; }
+  .mnu summary { list-style: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 1px solid var(--line); display: grid; place-content: center; gap: 4px; cursor: pointer; }
+  .mnu summary::-webkit-details-marker { display: none; }
+  .mnu summary span { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); transition: transform .2s, opacity .2s; }
+  .mnu[open] summary span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .mnu[open] summary span:nth-child(2) { opacity: 0; }
+  .mnu[open] summary span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  .mnu__panel { position: absolute; right: 0; top: calc(100% + 10px); min-width: 230px; background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 24px 50px rgba(15,34,51,.16); padding: 8px; display: grid; }
+  .mnu__panel a { text-decoration: none; font-weight: 600; padding: 13px 14px; border-radius: 12px; }
+  .mnu__panel a:hover { background: var(--sky); }
+  @media (max-width: 880px) { .nav { display: none; } .mnu { display: block; } }
+  @media (max-width: 480px) {
+    .hdr__in { height: 64px; gap: 10px; }
+    .brand { gap: 8px; }
+    .brand img { width: 30px; height: 30px; }
+    .brand span { font-size: 14px; }
+    .hdr__cta { padding: 10px 16px; font-size: 14px; }
+    .hdr__cta-x { display: none; }
+  }
+  @media (max-width: 340px) { .brand span { display: none; } }
 
   :global(.horas) { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
   :global(.horas li) { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
@@ -166,7 +213,7 @@ const graph = [
   .ftr__brand { max-width: 420px; display: grid; gap: 14px; }
   .ftr__brand p { font-size: 15px; }
   .ftr__nav { display: grid; gap: 10px; align-content: start; }
-  .ftr__nav a { text-decoration: none; font-size: 15px; }
+  .ftr__nav a { text-decoration: none; font-size: 15px; padding-block: 6px; }
   .ftr__nav a:hover { color: #fff; }
   .ftr__base { border-top: 1px solid rgba(255, 255, 255, .12); padding-block: 20px 28px; font-size: 13px; color: rgba(255, 255, 255, .55); }
   .ftr__base a { color: rgba(255, 255, 255, .8); }

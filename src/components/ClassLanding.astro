@@ -66,7 +66,7 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
 
       <aside class="cl__side">
         {!clase.pasada ? (
-          <div class="box">
+          <div class="box" id="reservar">
             <div class="when">
               <span class="cal"><small>{mes}</small><b>{dia}</b></span>
               <div><b>{l.fechaLarga}</b><span>{l.hora} (CDMX) · {CLASE.plataforma.replace('En vivo por ', '')}</span></div>
@@ -90,6 +90,13 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
       </aside>
     </div>
 
+    {!clase.pasada && (
+      <a href="#reservar" class="stick" aria-hidden="true" tabindex="-1">
+        <span><b>{l.fecha}</b> · {l.hora} (CDMX) · Gratis</span>
+        <span class="btn btn--red">Reservar mi lugar</span>
+      </a>
+    )}
+
     {similares.length > 0 && (
       <div class="more">
         <h2>Más clases</h2>
@@ -99,9 +106,34 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
   </div>
 </section>
 
+<script>
+  // Botón fijo en celular: aparece al bajar y se oculta cuando el formulario está a la vista.
+  const stick = document.querySelector<HTMLElement>('.stick');
+  const box = document.getElementById('reservar');
+  if (stick && box) {
+    let formVisible = false;
+    new IntersectionObserver(([e]) => { formVisible = e.isIntersecting; toggle(); }, { threshold: 0.15 }).observe(box);
+    const toggle = () => stick.classList.toggle('on', !formVisible && scrollY > 500);
+    addEventListener('scroll', toggle, { passive: true });
+    stick.addEventListener('click', (e) => { e.preventDefault(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  }
+</script>
+
 <style>
+  .stick { display: none; }
+  @media (max-width: 980px) {
+    .stick { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40;
+      align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 999px;
+      padding: 8px 8px 8px 18px; box-shadow: 0 16px 40px rgba(15,34,51,.2); text-decoration: none; font-size: 13px; color: var(--muted);
+      transform: translateY(140%); transition: transform .25s ease; }
+    .stick.on { transform: none; }
+    .stick b { color: var(--ink); }
+    .stick .btn { padding: 11px 16px; font-size: 14px; white-space: nowrap; }
+    #reservar { scroll-margin-top: 80px; }
+  }
   .cl { padding-block: clamp(20px, 3vw, 36px) clamp(56px, 8vw, 96px); }
   .cl__crumb { font-size: 14px; color: var(--muted); margin-bottom: 18px; display: flex; gap: 8px; }
+  .cl__crumb a { padding-block: 6px; }
   .cl__crumb a { font-weight: 600; color: var(--navy); }
   .cl__grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: clamp(24px, 4vw, 48px); align-items: start; }
   .cl__main { display: grid; gap: 28px; min-width: 0; }
@@ -161,5 +193,11 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
     .cl__side { position: static; order: 2; }
     .more__grid { grid-template-columns: 1fr 1fr; }
   }
-  @media (max-width: 600px) { .more__grid { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) {
+    .more__grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+      margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
+    .more__grid > * { scroll-snap-align: start; }
+    .box { padding: 20px; }
+    .cl__block { border-radius: 22px; }
+  }
 </style>

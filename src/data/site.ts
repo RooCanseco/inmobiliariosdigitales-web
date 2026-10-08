@@ -5,7 +5,7 @@ export const SITE = {
   url: 'https://inmobiliariosdigitales.com',
   title: 'Inmobiliarios Digitales | Clases de IA para vender inmuebles',
   description:
-    'Comunidad educativa del sector inmobiliario. Clases en vivo y gratuitas cada jueves sobre inteligencia artificial, pauta y ventas para asesores, inmobiliarias y desarrolladores.',
+    'Clases en vivo y gratis cada jueves sobre IA, publicidad y ventas inmobiliarias para asesores, brokers, inmobiliarias y desarrolladores de México y LATAM.',
   host: { name: 'Rodrigo Canseco', url: 'https://rodrigocanseco.com' },
   // Número de WhatsApp comercial con lada, sin + ni espacios (ej. 5217711234567). Vacío = se ocultan los botones de WhatsApp.
   whatsapp: '525594486140',
@@ -111,12 +111,16 @@ export const PASOS = [
 ];
 
 export const FAQ = [
+  { q: '¿Qué es Inmobiliarios Digitales?', a: 'Es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada jueves da una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias, con casos reales y preguntas al final.' },
   { q: '¿Cuánto cuesta?', a: 'Nada. Las clases en vivo de los jueves son gratuitas. Solo necesitas registrarte para recibir el enlace.' },
   { q: '¿A qué hora es?', a: 'Todos los jueves a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.' },
   { q: '¿Cómo me llega el enlace?', a: 'Al registrarte confirmas por WhatsApp y ahí te entregamos tu enlace. También te llega a tu correo.' },
   { q: '¿Para quién es?', a: 'Para asesores, brokers, inmobiliarias y desarrolladores que quieren vender más usando inteligencia artificial y datos.' },
   { q: '¿Necesito saber de tecnología?', a: 'No. Todo se explica desde lo práctico: qué hacer, con qué herramienta y cómo medir si funcionó.' },
   { q: '¿Quién da las clases?', a: 'El ponente titular es Rodrigo Canseco, especialista en marketing inmobiliario e inteligencia artificial. En algunas sesiones participan invitados del sector.' },
+  { q: '¿Dónde se transmite?', a: 'En vivo por Google Meet. Entras desde el navegador o la app de Meet, con el enlace personal que recibes al confirmar tu registro.' },
+  { q: '¿Desde qué países me puedo unir?', a: 'Desde cualquier país de Latinoamérica. La clase es a las 7:00 pm del centro de México; al registrarte ves la hora equivalente en tu país.' },
+  { q: '¿Qué temas se ven?', a: 'Agentes de IA en WhatsApp, publicidad en Meta y TikTok, seguimiento y CRM, atribución de ventas, contenido con IA y mercado inmobiliario. Cada clase se enfoca en un tema y se puede aplicar al día siguiente.' },
 ];
 
 // Supabase (proyecto expo-bienes-raices, esquema `comunidad`). La clave es PUBLICABLE: solo puede llamar
