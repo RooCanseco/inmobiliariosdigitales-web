@@ -1,9 +1,9 @@
 ---
-import { DB, LADAS } from '../data/site';
+import { DB, LADAS, SITE } from '../data/site';
 interface Props { clase?: string; fecha?: string; titulo?: string }
 const { clase = '', fecha = '', titulo = '' } = Astro.props;
 ---
-<form id="registro" class="rf" novalidate data-clase={clase} data-fecha={fecha} data-titulo={titulo} data-db={JSON.stringify(DB)}>
+<form id="registro" class="rf" novalidate data-clase={clase} data-fecha={fecha} data-titulo={titulo} data-db={JSON.stringify(DB)} data-wa={SITE.whatsapp}>
   <div class="field"><label for="f-nombre">Nombre y apellido</label><input id="f-nombre" name="nombre" autocomplete="name" required minlength="2" placeholder="Como aparecerás en la clase" /></div>
   <div class="field">
     <label for="f-wa">WhatsApp</label>
@@ -38,8 +38,9 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   <button class="btn btn--red rf__btn" type="submit">Reservar mi lugar gratis</button>
   <div class="rf__ya" hidden>
     <b>Ya tienes tu lugar en esta clase.</b>
-    <span>Este WhatsApp ya está registrado. ¿Te reenviamos tu acceso a <span class="rf__mail"></span>?</span>
-    <button type="button" class="btn btn--navy rf__reenviar">Reenviarme mi acceso</button>
+    <span>Este WhatsApp ya está registrado. Confírmalo por WhatsApp y ahí te entregamos tu enlace.</span>
+    <a class="btn btn--wa rf__wa" href="#" target="_blank" rel="noopener">Confirmar mi registro por WhatsApp</a>
+    <button type="button" class="lnk rf__reenviar">Prefiero que me lo reenvíen a <span class="rf__mail"></span></button>
   </div>
   <p class="rf__note" role="status">Al registrarte entras a la comunidad: te avisamos de cada clase por WhatsApp y correo. Aceptas el <a href="/aviso-de-privacidad" rel="nofollow">aviso de privacidad</a>.</p>
 </form>
@@ -51,6 +52,11 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   const btn = form.querySelector('button') as HTMLButtonElement;
   const db = JSON.parse(form.dataset.db || '{}');
   const params = new URLSearchParams(location.search);
+  // Mensaje prellenado para confirmar por WhatsApp: abre la ventana de 24 h y el agente le entrega su enlace.
+  const waConfirmar = (nombre: string, f: string) => {
+    const dia = new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+    return `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(`Hola, confirmo mi registro a la clase del ${dia}. Soy ${nombre.split(/\s+/)[0]}.`)}`;
+  };
   const msg: Record<string, string> = {
     nombre: 'Escribe tu nombre y apellido.',
     whatsapp: 'Revisa tu número de WhatsApp y el país.',
@@ -117,10 +123,11 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       btn.hidden = true; note.textContent = '';
       const ya = form.querySelector('.rf__ya') as HTMLElement;
       (ya.querySelector('.rf__mail') as HTMLElement).textContent = res.correo ?? 'tu correo';
+      (ya.querySelector('.rf__wa') as HTMLAnchorElement).href = waConfirmar(body.nombre, fecha!);
       ya.hidden = false;
       const re = ya.querySelector('.rf__reenviar') as HTMLButtonElement;
       re.onclick = async () => {
-        re.disabled = true; re.textContent = 'Enviando…';
+        re.disabled = true;
         try {
           await fetch(`${db.url}/rest/v1/rpc/id_reenviar_acceso`, {
             method: 'POST',
@@ -144,7 +151,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       if (res.calificado) w.dataLayer.push({ event: 'registro_calificado', event_id: eventId + '-q', form_name: 'registro_clase', lead_type: body.perfil, user_data });
       await new Promise((r) => setTimeout(r, 600));
     }
-    location.href = `/gracias?n=${encodeURIComponent(first ?? '')}&t=${res.token}`;
+    location.href = `/gracias?n=${encodeURIComponent(first ?? '')}&f=${fecha}`;
   });
 </script>
 
@@ -157,4 +164,6 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   .rf__note { font-size: 13px; color: var(--muted); text-align: center; }
   .rf__ya { display: grid; gap: 10px; background: var(--red-soft); border-radius: 16px; padding: 16px; font-size: 15px; }
   .rf__ya[hidden], .rf__btn[hidden] { display: none; }
+  .rf__ya .lnk { background: none; border: 0; font: inherit; font-size: 14px; color: var(--navy); text-decoration: underline; cursor: pointer; padding: 0; justify-self: center; }
+  .rf__ya .btn { text-align: center; }
 </style>

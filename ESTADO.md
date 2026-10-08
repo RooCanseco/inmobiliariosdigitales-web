@@ -61,6 +61,7 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 7. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
 ## Notas
+- **Confirmación por WhatsApp:** después del registro (landing, duplicado y correo) el botón principal es "Confirmar mi registro por WhatsApp" (wa.me/525594486140 con mensaje prellenado). Así la persona abre la ventana de 24 h; el agente la reconoce por su número, le entrega su enlace y le hace una pregunta para mantener la conversación. Queda el evento `confirmo_whatsapp` (columna "Confirmaron por WhatsApp" en el panel). El enlace ya no se muestra en /gracias; sigue en el correo como respaldo.
 - Registro duplicado (mismo WhatsApp y misma clase): no cambia datos, no duplica eventos ni muestra el enlace; ofrece "Reenviarme mi acceso" al correo ya registrado (`id_reenviar_acceso`, máx. 1 cada 10 min). Por WhatsApp el agente sí reenvía el enlace (el número ya está verificado).
 - Embudo del panel: Registros (landing / WhatsApp) → Calificados → Abrieron su enlace (clic en /clase?t=) → Asistieron (Meet) → En la invitación → Clic en aplicar → Solicitudes (estos dos dependen de `/aplicar`).
 - Asistencia: el registro pide "Nombre y apellido" para poder emparejar con el nombre que aparece en Meet. Quien no se identifique solo se vincula en el panel → Clases → Asistencia.

@@ -85,6 +85,7 @@ async function resumen() {
           (select count(*) from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id where r.sesion_id = s.id and c.calificado)::int as calificados,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id and r.fuente = 'whatsapp')::int as por_whatsapp,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id and r.fuente is distinct from 'whatsapp')::int as por_landing,
+          (select count(distinct e.contacto_id) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'confirmo_whatsapp')::int as confirmaron_wa,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.clic_en is not null)::int as entraron,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.minutos is not null)::int as con_minutos,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.presente_en_invitacion)::int as en_invitacion,
@@ -110,7 +111,7 @@ async function resumen() {
   // Une las clases del sitio (aunque aún no tengan registros) con las sesiones de la base.
   const porFecha = new Map(sesiones.map((s: any) => [String(s.fecha instanceof Date ? s.fecha.toISOString().slice(0, 10) : s.fecha).slice(0, 10), s]));
   for (const c of lista) {
-    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, por_landing: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
+    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, por_landing: 0, confirmaron_wa: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
     else { const s: any = porFecha.get(c.fecha); s.titulo ??= c.titulo; s.slug ??= c.slug; }
   }
   const todas = [...porFecha.values()].sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
@@ -122,7 +123,8 @@ async function registros(fecha: string | null) {
     select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en,
            r.creado_en as registrado_en, r.fuente, s.fecha, a.clic_en, a.entrada, a.minutos, a.presente_en_invitacion, a.nombre_meet,
            (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'email' order by m.actualizado_en desc limit 1) as correo_confirmacion,
-           (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'whatsapp' order by m.actualizado_en desc limit 1) as wa_confirmacion
+           (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'whatsapp' order by m.actualizado_en desc limit 1) as wa_confirmacion,
+           exists (select 1 from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = s.id and e.tipo = 'confirmo_whatsapp') as wa_confirmo
       from comunidad.registros r
       join comunidad.contactos c on c.id = r.contacto_id
       join comunidad.sesiones s on s.id = r.sesion_id

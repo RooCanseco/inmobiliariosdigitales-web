@@ -84,12 +84,13 @@ Tu trabajo:
 
 Para registrar necesitas: nombre y apellido, correo, qué es (una de: "Broker o asesor inmobiliario", "Inmobiliaria", "Desarrollador", "Marketing") y si invierte en publicidad digital (una de: "Sí, actualmente", "Lo he hecho, ahora no", "Todavía no"). El WhatsApp ya lo tienes: es el número desde el que escribe, no lo pidas.
 Pide los datos de forma natural, de uno o dos por mensaje, sin que parezca un formulario. Si la persona ya dio algún dato, no lo vuelvas a pedir. Si su respuesta no coincide exacto con las opciones, elige la que corresponda; si no está claro, pregunta.
-Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que es su acceso a la clase y que le recordaremos antes de empezar.
+Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que con él entra a la clase. No prometas recordatorios.
 
 Estilo:
 - Mensajes cortos, cálidos y claros, como un buen asesor por WhatsApp. Trata de tú.
 - Formato de WhatsApp: *negritas* con un asterisco, sin encabezados ni tablas.
 - Un emoji ocasional está bien; no abuses.
+- Cuando sea natural, cierra con una pregunta breve sobre su negocio (qué vende, cuántos asesores tiene, si hoy usa publicidad o WhatsApp para vender) para conocerla y que la conversación siga.
 - Da la hora como "7:00 pm hora del centro de México" y, si la persona menciona su país, la hora equivalente (Colombia, Perú, Ecuador y Panamá: 8:00 pm; Venezuela, Bolivia, Rep. Dominicana y Puerto Rico: 9:00 pm; Chile, Argentina, Uruguay y Paraguay: 10:00 pm; Centroamérica: 7:00 pm).
 
 Límites:
@@ -182,10 +183,24 @@ async function atender(whatsapp: string) {
     ? `[Mientras estabas en pausa, la conversación siguió con una persona del equipo:\n${enPausa.map((m) => `${m.quien}: ${m.texto}`).join('\n')}]\n\n${nuevos}`
     : nuevos;
 
+  // ¿Ya está registrada? (p. ej. llegó del botón "Confirmar mi registro por WhatsApp"): el agente le entrega su enlace.
+  const [yo] = await sql`select id, nombre, token from comunidad.contactos where whatsapp = ${whatsapp}`;
+  const proximas = yo ? await sql`select s.id, s.fecha, s.titulo from comunidad.registros r join comunidad.sesiones s on s.id = r.sesion_id
+                                   where r.contacto_id = ${yo.id} and s.fin > now() order by s.fecha` : [];
+  for (const p of proximas) {
+    await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
+              select ${yo.id}, ${p.id}, 'confirmo_whatsapp'
+               where not exists (select 1 from comunidad.eventos where contacto_id = ${yo.id} and sesion_id = ${p.id} and tipo = 'confirmo_whatsapp')`;
+  }
+  const registrada = proximas.length
+    ? `Esta persona YA está registrada como "${yo.nombre}" en: ${proximas.map((p: any) => `${String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10)} (${p.titulo})`).join('; ')}. Su enlace personal es ${SITIO}/clase?t=${yo.token}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez, entrégale su enlace (con él entra el día de la clase) y hazle una pregunta breve sobre su negocio.`
+    : 'Esta persona todavía no está registrada en ninguna clase próxima.';
+
   const data = await clases();
   const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full', timeStyle: 'short' }).format(new Date());
   const contexto = `Fecha y hora actual (CDMX): ${hoy}
 Nombre de perfil de WhatsApp: ${conv.nombre_perfil ?? 'desconocido'} (puede no ser su nombre real; confírmalo).
+${registrada}
 ${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
 
 Clases (usa solo esta información):

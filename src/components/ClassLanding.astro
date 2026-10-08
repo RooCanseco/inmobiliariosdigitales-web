@@ -72,7 +72,7 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
               <div><b>{l.fechaLarga}</b><span>{l.hora} (CDMX) · {CLASE.plataforma.replace('En vivo por ', '')}</span></div>
             </div>
             <h2>Reserva tu lugar</h2>
-            <p class="muted small">Gratis. El enlace te llega por WhatsApp y correo.</p>
+            <p class="muted small">Gratis. Confirmas por WhatsApp y ahí recibes tu enlace.</p>
             <RegisterForm clase={clase.slug} fecha={d.fecha} titulo={d.titulo} />
             <div class="tz"><p>La hora en tu país</p><ul class="horas" set:html={horasHTML(l.paises)} /></div>
             {siguiente && siguiente.start > clase.start && (

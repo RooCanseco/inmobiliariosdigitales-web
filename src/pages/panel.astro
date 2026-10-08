@@ -200,18 +200,18 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const futuras = datos.sesiones.filter((s: any) => fechaDe(s) >= hoy).sort((a: any, b: any) => fechaDe(a).localeCompare(fechaDe(b)));
       const pasadas = datos.sesiones.filter((s: any) => fechaDe(s) < hoy).sort((a: any, b: any) => fechaDe(b).localeCompare(fechaDe(a)));
       const proxima = futuras[0] ? fechaDe(futuras[0]) : null;
-      $('t-clases').innerHTML = `<thead><tr><th>Clase</th><th>Registros</th><th>Por landing</th><th>Por WhatsApp</th><th>Calificados</th><th>Abrieron su enlace</th><th>Asistieron</th><th>En la invitación</th><th>Clic en aplicar</th><th>Solicitudes</th><th></th></tr></thead><tbody>${
+      $('t-clases').innerHTML = `<thead><tr><th>Clase</th><th>Registros</th><th>Por landing</th><th>Por WhatsApp</th><th>Calificados</th><th>Confirmaron por WhatsApp</th><th>Abrieron su enlace</th><th>Asistieron</th><th>En la invitación</th><th>Clic en aplicar</th><th>Solicitudes</th><th></th></tr></thead><tbody>${
         [...futuras, ...pasadas].map((s: any) => {
           const f = fechaDe(s);
           const esHoy = f === hoy;
           return `<tr class="${f < hoy ? 'pasada' : ''}"><td><b>${fFecha(f)}</b> ${f === proxima ? '<span class="tag ok">Próxima</span>' : f < hoy ? '<span class="tag">Pasada</span>' : ''}<div class="small muted">${esc(s.titulo ?? '')}</div>${s.meet_url ? `<a class="small" href="${esc(s.meet_url)}" target="_blank" rel="noopener">Sala: ${esc(s.meet_url.replace('https://', ''))}</a>` : s.sala_error ? `<div class="small" style="color:var(--red)">Sala: ${esc(s.sala_error).slice(0, 120)}</div>` : '<div class="small muted">Sala: pendiente</div>'}</td>
-            <td><b>${s.registros}</b></td><td>${s.por_landing}</td><td>${s.por_whatsapp}</td><td>${s.calificados} <small class="muted">${pct(s.calificados, s.registros)}</small></td>
+            <td><b>${s.registros}</b></td><td>${s.por_landing}</td><td>${s.por_whatsapp}</td><td>${s.calificados} <small class="muted">${pct(s.calificados, s.registros)}</small></td><td>${s.confirmaron_wa} <small class="muted">${pct(s.confirmaron_wa, s.registros)}</small></td>
             <td>${s.entraron} <small class="muted">${pct(s.entraron, s.registros)}</small></td>
             <td>${s.asistencia_importada_en ? `${s.con_minutos} <small class="muted">${pct(s.con_minutos, s.registros)}</small><div class="small muted">${s.en_meet} en la sala${s.sin_identificar ? ` · <b style="color:var(--red)">${s.sin_identificar} sin identificar</b>` : ''}</div>` : s.asistencia_error ? `<span class="small" style="color:var(--red)">${esc(s.asistencia_error).slice(0, 80)}</span>` : '<span class="muted">—</span>'}</td>
             <td>${s.en_invitacion}</td><td>${s.clic_aplicar}</td><td>${s.solicitudes}</td>
             <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>${s.google_space ? `<button class="btn btn--ghost sm" data-asis="${f}">Asistencia</button>` : ''}
             ${s.invitacion_activada_en ? `<span class="tag ok">Invitación ${fHora(s.invitacion_activada_en)}</span>` : esHoy ? `<button class="btn btn--red sm" data-inv="${f}" data-slug="${esc(s.slug ?? '')}" data-titulo="${esc(s.titulo ?? '')}">Activar invitación</button>` : ''}</td></tr>`;
-        }).join('') || '<tr><td colspan="11" class="muted">Aún no hay clases.</td></tr>'
+        }).join('') || '<tr><td colspan="12" class="muted">Aún no hay clases.</td></tr>'
       }</tbody>`;
 
       const barras = (lista: { k: string; n: number }[]) => { const max = Math.max(1, ...lista.map((x) => x.n)); return lista.map((x) => `<li><span>${esc(x.k)}</span><i style="width:${(x.n / max) * 100}%"></i><b>${x.n}</b></li>`).join('') || '<li class="muted">Sin datos</li>'; };
@@ -244,7 +244,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         && (!f || (f === 'cal' && x.calificado) || (f === 'wa' && x.fuente === 'whatsapp') || (f === 'landing' && x.fuente !== 'whatsapp')));
     }
     const estadoEnvio = (canal: string, e: string | null) => {
-      const [cls, txt] = e === 'leido' ? ['ok', 'leído'] : e === 'entregado' ? ['ok', 'entregado'] : e === 'enviado' ? ['ok', 'enviado']
+      const [cls, txt] = e === 'confirmo' ? ['ok', 'confirmó'] : e === 'sin_confirmar' ? ['', 'no ha confirmado'] : e === 'leido' ? ['ok', 'leído'] : e === 'entregado' ? ['ok', 'entregado'] : e === 'enviado' ? ['ok', 'enviado']
         : e === 'fallido' ? ['bad', 'falló'] : e === 'pendiente' ? ['', 'en cola'] : ['', 'sin enviar'];
       return `<span class="tag ${cls}">${canal}: ${txt}</span>`;
     };
@@ -254,7 +254,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
           <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
           <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
-          <td>${fHora(x.registrado_en)}</td><td class="conf">${estadoEnvio('Correo', x.correo_confirmacion)}${estadoEnvio('WhatsApp', x.wa_confirmacion)}</td>
+          <td>${fHora(x.registrado_en)}</td><td class="conf">${estadoEnvio('Correo', x.correo_confirmacion)}${estadoEnvio('WhatsApp', x.wa_confirmo ? 'confirmo' : x.wa_confirmacion ?? 'sin_confirmar')}</td>
           <td>${x.minutos != null ? `<b>${x.minutos} min</b>${x.presente_en_invitacion ? ' <span class="tag ok">En la invitación</span>' : ''}<div class="small muted">${fHora(x.entrada ?? x.clic_en)}</div>` : x.clic_en ? `Clic ${fHora(x.clic_en)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Sin registros.</td></tr>'
       }</tbody>`;
     }
@@ -262,7 +262,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     $('filtro').addEventListener('change', pintarRegistros);
 
     $('csv').addEventListener('click', () => {
-      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'wa_confirmacion', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
+      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'wa_confirmacion', 'wa_confirmo', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
       const csv = [cols.join(','), ...visibles().map((x) => cols.map((c) => `"${String(x[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));

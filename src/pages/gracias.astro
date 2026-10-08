@@ -3,26 +3,23 @@ import Base from '../layouts/Base.astro';
 import NextClass from '../components/NextClass.astro';
 import { SITE } from '../data/site';
 ---
-<Base title="Tu lugar está reservado" noindex bare>
+<Base title="Confirma tu registro" noindex bare>
   <section class="ty">
     <div class="wrap ty__grid">
       <div class="ty__copy">
-        <span class="pill"><span class="dot"></span>Registro confirmado</span>
-        <h1><span id="ty-name">Listo</span>, tu lugar está reservado.</h1>
-        <p class="lead">Te mandamos el enlace por WhatsApp y correo, con un recordatorio un día antes y otro minutos antes de empezar. Para no perdértela, agrégala a tu calendario:</p>
-        <div class="ty__cal">
-          <a class="btn btn--navy" data-cal="google" href="#" target="_blank" rel="noopener">Agregar a Google Calendar</a>
-          <a class="btn btn--ghost" data-cal="ics" href="#" download="clase-inmobiliarios-digitales.ics">Apple u Outlook (.ics)</a>
-        </div>
+        <span class="pill"><span class="dot"></span>Último paso</span>
+        <h1><span id="ty-name">Listo</span>, confirma tu registro por WhatsApp.</h1>
+        <p class="lead">Escríbenos con un toque y ahí mismo te entregamos tu enlace de acceso a la clase.</p>
+        <a class="btn btn--wa ty__wa" id="ty-wa" href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener">Confirmar mi registro por WhatsApp</a>
         <div class="ty__steps">
-          <div><b>1</b><span>Guarda nuestro número en tus contactos para que te lleguen los recordatorios.</span></div>
+          <div><b>1</b><span>Confirma por WhatsApp y recibe tu enlace.</span></div>
           <div><b>2</b><span>Lleva una duda concreta de tu inmobiliaria: al final hay preguntas en vivo.</span></div>
           <div><b>3</b><span>Invita a alguien de tu equipo. Mientras más personas lo aplican, más rápido se nota.</span></div>
         </div>
-        <div class="ty__link" id="ty-link" hidden>
-          <small>Tu enlace personal para entrar a la clase</small>
-          <code id="ty-url"></code>
-          <button type="button" class="btn btn--ghost" id="ty-copy">Copiar enlace</button>
+        <div class="ty__cal">
+          <span class="small muted">Apártala en tu calendario:</span>
+          <a class="btn btn--ghost" data-cal="google" href="#" target="_blank" rel="noopener">Google Calendar</a>
+          <a class="btn btn--ghost" data-cal="ics" href="#" download="clase-inmobiliarios-digitales.ics">Apple u Outlook</a>
         </div>
         <a class="ty__share" id="ty-share" href="#" target="_blank" rel="noopener">Compartir la clase por WhatsApp →</a>
       </div>
@@ -33,15 +30,15 @@ import { SITE } from '../data/site';
 </Base>
 
 <script>
-  const n = new URLSearchParams(location.search).get('n');
-  if (n) document.getElementById('ty-name')!.textContent = n.charAt(0).toUpperCase() + n.slice(1, 30);
-  const tok = new URLSearchParams(location.search).get('t');
-  if (tok) {
-    const url = `${location.origin}/clase?t=${tok}`;
-    document.getElementById('ty-url')!.textContent = url;
-    document.getElementById('ty-link')!.hidden = false;
-    document.getElementById('ty-copy')!.addEventListener('click', async (e) => { await navigator.clipboard?.writeText(url); (e.target as HTMLElement).textContent = 'Copiado ✓'; });
-  }
+  const q = new URLSearchParams(location.search);
+  const crudo = (q.get('n') ?? '').slice(0, 30);
+  const n = crudo.charAt(0).toUpperCase() + crudo.slice(1);
+  if (n) document.getElementById('ty-name')!.textContent = n;
+  // Mensaje prellenado: abre la conversación (ventana de 24 h) y el agente le entrega su enlace.
+  const f = q.get('f');
+  const dia = f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) : 'del jueves';
+  const wa = document.getElementById('ty-wa') as HTMLAnchorElement;
+  wa.href += `?text=${encodeURIComponent(`Hola, confirmo mi registro a la clase ${f ? 'del ' + dia : dia}.${n ? ` Soy ${n}.` : ''}`)}`;
   const msg = `Me registré a la clase en vivo de IA para inmobiliarios de este jueves. Es gratis: ${location.origin}/clase-en-vivo`;
   (document.getElementById('ty-share') as HTMLAnchorElement).href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
 </script>
@@ -52,13 +49,12 @@ import { SITE } from '../data/site';
   .ty__copy { display: grid; gap: 22px; justify-items: start; }
   h1 { font-size: clamp(36px, 5vw, 62px); letter-spacing: -0.045em; line-height: 1.02; }
   .ty__cal { display: flex; flex-wrap: wrap; gap: 10px; }
+  .small { font-size: 14px; } .muted { color: var(--muted); }
   .ty__steps { display: grid; gap: 10px; width: 100%; }
   .ty__steps div { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
   .ty__steps b { width: 28px; height: 28px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; flex: none; font-size: 14px; }
-  .ty__link { width: 100%; background: #fff; border: 1px dashed var(--navy); border-radius: 16px; padding: 16px; display: grid; gap: 8px; justify-items: start; }
-  .ty__link[hidden] { display: none; }
-  .ty__link small { font-weight: 700; color: var(--navy); }
-  .ty__link code { font-size: 14px; word-break: break-all; }
+  .ty__wa { font-size: 18px; padding: 18px 28px; }
+  .ty__cal { align-items: center; }
   .ty__share { font-weight: 700; color: var(--navy); }
   @media (max-width: 860px) { .ty__grid { grid-template-columns: 1fr; } }
 </style>

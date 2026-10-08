@@ -8,7 +8,7 @@ export const SITE = {
     'Comunidad educativa del sector inmobiliario. Clases en vivo y gratuitas cada jueves sobre inteligencia artificial, pauta y ventas para asesores, inmobiliarias y desarrolladores.',
   host: { name: 'Rodrigo Canseco', url: 'https://rodrigocanseco.com' },
   // Número de WhatsApp comercial con lada, sin + ni espacios (ej. 5217711234567). Vacío = se ocultan los botones de WhatsApp.
-  whatsapp: '',
+  whatsapp: '525594486140',
   email: 'contacto@canseco.mx',
   social: {
     instagram: '',
@@ -106,14 +106,14 @@ export const PERFILES = [
 
 export const PASOS = [
   { t: 'Reserva tu lugar', d: 'Te registras en un minuto. Es gratis.' },
-  { t: 'Recibe el enlace', d: 'Te llega por WhatsApp y correo, con recordatorio un día antes y minutos antes de empezar.' },
+  { t: 'Confirma por WhatsApp', d: 'Nos escribes con un toque y ahí mismo recibes tu enlace de acceso.' },
   { t: 'Conéctate el jueves', d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
 ];
 
 export const FAQ = [
   { q: '¿Cuánto cuesta?', a: 'Nada. Las clases en vivo de los jueves son gratuitas. Solo necesitas registrarte para recibir el enlace.' },
   { q: '¿A qué hora es?', a: 'Todos los jueves a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.' },
-  { q: '¿Cómo me llega el enlace?', a: 'Por WhatsApp y correo, con un recordatorio un día antes y otro minutos antes de empezar.' },
+  { q: '¿Cómo me llega el enlace?', a: 'Al registrarte confirmas por WhatsApp y ahí te entregamos tu enlace. También te llega a tu correo.' },
   { q: '¿Para quién es?', a: 'Para asesores, brokers, inmobiliarias y desarrolladores que quieren vender más usando inteligencia artificial y datos.' },
   { q: '¿Necesito saber de tecnología?', a: 'No. Todo se explica desde lo práctico: qué hacer, con qué herramienta y cómo medir si funcionó.' },
   { q: '¿Quién da las clases?', a: 'El ponente titular es Rodrigo Canseco, especialista en marketing inmobiliario e inteligencia artificial. En algunas sesiones participan invitados del sector.' },
