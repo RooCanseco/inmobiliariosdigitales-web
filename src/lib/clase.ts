@@ -59,10 +59,10 @@ export function labels(start: Date, today = false, tomorrow = false) {
 }
 
 // Enlaces para agregar al calendario.
-export function calendarLinks(start: Date, end: Date, titulo: string, url: string) {
+export function calendarLinks(start: Date, end: Date, titulo: string, url: string, detalle?: string) {
   const f = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const text = `Clase en vivo · Inmobiliarios Digitales: ${titulo}`;
-  const details = `El enlace a la transmisión te llega por WhatsApp y correo. ${url}`;
+  const details = detalle ?? `El enlace a la transmisión te llega por WhatsApp y correo. ${url}`;
   const google = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(text)}&dates=${f(start)}/${f(end)}&details=${encodeURIComponent(details)}`;
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Inmobiliarios Digitales//Clase//ES', 'BEGIN:VEVENT',

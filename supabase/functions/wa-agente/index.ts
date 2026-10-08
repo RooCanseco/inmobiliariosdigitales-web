@@ -89,17 +89,15 @@ Pide los datos de forma natural, de uno o dos por mensaje, sin que parezca un fo
 Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que con él entra a la clase. No prometas recordatorios.
 Si la herramienta responde ok, el registro quedó hecho: confírmalo tú mismo con su enlace. Nunca pases a persona para confirmar un registro.
 
-Después de confirmar un registro (nuevo o de alguien que escribe para confirmar), manda DOS mensajes separados por una línea que solo diga ---
-1. La confirmación: clase, fecha, hora y su enlace. Sin preguntas.
-2. Una sola pregunta breve sobre el principal problema que tiene hoy para conseguir o atender prospectos (por ejemplo: "Para preparar bien la clase, ¿cuál es hoy tu mayor reto para conseguir o dar seguimiento a tus prospectos?").
+Al confirmar un registro (nuevo o de alguien que escribe para confirmar), tu mensaje lleva: clase, fecha, hora, su enlace personal y el enlace para agregarla a su calendario (Google, Apple u Outlook). Sin preguntas: el sistema le manda después, en mensaje aparte, la pregunta sobre su reto de prospección.
 
-Cuando la persona cuente un problema o reto de su prospección, anótalo con la herramienta anotar_problema (en sus palabras, resumido). Luego conversa un poco para entenderlo (qué ha intentado, qué le pasa con los prospectos), sin dar la solución completa ni vender nada. Si el tema se relaciona con la clase a la que va, díselo; si no, dile que lo tomamos en cuenta para próximas clases.
+Cuando la persona cuente su reto de prospección, anótalo con la herramienta anotar_problema (en sus palabras, resumido) y cierra la plática en ese mismo mensaje, sin hacer más preguntas: agradécele que lo comparta, dile que lo tomamos en cuenta para la clase (si el tema se ve en la clase a la que va, menciónalo en una frase) y que seguiremos en contacto por aquí con información útil. No des la solución ni vendas nada. Si después vuelve a escribir, contesta lo que pregunte.
 
 Estilo:
 - Mensajes cortos, cálidos y claros, como un buen asesor por WhatsApp. Trata de tú.
 - Formato de WhatsApp: *negritas* con un asterisco, sin encabezados ni tablas.
 - Un emoji ocasional está bien; no abuses.
-- Haz una sola pregunta por mensaje. Si te dan pie, tus preguntas van sobre sus retos de prospección y seguimiento, para que la conversación siga.
+- Haz como máximo una pregunta por mensaje, y solo cuando la necesites (datos del registro). No alargues la conversación.
 - Da la hora como "7:00 pm hora del centro de México" y, si la persona menciona su país, la hora equivalente (Colombia, Perú, Ecuador y Panamá: 8:00 pm; Venezuela, Bolivia, Rep. Dominicana y Puerto Rico: 9:00 pm; Chile, Argentina, Uruguay y Paraguay: 10:00 pm; Centroamérica: 7:00 pm).
 
 Límites:
@@ -167,6 +165,7 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
                 from comunidad.conversaciones v where v.whatsapp = c.whatsapp and c.whatsapp = ${ctx.whatsapp} and c.problema is null and v.problema is not null`;
     return {
       ok: true, clase: clase.titulo, fecha: `${clase.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: `${SITIO}/clase?t=${r.token}`,
+      agregar_al_calendario: `${SITIO}/agendar?f=${clase.fecha}&t=${r.token}`,
       ...(r.ya_registrado ? { nota: 'Ya estaba registrada en esta clase: díselo y compártele de nuevo su enlace.' } : {}),
     };
   }
@@ -189,6 +188,13 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
 
 // ---------------------------------------------------------------------------
 // Conversación
+
+// Pregunta que el sistema manda aparte después de confirmar un registro (si aún no conocemos su reto).
+const PREGUNTA_RETO = 'Para preparar bien la clase, ¿cuál es hoy tu mayor reto para conseguir o dar seguimiento a tus prospectos?';
+
+const NOTA_PREGUNTA = `[Nota del sistema: después de tu último mensaje se le envió aparte esta pregunta: "${PREGUNTA_RETO}". Lo que escribe a continuación probablemente la responde.]`;
+// El aviso va al inicio del siguiente mensaje de la persona: Haiku no acepta mensajes de sistema justo después del agente.
+const conNota = (nota: string | null, texto: string) => (nota ? `${nota}\n\n${texto}` : texto);
 
 const partes = (texto: string) => texto.split(/\n\s*-{3,}\s*\n/).map((t) => t.trim()).filter(Boolean);
 
@@ -260,16 +266,18 @@ async function probar(p: { id?: string; texto: string; persona?: string }) {
   const prox = (data.clases as any[]).find((c) => !c.pasada);
   const enlace = `${SITIO}/clase?t=5f3a9c1e7b2d4a60`; // enlace de muestra: la prueba responde igual que el registro real
   const registrada = fila.persona === 'registrada' && prox
-    ? `Esta persona YA está registrada como "Persona de prueba" en: ${prox.fecha} (${prox.titulo}). Su enlace personal es ${enlace}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); luego, en mensaje aparte, la pregunta sobre su reto de prospección.`
+    ? `Esta persona YA está registrada como "Persona de prueba" en: ${prox.fecha} (${prox.titulo}). Su enlace personal es ${enlace} y para agregarla a su calendario: ${SITIO}/agendar?f=${prox.fecha}&t=5f3a9c1e7b2d4a60. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); el sistema le manda después la pregunta sobre su reto.`
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
   const historial: any[] = fila.historial ?? [];
-  const { respuesta, usadas } = await conversar(historial, await armarContexto('Prueba', registrada), p.texto, async (nombre) =>
+  const primerTurno = !historial.length;
+  const { respuesta, usadas } = await conversar(historial, await armarContexto('Prueba', registrada), conNota(fila.nota_pendiente, p.texto), async (nombre) =>
     nombre === 'registrar_en_clase'
-      ? { ok: true, clase: prox?.titulo, fecha: `${prox?.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: enlace }
+      ? { ok: true, clase: prox?.titulo, fecha: `${prox?.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: enlace, agregar_al_calendario: `${SITIO}/agendar?f=${prox?.fecha}&t=5f3a9c1e7b2d4a60` }
       : nombre === 'anotar_problema' ? { ok: true }
       : { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat.' });
-  await sql`update comunidad.agente_pruebas set historial = ${sql.json(historial)}, actualizado_en = now() where id = ${fila.id}`;
-  return { ok: true, id: fila.id, persona: fila.persona, respuesta, partes: partes(respuesta), herramientas: usadas };
+  const pregunta = usadas.includes('registrar_en_clase') || (fila.persona === 'registrada' && primerTurno);
+  await sql`update comunidad.agente_pruebas set historial = ${sql.json(historial)}, nota_pendiente = ${pregunta ? NOTA_PREGUNTA : null}, actualizado_en = now() where id = ${fila.id}`;
+  return { ok: true, id: fila.id, persona: fila.persona, respuesta, partes: [...partes(respuesta), ...(pregunta ? [PREGUNTA_RETO] : [])], herramientas: usadas };
 }
 
 async function atender(whatsapp: string) {
@@ -298,20 +306,26 @@ async function atender(whatsapp: string) {
   const [yo] = await sql`select id, nombre, token from comunidad.contactos where whatsapp = ${whatsapp}`;
   const proximas = yo ? await sql`select s.id, s.fecha, s.titulo from comunidad.registros r join comunidad.sesiones s on s.id = r.sesion_id
                                    where r.contacto_id = ${yo.id} and s.fin > now() order by s.fecha` : [];
+  let confirmoAhora = false;
   for (const p of proximas) {
-    await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
+    const ins = await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
               select ${yo.id}, ${p.id}, 'confirmo_whatsapp'
-               where not exists (select 1 from comunidad.eventos where contacto_id = ${yo.id} and sesion_id = ${p.id} and tipo = 'confirmo_whatsapp')`;
+               where not exists (select 1 from comunidad.eventos where contacto_id = ${yo.id} and sesion_id = ${p.id} and tipo = 'confirmo_whatsapp')
+              returning id`;
+    if (ins.length) confirmoAhora = true;
   }
   const registrada = proximas.length
-    ? `Esta persona YA está registrada como "${yo.nombre}" en: ${proximas.map((p: any) => `${String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10)} (${p.titulo})`).join('; ')}. Su enlace personal es ${SITIO}/clase?t=${yo.token}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); luego, en mensaje aparte, la pregunta sobre su reto de prospección.`
+    ? `Esta persona YA está registrada como "${yo.nombre}" en: ${proximas.map((p: any) => `${String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10)} (${p.titulo})`).join('; ')}. Su enlace personal es ${SITIO}/clase?t=${yo.token} y para agregarla a su calendario: ${SITIO}/agendar?f=${String(proximas[0].fecha instanceof Date ? proximas[0].fecha.toISOString() : proximas[0].fecha).slice(0, 10)}&t=${yo.token}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); el sistema le manda después la pregunta sobre su reto.`
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
 
   const historial: any[] = conv.historial ?? [];
-  let respuesta = '';
+  let respuesta = '', registroOk = false;
   try {
-    ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), texto,
-      (nombre, input) => ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid })));
+    ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), conNota(conv.nota_pendiente, texto), async (nombre, input) => {
+      const r: any = await ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid });
+      if (nombre === 'registrar_en_clase' && r?.ok) registroOk = true;
+      return r;
+    }));
   } catch (e) {
     // Si Claude falla (sin saldo, caída), lo recibido vuelve a quedar pendiente: se reintenta (cron `wa-reintento`)
     // y en el panel aparece como "nuevo" para que una persona lo vea.
@@ -321,13 +335,18 @@ async function atender(whatsapp: string) {
     throw e;
   }
 
-  await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
+  // Tras confirmar un registro, la pregunta sobre su reto va aparte (solo si todavía no lo conocemos).
+  const [ya] = await sql`select coalesce(c.problema, v.problema) as p from comunidad.conversaciones v left join comunidad.contactos c on c.whatsapp = v.whatsapp where v.whatsapp = ${whatsapp}`;
+  const pregunta = respuesta && (registroOk || confirmoAhora) && !ya?.p;
+
+  await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, nota_pendiente = ${pregunta ? NOTA_PREGUNTA : null},
+            agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
   if (!respuesta || !conv.conversacion_id) return;
 
   // Control de gasto: ventana gratuita si llegó por anuncio en los últimos 7 días (Zernio); si no, servicio.
   const fep = conv.entrada_anuncio_en && Date.now() - +new Date(conv.entrada_anuncio_en) < 7 * 86400_000;
   // Una línea "---" separa mensajes (p. ej. confirmación y, aparte, la pregunta): se mandan uno tras otro.
-  for (const [i, parte] of partes(respuesta).entries()) {
+  for (const [i, parte] of [...partes(respuesta), ...(pregunta ? [PREGUNTA_RETO] : [])].entries()) {
     if (i) await new Promise((r) => setTimeout(r, 1500));
     const envio = await responder(conv.conversacion_id, parte);
     await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)

@@ -1,0 +1,50 @@
+---
+// Página corta para agregar una clase al calendario (el agente de WhatsApp la manda en la confirmación).
+// /agendar?f=AAAA-MM-DD&t=TOKEN → Google Calendar o Apple/Outlook, con el enlace personal en el evento.
+import Base from '../layouts/Base.astro';
+---
+<Base title="Agrega la clase a tu calendario" noindex bare>
+  <section class="ag">
+    <div class="wrap ag__card">
+      <span class="pill"><span class="dot"></span>Clase en vivo · Gratis</span>
+      <h1>Agrega la clase a tu calendario</h1>
+      <p class="ag__titulo" id="ag-titulo"></p>
+      <p class="lead" id="ag-fecha"></p>
+      <div class="ag__btns">
+        <a class="btn btn--navy" id="ag-google" href="#" target="_blank" rel="noopener">Google Calendar</a>
+        <a class="btn btn--ghost" id="ag-ics" href="#" download="clase-inmobiliarios-digitales.ics">Apple o Outlook</a>
+      </div>
+      <p class="muted small">El evento incluye tu enlace personal para entrar a la clase y un aviso 30 minutos antes.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { calendarLinks, classStart, labels, nextClass } from '../lib/clase';
+  import { CLASE } from '../data/site';
+  const q = new URLSearchParams(location.search);
+  let temas: Record<string, any> = {};
+  try { temas = JSON.parse(document.getElementById('temas')?.textContent || '{}'); } catch {}
+  const f = q.get('f') ?? '';
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : nextClass(new Date(), temas).key;
+  const tema = temas[fecha] ?? { titulo: 'Clase en vivo de Inmobiliarios Digitales' };
+  const inicio = classStart(fecha);
+  const fin = new Date(inicio.getTime() + CLASE.durationMin * 60000);
+  const t = (q.get('t') ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 64);
+  const enlace = t ? `${location.origin}/clase?t=${t}` : `${location.origin}/clase-en-vivo`;
+  const cal = calendarLinks(inicio, fin, tema.titulo, enlace, t ? `Entra con tu enlace personal: ${enlace}` : undefined);
+  const l = labels(inicio, false, false);
+  document.getElementById('ag-titulo')!.textContent = tema.titulo;
+  document.getElementById('ag-fecha')!.textContent = `${l.fechaLarga} · ${l.hora} (hora del centro de México)`;
+  (document.getElementById('ag-google') as HTMLAnchorElement).href = cal.google;
+  (document.getElementById('ag-ics') as HTMLAnchorElement).href = cal.ics;
+</script>
+
+<style>
+  .ag { padding-block: clamp(36px, 7vw, 90px); background: radial-gradient(900px 460px at 90% -10%, var(--red-soft), transparent 60%); min-height: 70vh; }
+  .ag__card { max-width: 640px; display: grid; gap: 16px; justify-items: start; }
+  h1 { font-size: clamp(32px, 5vw, 52px); letter-spacing: -0.04em; line-height: 1.05; }
+  .ag__titulo { font-size: 20px; font-weight: 700; color: var(--navy); }
+  .ag__btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .small { font-size: 14px; } .muted { color: var(--muted); }
+</style>

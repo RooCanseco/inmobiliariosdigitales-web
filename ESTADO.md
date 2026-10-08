@@ -17,7 +17,8 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/clases/[slug]` | Página única por clase (estilo Luma): antes de la fecha = registro; después = grabación (YouTube) |
 | `/clase-en-vivo` | Siempre la próxima clase (URL para anuncios y bio) |
 | `/clase?t=TOKEN` | Enlace personal: registra el clic y redirige a la sala de Meet (noindex) |
-| `/gracias` | Confirmación + enlace personal + calendario |
+| `/gracias` | Último paso: confirmar por WhatsApp (botón con mensaje prellenado) + calendario |
+| `/agendar?f=&t=` | Agregar la clase a Google Calendar o Apple/Outlook con el enlace personal (lo manda el agente; noindex) |
 | `/panel` | Panel interno (noindex, acceso por código al correo). Pestañas: Clases y registros · Chats (bandeja de WhatsApp: ver y contestar, pausar/reanudar agente, comentar respuestas) · Agente (prueba sin WhatsApp + indicaciones del equipo) · Mensajes (seguimiento de envíos) · Gasto y ajustes |
 | `/clases.json` | Lista de clases que lee el agente de WhatsApp |
 
@@ -61,7 +62,7 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 7. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
 ## Notas
-- **Problema de prospección:** tras confirmar un registro, el agente manda la confirmación y, en mensaje aparte (separador `---`), una pregunta sobre su reto actual para conseguir o dar seguimiento a prospectos. Lo que cuente lo guarda con `anotar_problema` en `contactos.problema` (columna "Problema que contó" en Registros, CSV y encabezado del chat): insumo para temas de clases.
+- **Problema de prospección:** tras confirmar un registro (con enlace personal y enlace `/agendar` para Google/Apple/Outlook), el sistema manda aparte una pregunta fija (`PREGUNTA_RETO`) sobre su reto actual. Cuando contesta, el agente lo guarda con `anotar_problema` en `contactos.problema` (columna "Problema que contó" en Registros, CSV y chat), agradece, dice que lo tomamos en cuenta y cierra sin más preguntas.
 - **Mejora del agente:** los comentarios (botón "Comentar" en pruebas y chats, o "Indicaciones del equipo") quedan en `comunidad.agente_notas`; los activos se agregan al contexto de cada turno. Revisarlos periódicamente: consolidar en `INSTRUCCIONES` de `wa-agente` y desactivarlos.
 - **Saldo de Anthropic:** si la API de Claude se queda sin saldo, el agente no contesta; el mensaje queda pendiente ("nuevo" en Chats), se guarda el evento `error_agente` y el cron `wa-reintento` (cada 5 min) lo reintenta. Conviene tener recarga automática en console.anthropic.com.
 - **Confirmación por WhatsApp:** después del registro (landing, duplicado y correo) el botón principal es "Confirmar mi registro por WhatsApp" (wa.me/525594486140 con mensaje prellenado). Así la persona abre la ventana de 24 h; el agente la reconoce por su número, le entrega su enlace y le hace una pregunta para mantener la conversación. Queda el evento `confirmo_whatsapp` (columna "Confirmaron por WhatsApp" en el panel). El enlace ya no se muestra en /gracias; sigue en el correo como respaldo.
