@@ -121,7 +121,7 @@ async function resumen() {
 
 async function registros(fecha: string | null) {
   return await sql`
-    select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en,
+    select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en, c.problema,
            r.creado_en as registrado_en, r.fuente, s.fecha, a.clic_en, a.entrada, a.minutos, a.presente_en_invitacion, a.nombre_meet,
            (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'email' order by m.actualizado_en desc limit 1) as correo_confirmacion,
            (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'whatsapp' order by m.actualizado_en desc limit 1) as wa_confirmacion,
@@ -139,7 +139,7 @@ async function registros(fecha: string | null) {
 
 async function chats() {
   return await sql`
-    select v.whatsapp, v.nombre_perfil, v.pausado, c.nombre, c.perfil, c.calificado,
+    select v.whatsapp, v.nombre_perfil, v.pausado, c.nombre, c.perfil, c.calificado, coalesce(c.problema, v.problema) as problema,
            u.texto as ultimo, u.en as ultimo_en, u.de as ultimo_de,
            (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = v.whatsapp) as ultimo_entrante,
            (select count(*) from comunidad.entrantes e where e.whatsapp = v.whatsapp and not e.procesado)::int as sin_responder

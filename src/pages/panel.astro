@@ -285,19 +285,20 @@ const API = `${DB.url}/functions/v1/id-panel`;
     };
     function pintarRegistros() {
       const v = visibles();
-      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Confirmación</th><th>Asistencia</th></tr></thead><tbody>${
+      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Confirmación</th><th>Problema que contó</th><th>Asistencia</th></tr></thead><tbody>${
         v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
           <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
           <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
           <td>${fHora(x.registrado_en)}</td><td class="conf">${estadoEnvio('Correo', x.correo_confirmacion)}${estadoEnvio('WhatsApp', x.wa_confirmo ? 'confirmo' : x.wa_confirmacion ?? 'sin_confirmar')}</td>
-          <td>${x.minutos != null ? `<b>${x.minutos} min</b>${x.presente_en_invitacion ? ' <span class="tag ok">En la invitación</span>' : ''}<div class="small muted">${fHora(x.entrada ?? x.clic_en)}</div>` : x.clic_en ? `Clic ${fHora(x.clic_en)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Sin registros.</td></tr>'
+          <td class="prob">${x.problema ? esc(x.problema) : '<span class="muted">—</span>'}</td>
+          <td>${x.minutos != null ? `<b>${x.minutos} min</b>${x.presente_en_invitacion ? ' <span class="tag ok">En la invitación</span>' : ''}<div class="small muted">${fHora(x.entrada ?? x.clic_en)}</div>` : x.clic_en ? `Clic ${fHora(x.clic_en)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Sin registros.</td></tr>'
       }</tbody>`;
     }
     $('buscar').addEventListener('input', pintarRegistros);
     $('filtro').addEventListener('change', pintarRegistros);
 
     $('csv').addEventListener('click', () => {
-      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'wa_confirmacion', 'wa_confirmo', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
+      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'wa_confirmacion', 'wa_confirmo', 'problema', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
       const csv = [cols.join(','), ...visibles().map((x) => cols.map((c) => `"${String(x[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -405,7 +406,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const ventana = c.ultimo_entrante && Date.now() - +new Date(c.ultimo_entrante) < 24 * 3600_000;
       $('ch-conv').innerHTML = `
         <div class="conv__head">
-          <div><b>${esc(c.nombre ?? c.nombre_perfil ?? wa)}</b> ${c.calificado ? '<span class="tag ok">Calificado</span>' : ''}<div class="small muted">${esc(wa)}${c.perfil ? ' · ' + esc(c.perfil) : ''}</div></div>
+          <div><b>${esc(c.nombre ?? c.nombre_perfil ?? wa)}</b> ${c.calificado ? '<span class="tag ok">Calificado</span>' : ''}<div class="small muted">${esc(wa)}${c.perfil ? ' · ' + esc(c.perfil) : ''}</div>${c.problema ? `<div class="small"><b>Problema:</b> ${esc(c.problema)}</div>` : ''}</div>
           <div class="row">${c.pausado
             ? '<span class="tag bad">Agente en pausa</span><button class="btn btn--navy sm" id="ch-reanudar">Reanudar agente</button>'
             : '<span class="tag">Responde el agente</span><button class="btn btn--ghost sm" id="ch-pausar">Tomar el chat</button>'}</div>
@@ -479,7 +480,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     let pruebaId: string | null = null, prueba: { de: 'yo' | 'agente'; texto: string; herramientas?: string[] }[] = [];
     function pintarPrueba() {
       $('pr-msgs').innerHTML = prueba.map((m, i) => `<div class="msg-b ${m.de === 'yo' ? 'in' : 'out'}">
-          ${m.de === 'agente' ? `<small>Agente${m.herramientas?.length ? ' · usó ' + m.herramientas.map((h) => h === 'registrar_en_clase' ? 'registro (simulado)' : 'pasar a persona (simulado)').join(', ') : ''}</small>` : ''}
+          ${m.de === 'agente' ? `<small>Agente${m.herramientas?.length ? ' · usó ' + m.herramientas.map((h) => h === 'registrar_en_clase' ? 'registro (simulado)' : h === 'anotar_problema' ? 'anotó su problema' : 'pasar a persona (simulado)').join(', ') : ''}</small>` : ''}
           <span>${fwa(m.texto)}</span>
           ${m.de === 'agente' ? `<button type="button" class="lnk sm comentar" data-i="${i}">Comentar</button>` : ''}
         </div>`).join('') || '<p class="muted small">Escribe como si fueras un prospecto. Debajo de cada respuesta puedes dejar un comentario.</p>';
@@ -493,7 +494,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
       t.disabled = false; t.focus();
       if (!r.ok) { $('pr-msg').textContent = r.error ?? 'No respondió.'; return; }
       pruebaId = r.id; ($('pr-persona') as HTMLSelectElement).disabled = true; $('pr-msg').textContent = '';
-      prueba.push({ de: 'agente', texto: r.respuesta || '(sin respuesta)', herramientas: r.herramientas });
+      const partes: string[] = r.partes?.length ? r.partes : [r.respuesta || '(sin respuesta)'];
+      partes.forEach((texto, k) => prueba.push({ de: 'agente', texto, herramientas: k === 0 ? r.herramientas : [] }));
       pintarPrueba();
     });
     $('pr-texto').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && !(e as KeyboardEvent).shiftKey) { e.preventDefault(); ($('pr-form') as HTMLFormElement).requestSubmit(); } });
@@ -501,7 +503,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
     $('pr-msgs').addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest('button.comentar') as HTMLButtonElement | null; if (!b) return;
       const i = Number(b.dataset.i);
-      await comentar({ origen: 'prueba', prueba_id: pruebaId, pregunta: prueba[i - 1]?.texto, respuesta: prueba[i]?.texto }, b);
+      const previa = prueba.slice(0, i).reverse().find((m) => m.de === 'yo');
+      await comentar({ origen: 'prueba', prueba_id: pruebaId, pregunta: previa?.texto, respuesta: prueba[i]?.texto }, b);
     });
 
     // ---- Mensajes (seguimiento de envíos)
@@ -579,6 +582,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .badge { background: var(--red); color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 7px; }
     .pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     tr.pasada td { color: var(--muted); }
+    td.prob { min-width: 220px; max-width: 320px; font-size: 13px; }
     td.conf { white-space: nowrap; } td.conf .tag { display: block; width: fit-content; margin-bottom: 4px; }
     .chats { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; min-height: 560px; }
     .chats__lista { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-height: 0; }

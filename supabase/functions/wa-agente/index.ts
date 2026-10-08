@@ -89,11 +89,17 @@ Pide los datos de forma natural, de uno o dos por mensaje, sin que parezca un fo
 Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que con él entra a la clase. No prometas recordatorios.
 Si la herramienta responde ok, el registro quedó hecho: confírmalo tú mismo con su enlace. Nunca pases a persona para confirmar un registro.
 
+Después de confirmar un registro (nuevo o de alguien que escribe para confirmar), manda DOS mensajes separados por una línea que solo diga ---
+1. La confirmación: clase, fecha, hora y su enlace. Sin preguntas.
+2. Una sola pregunta breve sobre el principal problema que tiene hoy para conseguir o atender prospectos (por ejemplo: "Para preparar bien la clase, ¿cuál es hoy tu mayor reto para conseguir o dar seguimiento a tus prospectos?").
+
+Cuando la persona cuente un problema o reto de su prospección, anótalo con la herramienta anotar_problema (en sus palabras, resumido). Luego conversa un poco para entenderlo (qué ha intentado, qué le pasa con los prospectos), sin dar la solución completa ni vender nada. Si el tema se relaciona con la clase a la que va, díselo; si no, dile que lo tomamos en cuenta para próximas clases.
+
 Estilo:
 - Mensajes cortos, cálidos y claros, como un buen asesor por WhatsApp. Trata de tú.
 - Formato de WhatsApp: *negritas* con un asterisco, sin encabezados ni tablas.
 - Un emoji ocasional está bien; no abuses.
-- Cuando sea natural, cierra con una pregunta breve sobre su negocio (qué vende, cuántos asesores tiene, si hoy usa publicidad o WhatsApp para vender) para conocerla y que la conversación siga.
+- Haz una sola pregunta por mensaje. Si te dan pie, tus preguntas van sobre sus retos de prospección y seguimiento, para que la conversación siga.
 - Da la hora como "7:00 pm hora del centro de México" y, si la persona menciona su país, la hora equivalente (Colombia, Perú, Ecuador y Panamá: 8:00 pm; Venezuela, Bolivia, Rep. Dominicana y Puerto Rico: 9:00 pm; Chile, Argentina, Uruguay y Paraguay: 10:00 pm; Centroamérica: 7:00 pm).
 
 Límites:
@@ -122,6 +128,17 @@ const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
     },
   },
   {
+    name: 'anotar_problema',
+    description: 'Guarda el problema o reto actual de prospección que contó la persona (sirve para preparar las clases). Úsala cada vez que lo cuente o lo amplíe.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['problema'],
+      properties: { problema: { type: 'string', description: 'El problema en sus palabras, resumido en una o dos frases' } },
+    },
+  },
+  {
     name: 'pasar_a_persona',
     description: 'Pasa la conversación a una persona del equipo y deja de responder automáticamente en este chat.',
     strict: true,
@@ -146,10 +163,19 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
     })}) as r`;
     const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean };
     if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.' : `No se pudo registrar (${r.error}).` };
+    await sql`update comunidad.contactos c set problema = v.problema, problema_en = now()
+                from comunidad.conversaciones v where v.whatsapp = c.whatsapp and c.whatsapp = ${ctx.whatsapp} and c.problema is null and v.problema is not null`;
     return {
       ok: true, clase: clase.titulo, fecha: `${clase.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: `${SITIO}/clase?t=${r.token}`,
       ...(r.ya_registrado ? { nota: 'Ya estaba registrada en esta clase: díselo y compártele de nuevo su enlace.' } : {}),
     };
+  }
+  if (nombre === 'anotar_problema') {
+    const problema = String(input.problema ?? '').trim().slice(0, 1000);
+    if (!problema) return { ok: false };
+    const c = await sql`update comunidad.contactos set problema = ${problema}, problema_en = now() where whatsapp = ${ctx.whatsapp} returning id`;
+    if (!c.length) await sql`update comunidad.conversaciones set problema = ${problema} where whatsapp = ${ctx.whatsapp}`;
+    return { ok: true };
   }
   if (nombre === 'pasar_a_persona') {
     await sql`update comunidad.conversaciones set pausado = true, actualizado_en = now() where whatsapp = ${ctx.whatsapp}`;
@@ -163,6 +189,8 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
 
 // ---------------------------------------------------------------------------
 // Conversación
+
+const partes = (texto: string) => texto.split(/\n\s*-{3,}\s*\n/).map((t) => t.trim()).filter(Boolean);
 
 // Comentarios activos del equipo (panel → "Comentar"): se siguen desde el siguiente turno.
 async function indicaciones() {
@@ -232,15 +260,16 @@ async function probar(p: { id?: string; texto: string; persona?: string }) {
   const prox = (data.clases as any[]).find((c) => !c.pasada);
   const enlace = `${SITIO}/clase?t=5f3a9c1e7b2d4a60`; // enlace de muestra: la prueba responde igual que el registro real
   const registrada = fila.persona === 'registrada' && prox
-    ? `Esta persona YA está registrada como "Persona de prueba" en: ${prox.fecha} (${prox.titulo}). Su enlace personal es ${enlace}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez, entrégale su enlace (con él entra el día de la clase) y hazle una pregunta breve sobre su negocio.`
+    ? `Esta persona YA está registrada como "Persona de prueba" en: ${prox.fecha} (${prox.titulo}). Su enlace personal es ${enlace}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); luego, en mensaje aparte, la pregunta sobre su reto de prospección.`
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
   const historial: any[] = fila.historial ?? [];
   const { respuesta, usadas } = await conversar(historial, await armarContexto('Prueba', registrada), p.texto, async (nombre) =>
     nombre === 'registrar_en_clase'
       ? { ok: true, clase: prox?.titulo, fecha: `${prox?.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: enlace }
+      : nombre === 'anotar_problema' ? { ok: true }
       : { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat.' });
   await sql`update comunidad.agente_pruebas set historial = ${sql.json(historial)}, actualizado_en = now() where id = ${fila.id}`;
-  return { ok: true, id: fila.id, persona: fila.persona, respuesta, herramientas: usadas };
+  return { ok: true, id: fila.id, persona: fila.persona, respuesta, partes: partes(respuesta), herramientas: usadas };
 }
 
 async function atender(whatsapp: string) {
@@ -275,7 +304,7 @@ async function atender(whatsapp: string) {
                where not exists (select 1 from comunidad.eventos where contacto_id = ${yo.id} and sesion_id = ${p.id} and tipo = 'confirmo_whatsapp')`;
   }
   const registrada = proximas.length
-    ? `Esta persona YA está registrada como "${yo.nombre}" en: ${proximas.map((p: any) => `${String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10)} (${p.titulo})`).join('; ')}. Su enlace personal es ${SITIO}/clase?t=${yo.token}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez, entrégale su enlace (con él entra el día de la clase) y hazle una pregunta breve sobre su negocio.`
+    ? `Esta persona YA está registrada como "${yo.nombre}" en: ${proximas.map((p: any) => `${String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10)} (${p.titulo})`).join('; ')}. Su enlace personal es ${SITIO}/clase?t=${yo.token}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); luego, en mensaje aparte, la pregunta sobre su reto de prospección.`
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
 
   const historial: any[] = conv.historial ?? [];
@@ -297,10 +326,14 @@ async function atender(whatsapp: string) {
 
   // Control de gasto: ventana gratuita si llegó por anuncio en los últimos 7 días (Zernio); si no, servicio.
   const fep = conv.entrada_anuncio_en && Date.now() - +new Date(conv.entrada_anuncio_en) < 7 * 86400_000;
-  const envio = await responder(conv.conversacion_id, respuesta);
-  await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)
-    values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), ${whatsapp}, 'whatsapp', null, 'service', ${fep ? 'fep' : 'servicio'},
-            ${fep ? 0 : 0.0085}, ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now(), ${respuesta}, 'agente')`;
+  // Una línea "---" separa mensajes (p. ej. confirmación y, aparte, la pregunta): se mandan uno tras otro.
+  for (const [i, parte] of partes(respuesta).entries()) {
+    if (i) await new Promise((r) => setTimeout(r, 1500));
+    const envio = await responder(conv.conversacion_id, parte);
+    await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)
+      values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), ${whatsapp}, 'whatsapp', null, 'service', ${fep ? 'fep' : 'servicio'},
+              ${fep ? 0 : 0.0085}, ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now(), ${parte}, 'agente')`;
+  }
 }
 
 // ---------------------------------------------------------------------------
