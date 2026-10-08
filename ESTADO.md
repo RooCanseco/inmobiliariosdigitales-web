@@ -62,6 +62,7 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 7. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
 ## Notas
+- **Tope del agente:** máximo `agente_max_respuestas_24h` (ajustes, hoy 12) respuestas por persona en 24 h; al llegar se despide, se pausa (evento `limite_agente`) y el chat queda en "Necesita persona".
 - **Problema de prospección:** tras confirmar un registro (con enlace personal y enlace `/agendar` para Google/Apple/Outlook), el sistema manda aparte una pregunta fija (`PREGUNTA_RETO`) sobre su reto actual. Cuando contesta, el agente lo guarda con `anotar_problema` en `contactos.problema` (columna "Problema que contó" en Registros, CSV y chat), agradece, dice que lo tomamos en cuenta y cierra sin más preguntas.
 - **Mejora del agente:** los comentarios (botón "Comentar" en pruebas y chats, o "Indicaciones del equipo") quedan en `comunidad.agente_notas`; los activos se agregan al contexto de cada turno. Revisarlos periódicamente: consolidar en `INSTRUCCIONES` de `wa-agente` y desactivarlos.
 - **Saldo de Anthropic:** si la API de Claude se queda sin saldo, el agente no contesta; el mensaje queda pendiente ("nuevo" en Chats), se guarda el evento `error_agente` y el cron `wa-reintento` (cada 5 min) lo reintenta. Conviene tener recarga automática en console.anthropic.com.

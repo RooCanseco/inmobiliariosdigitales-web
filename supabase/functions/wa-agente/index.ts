@@ -98,6 +98,7 @@ Estilo:
 - Formato de WhatsApp: *negritas* con un asterisco, sin encabezados ni tablas.
 - Un emoji ocasional está bien; no abuses.
 - Haz como máximo una pregunta por mensaje, y solo cuando la necesites (datos del registro). No alargues la conversación.
+- Si la persona se desvía a temas que no tienen que ver con la comunidad o las clases, contesta en una frase y regrésala al registro, o cierra amablemente.
 - Da la hora como "7:00 pm hora del centro de México" y, si la persona menciona su país, la hora equivalente (Colombia, Perú, Ecuador y Panamá: 8:00 pm; Venezuela, Bolivia, Rep. Dominicana y Puerto Rico: 9:00 pm; Chile, Argentina, Uruguay y Paraguay: 10:00 pm; Centroamérica: 7:00 pm).
 
 Límites:
@@ -297,6 +298,27 @@ async function atender(whatsapp: string) {
   const pendientes = await sql`update comunidad.entrantes set procesado = true
     where whatsapp = ${whatsapp} and not procesado returning id, texto, recibido_en`;
   if (!pendientes.length) return;
+
+  // Tope de respuestas del agente por persona en 24 h (ajuste `agente_max_respuestas_24h`): al llegar, se despide,
+  // se pausa y el chat queda en el panel como "Necesita persona".
+  const [{ n: hechas }] = await sql`select count(*)::int as n from comunidad.mensajes
+                                     where whatsapp = ${whatsapp} and autor = 'agente' and enviado_en > now() - interval '24 hours'`;
+  const [tope] = await sql`select valor from comunidad.ajustes where clave = 'agente_max_respuestas_24h'`;
+  if (hechas >= Number(tope?.valor ?? 12)) {
+    // Lo recibido queda como "nuevo" en el panel para que una persona lo lea.
+    await sql`update comunidad.entrantes set procesado = false where id in ${sql(pendientes.map((p) => p.id))}`;
+    await sql`update comunidad.conversaciones set pausado = true, actualizado_en = now() where whatsapp = ${whatsapp}`;
+    await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
+              values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'limite_agente', ${sql.json({ whatsapp, respuestas: hechas })})`;
+    if (conv.conversacion_id) {
+      const despedida = 'Gracias por escribir. Con gusto alguien del equipo te sigue atendiendo por aquí.';
+      const envio = await responder(conv.conversacion_id, despedida);
+      await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)
+        values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), ${whatsapp}, 'whatsapp', 'service', 'servicio', 0.0085,
+                ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now(), ${despedida}, 'sistema')`;
+    }
+    return;
+  }
   const nuevos = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
   const texto = enPausa.length
     ? `[Mientras estabas en pausa, la conversación siguió con una persona del equipo:\n${enPausa.map((m) => `${m.quien}: ${m.texto}`).join('\n')}]\n\n${nuevos}`
