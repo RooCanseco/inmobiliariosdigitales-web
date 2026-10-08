@@ -22,7 +22,7 @@ export const GET: APIRoute = async () => {
         resumen: c.data.resumen,
         aprenderas: c.data.aprenderas,
         paraQuien: c.data.paraQuien,
-        serie: c.data.serie ?? null,
+        serie: c.data.serie?.nombre ?? null, // sin el número de clase: es interno
         ponente: c.data.ponente.nombre,
         url: `https://inmobiliariosdigitales.com/clases/${c.slug}`,
         pasada: c.pasada,
