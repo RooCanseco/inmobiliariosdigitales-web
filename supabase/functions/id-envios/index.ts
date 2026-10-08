@@ -22,6 +22,21 @@ const ZERNIO = 'https://zernio.com/api/v1';
 const textoPlantilla = (nombre: string, titulo: string, dia: string) =>
   `Hola ${nombre}, recibimos tu registro a la clase en vivo de Inmobiliarios Digitales:\n\n*${titulo}*\n📅 ${dia}, 7:00 pm (CDMX) por Google Meet\n\nToca el botón para confirmar tu lugar y aquí mismo te enviamos tu enlace de acceso.\n\n[Botón: Confirmar mi lugar]`;
 
+// Definición para darla de alta en Meta (mismo texto que textoPlantilla, con variables).
+const PLANTILLA_CONFIRMACION = {
+  name: 'id_confirmacion',
+  category: 'UTILITY',
+  language: 'es_MX',
+  components: [
+    {
+      type: 'body',
+      text: 'Hola {{1}}, recibimos tu registro a la clase en vivo de Inmobiliarios Digitales:\n\n*{{2}}*\n📅 {{3}}, 7:00 pm (CDMX) por Google Meet\n\nToca el botón para confirmar tu lugar y aquí mismo te enviamos tu enlace de acceso.',
+      example: { body_text: [['Laura', 'Un agente de IA en tu WhatsApp', 'jueves 15 de octubre']] },
+    },
+    { type: 'buttons', buttons: [{ type: 'quick_reply', text: 'Confirmar mi lugar' }] },
+  ],
+};
+
 const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const fmt = (d: Date, tz: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-MX', { timeZone: tz, ...o }).format(d);
 const hora = (d: Date, tz: string) => fmt(d, tz, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?a\.?\s?m\.?/i, ' am').replace(/\s?p\.?\s?m\.?/i, ' pm');
@@ -138,6 +153,17 @@ async function enviarPlantilla(m: any): Promise<{ ok: boolean; id?: string; erro
 Deno.serve(async (req) => {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
   if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
+
+  // Alta y estado de la plantilla en Meta vía Zernio: { "plantilla": "crear" | "estado" }.
+  const cuerpo = await req.json().catch(() => ({}));
+  if (cuerpo.plantilla === 'crear' || cuerpo.plantilla === 'estado') {
+    const cab = { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json' };
+    const cuenta = Deno.env.get('ZERNIO_ACCOUNT_ID')!;
+    const r = cuerpo.plantilla === 'crear'
+      ? await fetch(`${ZERNIO}/whatsapp/templates`, { method: 'POST', headers: cab, body: JSON.stringify({ accountId: cuenta, ...PLANTILLA_CONFIRMACION }) })
+      : await fetch(`${ZERNIO}/whatsapp/templates?accountId=${cuenta}&name=${PLANTILLA_CONFIRMACION.name}`, { headers: cab });
+    return Response.json({ status: r.status, respuesta: await r.json().catch(() => null) });
+  }
 
   // Toma un lote y lo marca para que otra ejecución no lo repita.
   const lote = await sql`
