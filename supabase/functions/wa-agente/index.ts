@@ -3,7 +3,8 @@
 // Zernio → este webhook → (espera unos segundos para agrupar mensajes) → Claude con herramientas
 // → registro en la base (esquema `comunidad`) → respuesta por Zernio.
 //
-// Reintento: pg_cron `wa-reintento` cada 5 min (x-cron-secret = Vault `id_cron`).
+// Reintento: pg_cron `wa-reintento` cada 5 min. Sandbox: id-panel con { prueba }. Ambos con x-cron-secret = Vault `id_cron`.
+// Indicaciones del equipo: comunidad.agente_notas activas, se agregan al contexto de cada turno.
 // Secretos (Supabase → Edge Functions → Secrets):
 //   ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID, ZERNIO_WEBHOOK_SECRET, ANTHROPIC_API_KEY
 // SUPABASE_DB_URL lo pone Supabase automáticamente.
@@ -162,6 +163,85 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
 // ---------------------------------------------------------------------------
 // Conversación
 
+// Comentarios activos del equipo (panel → "Comentar"): se siguen desde el siguiente turno.
+async function indicaciones() {
+  const notas = await sql`select comentario from comunidad.agente_notas where activa order by id`;
+  return notas.length
+    ? `\n\nIndicaciones del equipo (corrigen tu forma de responder; síguelas por encima de tu criterio):\n${notas.map((n) => `- ${n.comentario}`).join('\n')}`
+    : '';
+}
+
+async function armarContexto(nombrePerfil: string | null, registrada: string) {
+  const data = await clases();
+  const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full', timeStyle: 'short' }).format(new Date());
+  return `Fecha y hora actual (CDMX): ${hoy}
+Nombre de perfil de WhatsApp: ${nombrePerfil ?? 'desconocido'} (puede no ser su nombre real; confírmalo).
+${registrada}
+${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
+
+Clases (usa solo esta información):
+${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url })), null, 1)}${await indicaciones()}`;
+}
+
+// Un turno del agente. El historial solo crece (Haiku 5.5 rechaza turnos anteriores modificados): el contexto que
+// cambia entra como mensaje de sistema nuevo y las instrucciones fijas van en `system`. `ejecutor` decide qué hacen
+// las herramientas (reales en WhatsApp, simuladas en la prueba del panel).
+async function conversar(historial: any[], contexto: string, texto: string, ejecutor: (nombre: string, input: any) => Promise<unknown>) {
+  // El mensaje de sistema no puede ir en la posición 0: va después del mensaje de la persona.
+  historial.push({ role: 'user', content: texto });
+  historial.push({ role: 'system', content: contexto });
+  const usadas: string[] = [];
+  for (let vuelta = 0; vuelta < 5; vuelta++) {
+    const r = await claude.beta.messages.create({
+      model: MODELO,
+      max_tokens: 4000,
+      output_config: { effort: 'low' },
+      system: [{ type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } }],
+      tools: HERRAMIENTAS,
+      messages: historial,
+    } as any);
+    historial.push({ role: 'assistant', content: r.content as any });
+    if (r.stop_reason === 'tool_use') {
+      const resultados: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+      for (const b of r.content) {
+        if (b.type !== 'tool_use') continue;
+        usadas.push(b.name);
+        let salida: unknown;
+        try { salida = await ejecutor(b.name, b.input); } catch (e) { salida = { ok: false, error: (e as Error).message }; }
+        resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(salida) });
+      }
+      historial.push({ role: 'user', content: resultados });
+      continue;
+    }
+    let respuesta = r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
+    if (r.stop_reason === 'refusal' && !respuesta) respuesta = 'Gracias por escribir. En un momento alguien del equipo te responde por aquí.';
+    return { respuesta, usadas };
+  }
+  return { respuesta: '', usadas };
+}
+
+// Sandbox del panel: mismo agente e instrucciones, sin WhatsApp y con herramientas simuladas (no registra a nadie).
+async function probar(p: { id?: string; texto: string; persona?: string }) {
+  const persona = p.persona === 'registrada' ? 'registrada' : 'nueva';
+  const [fila] = p.id
+    ? await sql`select * from comunidad.agente_pruebas where id = ${p.id}`
+    : await sql`insert into comunidad.agente_pruebas (persona) values (${persona}) returning *`;
+  if (!fila) return { ok: false, error: 'prueba' };
+  const data = await clases();
+  const prox = (data.clases as any[]).find((c) => !c.pasada);
+  const enlace = `${SITIO}/clase?t=PRUEBA`;
+  const registrada = fila.persona === 'registrada' && prox
+    ? `Esta persona YA está registrada como "Persona de prueba" en: ${prox.fecha} (${prox.titulo}). Su enlace personal es ${enlace}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez, entrégale su enlace (con él entra el día de la clase) y hazle una pregunta breve sobre su negocio.`
+    : 'Esta persona todavía no está registrada en ninguna clase próxima.';
+  const historial: any[] = fila.historial ?? [];
+  const { respuesta, usadas } = await conversar(historial, await armarContexto('Prueba', registrada), p.texto, async (nombre) =>
+    nombre === 'registrar_en_clase'
+      ? { ok: true, clase: prox?.titulo, fecha: `${prox?.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: enlace, nota: '(prueba: no se registró a nadie)' }
+      : { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat. (prueba: no se pausó nada)' });
+  await sql`update comunidad.agente_pruebas set historial = ${sql.json(historial)}, actualizado_en = now() where id = ${fila.id}`;
+  return { ok: true, id: fila.id, persona: fila.persona, respuesta, herramientas: usadas };
+}
+
 async function atender(whatsapp: string) {
   const [conv] = await sql`select * from comunidad.conversaciones where whatsapp = ${whatsapp}`;
   if (!conv || conv.pausado) return;
@@ -197,54 +277,13 @@ async function atender(whatsapp: string) {
     ? `Esta persona YA está registrada como "${yo.nombre}" en: ${proximas.map((p: any) => `${String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10)} (${p.titulo})`).join('; ')}. Su enlace personal es ${SITIO}/clase?t=${yo.token}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez, entrégale su enlace (con él entra el día de la clase) y hazle una pregunta breve sobre su negocio.`
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
 
-  const data = await clases();
-  const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full', timeStyle: 'short' }).format(new Date());
-  const contexto = `Fecha y hora actual (CDMX): ${hoy}
-Nombre de perfil de WhatsApp: ${conv.nombre_perfil ?? 'desconocido'} (puede no ser su nombre real; confírmalo).
-${registrada}
-${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
-
-Clases (usa solo esta información):
-${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url })), null, 1)}`;
-
-  // El historial solo crece (nunca se reescribe): Haiku 5.5 rechaza conversaciones con turnos anteriores modificados.
-  // Por eso el contexto que cambia (hora, registro, clases) entra como mensaje de sistema nuevo en cada turno,
-  // y las instrucciones fijas van en `system`, que no cambia.
   const historial: any[] = conv.historial ?? [];
-  historial.push({ role: 'system', content: contexto });
-  historial.push({ role: 'user', content: texto });
-
   let respuesta = '';
   try {
-    for (let vuelta = 0; vuelta < 5; vuelta++) {
-      const r = await claude.beta.messages.create({
-        model: MODELO,
-        max_tokens: 4000,
-        output_config: { effort: 'low' },
-        system: [{ type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } }],
-        tools: HERRAMIENTAS,
-        messages: historial,
-      } as any);
-      historial.push({ role: 'assistant', content: r.content as any });
-
-      if (r.stop_reason === 'tool_use') {
-        const resultados: Anthropic.Beta.BetaToolResultBlockParam[] = [];
-        for (const b of r.content) {
-          if (b.type !== 'tool_use') continue;
-          let salida: unknown;
-          try { salida = await ejecutar(b.name, b.input, { whatsapp, ctwaClid: conv.ctwa_clid }); }
-          catch (e) { salida = { ok: false, error: (e as Error).message }; }
-          resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(salida) });
-        }
-        historial.push({ role: 'user', content: resultados });
-        continue;
-      }
-      respuesta = r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
-      if (r.stop_reason === 'refusal' && !respuesta) respuesta = 'Gracias por escribir. En un momento alguien del equipo te responde por aquí.';
-      break;
-    }
+    ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), texto,
+      (nombre, input) => ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid })));
   } catch (e) {
-    // Si Claude falla (sin saldo, caída), lo recibido vuelve a quedar pendiente: se contesta con el siguiente mensaje
+    // Si Claude falla (sin saldo, caída), lo recibido vuelve a quedar pendiente: se reintenta (cron `wa-reintento`)
     // y en el panel aparece como "nuevo" para que una persona lo vea.
     await sql`update comunidad.entrantes set procesado = false where id in ${sql(pendientes.map((p) => p.id))}`;
     await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
@@ -273,6 +312,12 @@ Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret')) {
     const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
     if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
+    const cuerpo = await req.json().catch(() => ({}));
+    // Sandbox desde el panel (id-panel → probar_agente).
+    if (cuerpo.prueba) {
+      try { return Response.json(await probar(cuerpo.prueba)); }
+      catch (e) { return Response.json({ ok: false, error: (e as Error).message.slice(0, 300) }); }
+    }
     const pend = await sql`select distinct e.whatsapp from comunidad.entrantes e join comunidad.conversaciones v on v.whatsapp = e.whatsapp
                             where not e.procesado and not v.pausado
                               and e.recibido_en < now() - interval '1 minute' and e.recibido_en > now() - interval '23 hours'`;

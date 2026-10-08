@@ -2,6 +2,7 @@
 //
 // Acceso: correo autorizado (comunidad.admins) → código de 6 dígitos por Resend → token de sesión (12 h).
 // Todo lo demás exige `Authorization: Bearer <token>`. Secretos: RESEND_API_KEY; para contestar chats, ZERNIO_API_KEY y ZERNIO_ACCOUNT_ID.
+// Agente: prueba (sandbox) y comentarios del equipo (comunidad.agente_notas), que el agente sigue desde el siguiente turno.
 
 import postgres from 'npm:postgres@3';
 
@@ -211,6 +212,15 @@ async function mensajes() {
   return { porTipo, bitacora };
 }
 
+// Sandbox del agente (wa-agente con { prueba }): mismo agente, sin WhatsApp y sin registrar a nadie.
+async function probarAgente(prueba: Record<string, unknown>) {
+  const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
+  const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/wa-agente`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cron-secret': s.v }, body: JSON.stringify({ prueba }),
+  });
+  return await r.json().catch(() => ({ ok: false, error: 'wa-agente' }));
+}
+
 // Llama a id-asistencia (importa de Meet y consolida en asistencias).
 async function asistencia(cuerpo: Record<string, unknown>) {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
@@ -299,6 +309,25 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
       case 'mensajes': return json({ ok: true, ...(await mensajes()) });
+      case 'probar_agente': {
+        const texto = String(b.texto ?? '').trim().slice(0, 2000);
+        if (!texto) return json({ ok: false, error: 'Escribe un mensaje.' }, 400);
+        return json(await probarAgente({ id: b.id || undefined, texto, persona: b.persona }));
+      }
+      case 'notas_agente': return json({ ok: true, notas: await sql`select * from comunidad.agente_notas order by activa desc, id desc limit 200` });
+      case 'nota_agente': {
+        const comentario = String(b.comentario ?? '').trim().slice(0, 1000);
+        if (!comentario) return json({ ok: false, error: 'Escribe el comentario.' }, 400);
+        const origen = ['prueba', 'real', 'general'].includes(b.origen) ? b.origen : 'general';
+        await sql`insert into comunidad.agente_notas (origen, whatsapp, prueba_id, pregunta, respuesta, comentario)
+                  values (${origen}, ${b.whatsapp ?? null}, ${b.prueba_id ?? null}, ${String(b.pregunta ?? '').slice(0, 2000) || null},
+                          ${String(b.respuesta ?? '').slice(0, 4000) || null}, ${comentario})`;
+        return json({ ok: true });
+      }
+      case 'nota_activa': {
+        await sql`update comunidad.agente_notas set activa = ${b.activa === true} where id = ${b.id}`;
+        return json({ ok: true });
+      }
       case 'reanudar_chat': {
         await sql`update comunidad.conversaciones set pausado = false, actualizado_en = now() where whatsapp = ${b.whatsapp}`;
         return json({ ok: true });

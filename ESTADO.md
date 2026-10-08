@@ -18,7 +18,7 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/clase-en-vivo` | Siempre la próxima clase (URL para anuncios y bio) |
 | `/clase?t=TOKEN` | Enlace personal: registra el clic y redirige a la sala de Meet (noindex) |
 | `/gracias` | Confirmación + enlace personal + calendario |
-| `/panel` | Panel interno (noindex, acceso por código al correo). Pestañas: Clases y registros · Chats (bandeja de WhatsApp: ver y contestar, pausar/reanudar agente) · Mensajes (seguimiento de envíos) · Gasto y ajustes |
+| `/panel` | Panel interno (noindex, acceso por código al correo). Pestañas: Clases y registros · Chats (bandeja de WhatsApp: ver y contestar, pausar/reanudar agente, comentar respuestas) · Agente (prueba sin WhatsApp + indicaciones del equipo) · Mensajes (seguimiento de envíos) · Gasto y ajustes |
 | `/clases.json` | Lista de clases que lee el agente de WhatsApp |
 
 ## Cómo se agrega una clase
@@ -61,6 +61,7 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 7. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
 ## Notas
+- **Mejora del agente:** los comentarios (botón "Comentar" en pruebas y chats, o "Indicaciones del equipo") quedan en `comunidad.agente_notas`; los activos se agregan al contexto de cada turno. Revisarlos periódicamente: consolidar en `INSTRUCCIONES` de `wa-agente` y desactivarlos.
 - **Saldo de Anthropic:** si la API de Claude se queda sin saldo, el agente no contesta; el mensaje queda pendiente ("nuevo" en Chats), se guarda el evento `error_agente` y el cron `wa-reintento` (cada 5 min) lo reintenta. Conviene tener recarga automática en console.anthropic.com.
 - **Confirmación por WhatsApp:** después del registro (landing, duplicado y correo) el botón principal es "Confirmar mi registro por WhatsApp" (wa.me/525594486140 con mensaje prellenado). Así la persona abre la ventana de 24 h; el agente la reconoce por su número, le entrega su enlace y le hace una pregunta para mantener la conversación. Queda el evento `confirmo_whatsapp` (columna "Confirmaron por WhatsApp" en el panel). El enlace ya no se muestra en /gracias; sigue en el correo como respaldo.
 - Registro duplicado (mismo WhatsApp y misma clase): no cambia datos, no duplica eventos ni muestra el enlace; ofrece "Reenviarme mi acceso" al correo ya registrado (`id_reenviar_acceso`, máx. 1 cada 10 min). Por WhatsApp el agente sí reenvía el enlace (el número ya está verificado).

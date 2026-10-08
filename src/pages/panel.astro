@@ -44,6 +44,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     <nav class="tabs" role="tablist" aria-label="Secciones del panel">
       <button class="tab is-on" role="tab" data-tab="clases">Clases y registros</button>
       <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
+      <button class="tab" role="tab" data-tab="agente">Agente</button>
       <button class="tab" role="tab" data-tab="mensajes">Mensajes</button>
       <button class="tab" role="tab" data-tab="gasto">Gasto y ajustes</button>
     </nav>
@@ -96,6 +97,38 @@ const API = `${DB.url}/functions/v1/id-panel`;
         </aside>
         <div class="chats__conv" id="ch-conv"><p class="muted chats__vacio">Elige un chat de la lista.</p></div>
       </section>
+    </div>
+
+    <!-- Agente: prueba sin WhatsApp + indicaciones del equipo -->
+    <div class="pane" data-pane="agente" hidden>
+      <div class="agente">
+        <section class="card chats agente__prueba">
+          <div class="chats__conv">
+            <div class="conv__head">
+              <div><b>Probar el agente</b><div class="small muted">Mismas instrucciones que en WhatsApp. No manda mensajes ni registra a nadie.</div></div>
+              <div class="row">
+                <select id="pr-persona"><option value="nueva">Persona nueva</option><option value="registrada">Ya registrada</option></select>
+                <button class="btn btn--ghost sm" id="pr-reiniciar">Empezar de nuevo</button>
+              </div>
+            </div>
+            <div class="conv__msgs" id="pr-msgs"><p class="muted small">Escribe como si fueras un prospecto. Debajo de cada respuesta puedes dejar un comentario.</p></div>
+            <form class="conv__form" id="pr-form">
+              <textarea id="pr-texto" rows="2" placeholder="Ej. Hola, vi su anuncio. ¿De qué trata la clase?"></textarea>
+              <button class="btn btn--red">Enviar</button>
+            </form>
+            <p class="msg" id="pr-msg"></p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="head"><h2>Indicaciones del equipo</h2></div>
+          <p class="muted small">Cada comentario activo lo sigue el agente desde el siguiente mensaje, en pruebas y en WhatsApp. Las reviso periódicamente para pasarlas a sus instrucciones de base.</p>
+          <form class="row mt" id="nota-form">
+            <input id="nota-texto" placeholder="Ej. No preguntes por asesores si es desarrollador" />
+            <button class="btn btn--navy sm">Agregar</button>
+          </form>
+          <ul class="notas" id="notas"></ul>
+        </section>
+      </div>
     </div>
 
     <!-- Mensajes -->
@@ -155,6 +188,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
     const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
     const fFecha = (s: string) => new Date(s.length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' });
     const fHora = (s: string | null) => (s ? new Date(s).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' }) : '—');
+    // Texto de WhatsApp a HTML: escapa, *negritas*, _cursivas_ y saltos de línea.
+    const fwa = (t: unknown) => esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>').replace(/\n/g, '<br>');
     const usd = (n: number) => `US$${(n ?? 0).toFixed(2)}`;
     const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
@@ -340,11 +375,12 @@ const API = `${DB.url}/functions/v1/id-panel`;
       try { localStorage.setItem('id-panel-tab', t); } catch {}
       if (t === 'chats') cargarChats();
       if (t === 'mensajes') cargarMensajes();
+      if (t === 'agente') cargarNotas();
     }
     document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.addEventListener('click', () => abrirPestana(b.dataset.tab!)));
 
     // ---- Chats (bandeja unificada de WhatsApp)
-    let chatsLista: any[] = [], chatSel: string | null = null;
+    let chatsLista: any[] = [], chatSel: string | null = null, chatMsgs: any[] = [];
     const quien: Record<string, string> = { contacto: '', agente: 'Agente', persona: 'Tú / equipo', sistema: 'Automático' };
     async function cargarChats() {
       const r = await api('chats');
@@ -374,16 +410,18 @@ const API = `${DB.url}/functions/v1/id-panel`;
             ? '<span class="tag bad">Agente en pausa</span><button class="btn btn--navy sm" id="ch-reanudar">Reanudar agente</button>'
             : '<span class="tag">Responde el agente</span><button class="btn btn--ghost sm" id="ch-pausar">Tomar el chat</button>'}</div>
         </div>
-        <div class="conv__msgs" id="ch-msgs">${(r.mensajes ?? []).map((m: any) => `<div class="msg-b ${m.autor === 'contacto' ? 'in' : 'out'} ${m.autor}">
+        <div class="conv__msgs" id="ch-msgs">${(r.mensajes ?? []).map((m: any, i: number) => `<div class="msg-b ${m.autor === 'contacto' ? 'in' : 'out'} ${m.autor}">
             ${m.autor !== 'contacto' ? `<small>${quien[m.autor] ?? m.autor}${m.plantilla ? ' · plantilla ' + esc(m.plantilla) : ''}</small>` : ''}
-            <span>${esc(m.texto ?? '').replace(/\n/g, '<br>')}</span>
+            <span>${fwa(m.texto ?? '')}</span>
             <small class="t">${fHora(m.en)}${m.estado === 'fallido' ? ' · <b style="color:var(--red)">no se envió</b>' : m.estado === 'leido' ? ' · leído' : m.estado === 'entregado' ? ' · entregado' : ''}</small>
+            ${m.autor === 'agente' ? `<button type="button" class="lnk sm comentar" data-i="${i}">Comentar</button>` : ''}
           </div>`).join('') || '<p class="muted small">Sin mensajes.</p>'}</div>
         <form class="conv__form" id="ch-form">
           <textarea id="ch-texto" rows="2" placeholder="${ventana ? 'Escribe tu respuesta… (al enviar, el agente se pausa en este chat)' : 'Pasaron más de 24 h desde su último mensaje: solo se le puede escribir con una plantilla.'}" ${ventana ? '' : 'disabled'}></textarea>
           <button class="btn btn--red" ${ventana ? '' : 'disabled'}>Enviar</button>
         </form>
         <p class="msg" id="ch-msg"></p>`;
+      chatMsgs = r.mensajes ?? [];
       const box = $('ch-msgs'); box.scrollTop = box.scrollHeight;
       if (desplazar) $('ch-conv').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -392,6 +430,12 @@ const API = `${DB.url}/functions/v1/id-panel`;
     $('ch-filtro').addEventListener('change', pintarListaChats);
     $('ch-conv').addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest('button'); if (!b || !chatSel) return;
+      if (b.classList.contains('comentar')) {
+        const i = Number(b.dataset.i), m = chatMsgs[i];
+        const previa = [...chatMsgs.slice(0, i)].reverse().find((x) => x.autor === 'contacto');
+        await comentar({ origen: 'real', whatsapp: chatSel, pregunta: previa?.texto, respuesta: m?.texto }, b);
+        return;
+      }
       if (b.id === 'ch-reanudar') { b.disabled = true; await api('reanudar_chat', { whatsapp: chatSel }); await cargarChats(); await cargar(); }
       if (b.id === 'ch-pausar') { b.disabled = true; await api('pausar_chat', { whatsapp: chatSel }); await cargarChats(); await cargar(); }
     });
@@ -405,6 +449,60 @@ const API = `${DB.url}/functions/v1/id-panel`;
     });
     // Mientras la pestaña de chats está abierta, se actualiza sola cada 15 s.
     setInterval(() => { if (token && pestana === 'chats' && document.visibilityState === 'visible' && !($('ch-texto') as HTMLTextAreaElement | null)?.value) cargarChats(); }, 15000);
+
+    // ---- Comentarios al agente (pruebas y chats reales)
+    async function comentar(datos: Record<string, unknown>, boton?: HTMLElement) {
+      const c = prompt('¿Qué debió hacer o decir distinto el agente? Se aplica desde el siguiente mensaje.');
+      if (!c || !c.trim()) return;
+      const r = await api('nota_agente', { ...datos, comentario: c.trim() });
+      if (boton) boton.textContent = r.ok ? 'Comentario guardado ✓' : 'No se pudo guardar';
+      if (r.ok) cargarNotas();
+    }
+    async function cargarNotas() {
+      const r = await api('notas_agente');
+      $('notas').innerHTML = (r.notas ?? []).map((n: any) => `<li class="${n.activa ? '' : 'off'}">
+          <div><b>${esc(n.comentario)}</b>${n.respuesta ? `<div class="small muted">Sobre: “${esc(String(n.respuesta).slice(0, 140))}${String(n.respuesta).length > 140 ? '…' : ''}”</div>` : ''}
+          <div class="small muted">${n.origen === 'real' ? 'Chat real' : n.origen === 'prueba' ? 'Prueba' : 'General'} · ${fHora(n.creado_en)}</div></div>
+          <button class="btn btn--ghost sm" data-nota="${n.id}" data-activa="${n.activa ? '0' : '1'}">${n.activa ? 'Desactivar' : 'Activar'}</button></li>`).join('')
+        || '<li class="muted small">Aún no hay indicaciones.</li>';
+    }
+    $('notas').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest('button[data-nota]') as HTMLButtonElement | null; if (!b) return;
+      b.disabled = true; await api('nota_activa', { id: Number(b.dataset.nota), activa: b.dataset.activa === '1' }); cargarNotas();
+    });
+    $('nota-form').addEventListener('submit', async (e) => {
+      e.preventDefault(); const t = $('nota-texto') as HTMLInputElement; if (!t.value.trim()) return;
+      await api('nota_agente', { origen: 'general', comentario: t.value.trim() }); t.value = ''; cargarNotas();
+    });
+
+    // ---- Prueba del agente (sandbox)
+    let pruebaId: string | null = null, prueba: { de: 'yo' | 'agente'; texto: string; herramientas?: string[] }[] = [];
+    function pintarPrueba() {
+      $('pr-msgs').innerHTML = prueba.map((m, i) => `<div class="msg-b ${m.de === 'yo' ? 'in' : 'out'}">
+          ${m.de === 'agente' ? `<small>Agente${m.herramientas?.length ? ' · usó ' + m.herramientas.map((h) => h === 'registrar_en_clase' ? 'registro (simulado)' : 'pasar a persona (simulado)').join(', ') : ''}</small>` : ''}
+          <span>${fwa(m.texto)}</span>
+          ${m.de === 'agente' ? `<button type="button" class="lnk sm comentar" data-i="${i}">Comentar</button>` : ''}
+        </div>`).join('') || '<p class="muted small">Escribe como si fueras un prospecto. Debajo de cada respuesta puedes dejar un comentario.</p>';
+      const box = $('pr-msgs'); box.scrollTop = box.scrollHeight;
+    }
+    $('pr-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = $('pr-texto') as HTMLTextAreaElement; const texto = t.value.trim(); if (!texto) return;
+      prueba.push({ de: 'yo', texto }); t.value = ''; t.disabled = true; pintarPrueba(); $('pr-msg').textContent = 'El agente está escribiendo…';
+      const r = await api('probar_agente', { id: pruebaId, texto, persona: ($('pr-persona') as HTMLSelectElement).value });
+      t.disabled = false; t.focus();
+      if (!r.ok) { $('pr-msg').textContent = r.error ?? 'No respondió.'; return; }
+      pruebaId = r.id; ($('pr-persona') as HTMLSelectElement).disabled = true; $('pr-msg').textContent = '';
+      prueba.push({ de: 'agente', texto: r.respuesta || '(sin respuesta)', herramientas: r.herramientas });
+      pintarPrueba();
+    });
+    $('pr-texto').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && !(e as KeyboardEvent).shiftKey) { e.preventDefault(); ($('pr-form') as HTMLFormElement).requestSubmit(); } });
+    $('pr-reiniciar').addEventListener('click', () => { pruebaId = null; prueba = []; ($('pr-persona') as HTMLSelectElement).disabled = false; $('pr-msg').textContent = ''; pintarPrueba(); });
+    $('pr-msgs').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest('button.comentar') as HTMLButtonElement | null; if (!b) return;
+      const i = Number(b.dataset.i);
+      await comentar({ origen: 'prueba', prueba_id: pruebaId, pregunta: prueba[i - 1]?.texto, respuesta: prueba[i]?.texto }, b);
+    });
 
     // ---- Mensajes (seguimiento de envíos)
     const nombreTipo: Record<string, string> = {
@@ -504,9 +602,18 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .msg-b small { font-size: 11px; color: var(--muted); font-weight: 700; } .msg-b small.t { font-weight: 500; }
     .conv__form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
     .conv__form textarea { flex: 1; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(15,34,51,.16); resize: vertical; min-width: 0; }
-    #ch-msg { padding: 0 14px 10px; }
+    #ch-msg, #pr-msg { padding: 0 14px 10px; }
     #f-meet label { width: 100%; }
     @media (max-width: 760px) { .chats { grid-template-columns: 1fr; } .chats__lista { border-right: 0; border-bottom: 1px solid var(--line); } #ch-lista { max-height: 260px; } }
+    .agente { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .agente__prueba { grid-template-columns: 1fr; min-height: 0; }
+    .agente__prueba .conv__msgs { min-height: 380px; }
+    .msg-b .comentar { justify-self: start; font-size: 12px; color: var(--muted); }
+    .notas { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+    .notas li { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+    .notas li.off { opacity: .55; }
+    #nota-form input { flex: 1; min-width: 0; }
+    @media (max-width: 900px) { .agente { grid-template-columns: 1fr; } }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .bars li { display: grid; grid-template-columns: 140px 1fr 40px; gap: 10px; align-items: center; font-size: 14px; }
