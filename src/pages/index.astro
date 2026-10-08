@@ -2,9 +2,8 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import NextClass from '../components/NextClass.astro';
-import ChatDemo from '../components/ChatDemo.astro';
 import Faq from '../components/Faq.astro';
-import { RECIBES, TOPICOS, GOGOBOT, FAQ, SITE } from '../data/site';
+import { RECIBES, TOPICOS, PERFILES, PASOS, FAQ, SITE } from '../data/site';
 import expo from '../assets/expo.jpg';
 import speaker from '../assets/speaker.jpg';
 
@@ -81,29 +80,38 @@ const faqSchema = {
       <div class="host__copy">
         <span class="eyebrow">Quién da las clases</span>
         <h2 class="h2">Rodrigo Canseco</h2>
-        <p class="lead">Desde 2016 ayuda a desarrolladores e inmobiliarias a vender más rápido y a saber, con datos, qué estrategia produjo cada venta. Dirige Canseco AI &amp; Sales Strategy y GogoBot, es cofundador de C4 Real Estate y preside la Comisión de Vivienda de COPARMEX Hidalgo.</p>
+        <p class="lead">Desde 2016 ayuda a desarrolladores e inmobiliarias a vender más rápido y a saber, con datos, qué estrategia produjo cada venta. Es fundador de Canseco AI &amp; Sales Strategy y preside la Comisión de Vivienda de COPARMEX Hidalgo.</p>
         <p class="lead">En cada clase comparte lo que está viendo en los datos esa semana, sin teoría de relleno.</p>
         <a href={SITE.host.url} class="btn btn--ghost">Conoce su trayectoria</a>
       </div>
     </div>
   </section>
 
-  <!-- GogoBot -->
-  <section class="gogo">
-    <div class="wrap gogo__grid">
-      <div class="gogo__copy">
-        <span class="eyebrow eyebrow--light">Cuando quieras implementarlo</span>
-        <h2 class="h2">Lo que aprendes en clase, funcionando en tu WhatsApp.</h2>
-        <p class="lead lead--light">GogoBot es un agente de IA que atiende el WhatsApp de tu inmobiliaria las 24 horas: responde con tu inventario, agenda visitas y le pasa a tu equipo solo a los clientes que quieren avanzar.</p>
-        <ul class="gogo__list">{GOGOBOT.features.slice(0, 6).map((f) => <li><b>{f.t}</b><span>{f.d}</span></li>)}</ul>
-        <a href="/gogobot" class="btn btn--red">Conoce GogoBot</a>
+  <!-- Para quién -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow">Para quién es</span>
+      <h2 class="h2" style="margin-top:14px;max-width:760px">Si vendes inmuebles, esta clase es para ti.</h2>
+      <div class="who">
+        {PERFILES.map((p) => (<article><h3>{p.t}</h3><p>{p.d}</p></article>))}
       </div>
-      <div class="gogo__demo"><ChatDemo /></div>
+    </div>
+  </section>
+
+  <!-- Cómo funciona -->
+  <section class="how" id="como-funciona">
+    <div class="wrap">
+      <span class="eyebrow eyebrow--light">Cómo funciona</span>
+      <h2 class="h2" style="margin-top:14px">Tres pasos y estás dentro.</h2>
+      <ol class="how__steps">
+        {PASOS.map((s) => (<li><b>{s.t}</b><span>{s.d}</span></li>))}
+      </ol>
+      <a href="/clase-en-vivo" class="btn btn--red" style="margin-top:36px">Reservar mi lugar gratis</a>
     </div>
   </section>
 
   <!-- FAQ -->
-  <section class="section">
+  <section class="section" id="preguntas">
     <div class="wrap">
       <h2 class="h2 center" style="text-align:center;margin-bottom:36px">Preguntas frecuentes</h2>
       <Faq items={FAQ} />
@@ -165,17 +173,19 @@ const faqSchema = {
   .host__img img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 20%; }
   .host__copy { display: grid; gap: 18px; justify-items: start; }
 
-  .gogo { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
-  .gogo__grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
-  .gogo__copy { display: grid; gap: 20px; justify-items: start; }
+
+  .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 36px; }
+  .who article { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 26px 22px; display: grid; gap: 10px; align-content: start; }
+  .who h3 { font-size: 21px; letter-spacing: -0.025em; }
+  .who p { color: var(--muted); font-size: 15px; }
+  .how { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
   .eyebrow--light { color: #ff8b95; }
   .lead--light { color: rgba(255,255,255,.75); }
-  .gogo__list { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
-  .gogo__list li { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 14px 16px; }
-  .gogo__list b { display: block; font-size: 15px; }
-  .gogo__list span { display: block; font-size: 13px; color: rgba(255,255,255,.65); margin-top: 4px; }
-  .gogo__demo { display: grid; justify-items: center; }
-
+  .how__steps { list-style: none; counter-reset: s; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .how__steps li { counter-increment: s; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: var(--r); padding: 28px 24px; display: grid; gap: 10px; }
+  .how__steps li::before { content: counter(s); width: 40px; height: 40px; border-radius: 50%; background: var(--red); display: grid; place-items: center; font-weight: 800; }
+  .how__steps b { font-size: 20px; letter-spacing: -0.02em; }
+  .how__steps span { color: rgba(255,255,255,.7); font-size: 15px; }
   .close { background: var(--navy); color: #fff; padding-block: 0 clamp(64px, 9vw, 112px); border-top: 1px solid rgba(255,255,255,.1); }
   .section + .close { border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; padding-top: clamp(64px, 9vw, 112px); border-top: 0; }
   .close__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
@@ -185,13 +195,14 @@ const faqSchema = {
     .proof__grid { grid-template-columns: 1fr 1fr; row-gap: 28px; }
   }
   @media (max-width: 860px) {
-    .hero__grid, .bento, .host__grid, .gogo__grid, .close__grid { grid-template-columns: 1fr; }
+    .hero__grid, .bento, .host__grid, .close__grid, .how__steps { grid-template-columns: 1fr; }
+    .who { grid-template-columns: 1fr 1fr; }
     .bento__photo { min-height: 260px; }
     .host__img { aspect-ratio: 4 / 3.4; }
   }
   @media (max-width: 520px) {
     .rec { grid-template-columns: 1fr; }
     .rec__c { min-height: 0; }
-    .gogo__list { grid-template-columns: 1fr; }
+    .who { grid-template-columns: 1fr; }
   }
 </style>

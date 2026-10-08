@@ -71,23 +71,18 @@ export const RECIBES = [
 
 export const TOPICOS = ['Agentes de IA en WhatsApp', 'Pauta en Meta y TikTok', 'Seguimiento y CRM', 'Atribución de ventas', 'Contenido con IA', 'Mercado inmobiliario'];
 
-// GogoBot: lo que hace el agente.
-export const GOGOBOT = {
-  url: 'https://gogobot.mx',
-  live: false,
-  features: [
-    { t: 'Atiende tu WhatsApp 24/7', d: 'Responde en segundos, de día y de noche, con el tono de tu inmobiliaria.' },
-    { t: 'Conoce tu inventario', d: 'Lee tus propiedades desde Google Sheets o tu CRM inmobiliario y no inventa.' },
-    { t: 'Envía fotos y opciones', d: 'Comparte las imágenes de cada propiedad y propone opciones parecidas.' },
-    { t: 'Agenda citas', d: 'Propone horarios, confirma la visita y la deja en el calendario del asesor.' },
-    { t: 'Escala con un asesor', d: 'Cuando el cliente quiere avanzar, pasa la conversación a una persona.' },
-    { t: 'Asigna por rotación', d: 'Reparte los prospectos entre tus asesores de forma equitativa.' },
-    { t: 'Entiende audios, imágenes y PDF', d: 'Escucha notas de voz, ve fotos y lee documentos que le envían.' },
-    { t: 'Memoria conversacional', d: 'Recuerda lo que habló con cada contacto, aunque vuelva días después.' },
-    { t: 'Agrupa los mensajes', d: 'Espera a que el cliente termine de escribir y contesta todo en una sola respuesta.' },
-    { t: 'Notifica a tu equipo', d: 'Avisa al gerente, al jefe de equipo y al asesor cuando hay una oportunidad.' },
-  ],
-};
+export const PERFILES = [
+  { t: 'Asesores', d: 'Para atender más rápido, dar mejor seguimiento y cerrar más con las mismas horas.' },
+  { t: 'Brokers e inmobiliarias', d: 'Para que tu equipo trabaje con un método y sepas qué genera cada venta.' },
+  { t: 'Desarrolladores', d: 'Para comercializar tu proyecto con datos: pauta, atención y atribución hasta la venta.' },
+  { t: 'Equipos comerciales', d: 'Para gerentes que quieren medir a su equipo por conversaciones calificadas, no por leads.' },
+];
+
+export const PASOS = [
+  { t: 'Reserva tu lugar', d: 'Te registras en un minuto. Es gratis.' },
+  { t: 'Recibe el enlace', d: 'Te llega por WhatsApp y correo, con recordatorio un día antes y minutos antes de empezar.' },
+  { t: 'Conéctate el jueves', d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
+];
 
 export const FAQ = [
   { q: '¿Cuánto cuesta?', a: 'Nada. Las clases en vivo de los jueves son gratuitas. Solo necesitas registrarte para recibir el enlace.' },
