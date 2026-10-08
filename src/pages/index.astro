@@ -100,11 +100,17 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
       <div class="host__copy">
         <span class="eyebrow">Ponente</span>
         <h2 class="h2">Rodrigo Canseco</h2>
-        <p class="lead">Especialista en marketing inmobiliario e inteligencia artificial desde 2016. Ha llevado la comercialización digital de desarrollos inmobiliarios en México y Latinoamérica, y preside la Comisión de Vivienda, Desarrollo Urbano e Inmobiliaria de COPARMEX Hidalgo.</p>
+        <p class="lead">Especialista en marketing inmobiliario e inteligencia artificial desde 2016. Creó <b>CANSECO OS</b>, el sistema con el que comercializa desarrollos en México y Latinoamérica del anuncio a la venta. Preside la Comisión de Vivienda, Desarrollo Urbano e Inmobiliaria de COPARMEX Hidalgo.</p>
+        <ol class="os" aria-label="Cómo funciona CANSECO OS">
+          <li><b>Benchmark</b><span>Estudia los anuncios que mejor funcionan en la zona</span></li>
+          <li><b>Anuncios con IA</b><span>Crea campañas a partir de los ganadores</span></li>
+          <li><b>Agente de IA</b><span>Atiende y califica en WhatsApp, 24/7</span></li>
+          <li><b>Atribución</b><span>Mide qué anuncio produjo cada venta</span></li>
+        </ol>
         <ul class="creds">
           <li><b>Top 3</b><span>en ventas de Mérida, dos años seguidos (Softec)</span></li>
-          <li><b>9 de 10</b><span>casas de $18 M vendidas desde preventa</span></li>
-          <li><b>5 semanas</b><span>para vender dos casas de $9.2 M</span></li>
+          <li><b>9 de 10</b><span>casas de ~US$1 M vendidas desde preventa</span></li>
+          <li><b>5 semanas</b><span>para vender dos casas de ~US$500 mil</span></li>
         </ul>
         <a href={SITE.host.url} class="btn btn--ghost">Conoce al ponente</a>
       </div>
@@ -224,6 +230,13 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   .host__img { border-radius: var(--r); overflow: hidden; aspect-ratio: 4 / 4.4; }
   .host__img img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 20%; }
   .host__copy { display: grid; gap: 18px; justify-items: start; }
+  .lead b { color: var(--ink); }
+  .os { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; counter-reset: os; }
+  @media (min-width: 1180px) { .os { grid-template-columns: repeat(4, 1fr); } }
+  .os li { counter-increment: os; position: relative; background: var(--navy); color: #fff; border-radius: 16px; padding: 14px 14px 14px; display: grid; gap: 4px; align-content: start; }
+  .os li::before { content: counter(os, decimal-leading-zero); font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #ff8b95; }
+  .os b { font-size: 15px; letter-spacing: -0.01em; }
+  .os span { font-size: 12.5px; line-height: 1.35; color: rgba(255,255,255,.72); }
   .creds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
   .creds li { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
   .creds b { display: block; font-size: 24px; letter-spacing: -0.04em; color: var(--navy); }
