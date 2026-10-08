@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import ClassCard from '../../components/ClassCard.astro';
+import { getClases } from '../../lib/clases';
+const clases = await getClases();
+const proximas = clases.filter((c) => !c.pasada);
+const pasadas = clases.filter((c) => c.pasada).reverse();
+const temas = [...new Set(clases.map((c) => c.data.tema))];
+---
+<Base title="Clases de IA para el sector inmobiliario" description="Todas las clases de Inmobiliarios Digitales: próximas clases en vivo y grabaciones sobre IA, pauta, WhatsApp y ventas inmobiliarias.">
+  <section class="lib">
+    <div class="wrap">
+      <span class="eyebrow">Aprende · Gratis</span>
+      <h1>Todas las clases</h1>
+      <p class="lead">Una clase en vivo cada jueves. Las que ya pasaron quedan aquí para que las veas cuando quieras.</p>
+
+      {temas.length > 1 && (
+        <div class="filters" role="group" aria-label="Filtrar por tema">
+          <button class="on" data-f="*">Todas</button>
+          {temas.map((t) => <button data-f={t}>{t}</button>)}
+        </div>
+      )}
+
+      {proximas.length > 0 && (<><h2>Próximas</h2><div class="grid">{proximas.map((c) => <ClassCard clase={c} />)}</div></>)}
+      {pasadas.length > 0 && (<><h2>Grabadas</h2><div class="grid">{pasadas.map((c) => <ClassCard clase={c} />)}</div></>)}
+    </div>
+  </section>
+</Base>
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.filters button');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll<HTMLElement>('.cc').forEach((c) => (c.style.display = b.dataset.f === '*' || c.dataset.tema === b.dataset.f ? '' : 'none'));
+  }));
+</script>
+<style>
+  .lib { padding-block: clamp(36px, 6vw, 72px) clamp(56px, 8vw, 96px); }
+  h1 { font-size: clamp(40px, 6vw, 68px); letter-spacing: -0.045em; margin: 12px 0 14px; }
+  h2 { font-size: 24px; margin: 40px 0 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+  .filters button { font: inherit; font-size: 14px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .filters button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+</style>

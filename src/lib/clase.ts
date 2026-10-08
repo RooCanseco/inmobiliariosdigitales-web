@@ -13,7 +13,9 @@ const offsetMin = (tz: string, at: Date) => {
   return (Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(at.getTime() / 60000) * 60000) / 60000;
 };
 
-export function nextClass(now = new Date()) {
+export type Tema = { titulo: string; descripcion: string; slug?: string };
+
+export function nextClass(now = new Date(), temas: Record<string, Tema> = TEMAS) {
   const tz = CLASE.timeZone;
   const local = new Date(now.getTime() + offsetMin(tz, now) * 60000); // reloj de CDMX expresado en UTC
   let days = (CLASE.weekday - local.getUTCDay() + 7) % 7;
@@ -25,7 +27,7 @@ export function nextClass(now = new Date()) {
   const start = new Date(guess.getTime() - offsetMin(tz, guess) * 60000);
   const end = new Date(start.getTime() + CLASE.durationMin * 60000);
   const key = `${guess.getUTCFullYear()}-${pad(guess.getUTCMonth() + 1)}-${pad(guess.getUTCDate())}`;
-  const tema = TEMAS[key] ?? CLASE.temaPorDefecto;
+  const tema: Tema = temas[key] ?? CLASE.temaPorDefecto;
   const live = days === 0 && minsNow >= CLASE.hour * 60 + CLASE.minute - 10 && minsNow < endMins;
   const today = days === 0;
   const tomorrow = days === 1;
@@ -61,4 +63,11 @@ export function calendarLinks(start: Date, end: Date, titulo: string, url: strin
     `SUMMARY:${text}`, `DESCRIPTION:${details}`, 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:Clase en vivo', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');
   return { google, ics: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}` };
+}
+
+// Inicio de una clase (fecha AAAA-MM-DD) como instante real, según la hora de CDMX.
+export function classStart(fecha: string) {
+  const [y, m, d] = fecha.split('-').map(Number);
+  const guess = new Date(Date.UTC(y, m - 1, d, CLASE.hour, CLASE.minute));
+  return new Date(guess.getTime() - offsetMin(CLASE.timeZone, guess) * 60000);
 }

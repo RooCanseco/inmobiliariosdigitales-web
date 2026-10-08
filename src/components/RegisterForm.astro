@@ -1,8 +1,10 @@
 ---
 import { GHL, SITE } from '../data/site';
+interface Props { clase?: string; fecha?: string }
+const { clase = '', fecha = '' } = Astro.props;
 const ghlReady = Boolean(GHL.formId && GHL.locationId);
 ---
-<form id="registro" class="rf" novalidate data-ghl={ghlReady ? JSON.stringify(GHL) : ''} data-whatsapp={SITE.whatsapp}>
+<form id="registro" class="rf" novalidate data-clase={clase} data-fecha={fecha} data-ghl={ghlReady ? JSON.stringify(GHL) : ''} data-whatsapp={SITE.whatsapp}>
   <div class="field"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" autocomplete="name" required placeholder="Tu nombre" /></div>
   <div class="field"><label for="f-wa">WhatsApp</label><input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Ej. 771 123 4567" pattern="[\d\s()+\-]{10,}" /></div>
   <div class="field"><label for="f-correo">Correo</label><input id="f-correo" name="correo" type="email" autocomplete="email" required placeholder="tu@correo.com" /></div>
@@ -83,6 +85,7 @@ const ghlReady = Boolean(GHL.formId && GHL.locationId);
       equipo: String(data.get('equipo') ?? ''),
     };
     const extra: Record<string, string> = {};
+    if (form.dataset.clase) { extra.clase = form.dataset.clase; extra.fecha_clase = form.dataset.fecha ?? ''; }
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach((k) => { const v = params.get(k); if (v) extra[k] = v; });
 
     btn.disabled = true;

@@ -1,0 +1,49 @@
+---
+// Portada tipo "flyer" de cada clase, generada con CSS (no requiere diseñar una imagen por semana).
+interface Props { titulo: string; tema: string; fecha: string; ponente: { nombre: string; cargo: string; foto?: string }; size?: 'lg' | 'sm' }
+const { titulo, tema, fecha, ponente, size = 'lg' } = Astro.props;
+---
+<div class:list={['cov', `cov--${size}`]}>
+  <div class="cov__top">
+    <span class="cov__brand"><img src="/icono-claro.png" alt="" width="28" height="28" />Inmobiliarios <b>Digitales</b></span>
+    <span class="cov__tag">Clase en vivo · Gratis</span>
+  </div>
+  <span class="cov__tema">{tema}</span>
+  <p class="cov__t">{titulo}</p>
+  <div class="cov__bot">
+    <span class="cov__date">{fecha}</span>
+    {size === 'lg' && (
+      <span class="cov__who">
+        {ponente.foto && <img src={ponente.foto} alt="" width="40" height="40" />}
+        <span><b>{ponente.nombre}</b><small>{ponente.cargo}</small></span>
+      </span>
+    )}
+  </div>
+</div>
+<style>
+  .cov { position: relative; overflow: hidden; border-radius: var(--r); color: #fff; display: flex; flex-direction: column; gap: 14px;
+    background: radial-gradient(500px 300px at 100% 0%, rgba(228,41,57,.55), transparent 60%), radial-gradient(400px 260px at 0% 100%, rgba(19,71,103,.9), transparent 70%), var(--navy);
+    aspect-ratio: 16 / 10; padding: clamp(20px, 3.4vw, 36px); }
+  .cov::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 32px 32px; mask-image: linear-gradient(180deg, transparent, #000 60%); pointer-events: none; }
+  .cov > * { position: relative; z-index: 1; }
+  .cov__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .cov__brand { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .cov__brand b { color: #ff8b95; }
+  .cov__tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.12); padding: 6px 10px; border-radius: 999px; }
+  .cov__tema { align-self: flex-start; background: var(--red); font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; margin-top: auto; }
+  .cov__t { font-size: clamp(24px, 3.3vw, 40px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+  .cov__bot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .cov__date { background: #fff; color: var(--navy); font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 999px; }
+  .cov__who { display: inline-flex; align-items: center; gap: 10px; }
+  .cov__who img { border-radius: 50%; border: 2px solid #fff; }
+  .cov__who span { display: grid; font-size: 14px; line-height: 1.2; }
+  .cov__who small { opacity: .7; font-size: 12px; }
+  .cov--sm { aspect-ratio: 16 / 9; padding: 18px; gap: 8px; border-radius: 20px; }
+  .cov--sm .cov__brand { font-size: 12px; }
+  .cov--sm .cov__brand img { width: 22px; height: 22px; }
+  .cov--sm .cov__tag { display: none; }
+  .cov--sm .cov__tema { font-size: 11px; padding: 4px 9px; }
+  .cov--sm .cov__t { font-size: 19px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .cov--sm .cov__date { font-size: 12px; padding: 5px 10px; }
+  @media (max-width: 480px) { .cov--lg { aspect-ratio: auto; min-height: 300px; } .cov--lg .cov__tag { display: none; } }
+</style>

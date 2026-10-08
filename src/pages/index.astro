@@ -2,67 +2,65 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import NextClass from '../components/NextClass.astro';
+import ClassCard from '../components/ClassCard.astro';
 import Faq from '../components/Faq.astro';
-import { RECIBES, TOPICOS, PERFILES, PASOS, FAQ, SITE } from '../data/site';
+import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS } from '../data/site';
+import { getClases } from '../lib/clases';
 import expo from '../assets/expo.jpg';
+import panel from '../assets/panel.jpg';
+import guia from '../assets/guia.jpg';
+import stage from '../assets/stage.jpg';
+import neon from '../assets/neon.jpg';
 import speaker from '../assets/speaker.jpg';
 
-const faqSchema = {
-  '@type': 'FAQPage',
-  mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-};
+const clases = await getClases();
+const destacadas = [...clases.filter((c) => !c.pasada), ...clases.filter((c) => c.pasada).reverse()].slice(0, 3);
+const fotos = [
+  { src: expo, alt: 'Asistentes a una conferencia del sector inmobiliario', cls: 'f1' },
+  { src: panel, alt: 'Panel con líderes del sector inmobiliario', cls: 'f2' },
+  { src: stage, alt: 'Conferencia sobre el sector inmobiliario', cls: 'f3' },
+  { src: guia, alt: 'Presentación de la Guía Inmobiliaria', cls: 'f4' },
+  { src: neon, alt: 'Clase en vivo', cls: 'f5' },
+];
+const marquee = ['Clase en vivo cada jueves', 'Clases grabadas', 'Casos reales con datos', 'Herramientas de IA aplicables', 'México y Latinoamérica', '100 % gratis'];
+const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 ---
 <Base schema={[faqSchema]}>
   <!-- Hero -->
   <section class="hero">
     <div class="wrap hero__grid">
       <div class="hero__copy">
-        <span class="pill"><span class="dot"></span>Comunidad educativa del sector inmobiliario</span>
-        <h1>Aprende a vender inmuebles con <span class="hl">inteligencia artificial</span>.</h1>
-        <p class="lead">Clases en vivo y gratuitas cada jueves para asesores, inmobiliarias y desarrolladores de México y Latinoamérica. Casos reales, herramientas aplicables y una comunidad que aprende junta.</p>
+        <img src="/icono.png" alt="" width="56" height="56" class="hero__logo" />
+        <h1>La comunidad de IA del sector <span class="hl">inmobiliario</span>.</h1>
+        <p class="lead">Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo a vender con inteligencia artificial. Una clase en vivo cada jueves, clases grabadas y una red que comparte lo que sí funciona. Gratis.</p>
         <div class="hero__ctas">
-          <a href="/clase-en-vivo" class="btn btn--red">Reservar mi lugar gratis</a>
-          <a href="#recibes" class="btn btn--ghost">Qué vas a aprender</a>
+          <a href="/clase-en-vivo" data-c-link class="btn btn--red">Únete gratis</a>
+          <a href="#proxima" class="btn btn--ghost">Próxima clase en vivo ↓</a>
         </div>
-        <p class="hero__by">Cada jueves · 7:00 pm (CDMX) · En vivo y gratis</p>
       </div>
-      <NextClass />
-    </div>
-
-    <div class="wrap bento">
-      <figure class="bento__photo">
-        <Image src={expo} alt="Asistentes en una conferencia del sector inmobiliario" widths={[600, 900, 1200]} sizes="(max-width: 860px) 100vw, 55vw" loading="eager" />
-        <figcaption><span class="dot"></span>Aprende con casos reales del sector</figcaption>
-      </figure>
-      <div class="bento__topics">
-        <h2>De qué hablamos cada jueves</h2>
-        <ul>{TOPICOS.map((t) => <li>{t}<span aria-hidden="true">→</span></li>)}</ul>
+      <div class="collage" aria-label="Fotos del sector inmobiliario">
+        {fotos.map((f) => (
+          <figure class:list={['ph', f.cls]}><Image src={f.src} alt={f.alt} widths={[280, 420]} sizes="220px" loading="eager" draggable="false" /></figure>
+        ))}
+        <span class="collage__hint">arrastra las fotos ✦</span>
       </div>
     </div>
   </section>
 
-  <!-- Prueba -->
-  <section class="proof">
-    <div class="wrap">
-      <p class="proof__t">Así aprendemos en Inmobiliarios Digitales</p>
-      <div class="proof__grid">
-        <div><b>1 clase</b><span>en vivo cada jueves</span></div>
-        <div><b>100 %</b><span>gratuita para la comunidad</span></div>
-        <div><b>Casos</b><span>reales, con datos y fuente</span></div>
-        <div><b>LATAM</b><span>México y Latinoamérica, en español</span></div>
-      </div>
-    </div>
-  </section>
+  <!-- Cinta -->
+  <div class="mq" aria-hidden="true">
+    <div class="mq__track">{[...marquee, ...marquee, ...marquee].map((m) => <span>{m}<i>✦</i></span>)}</div>
+  </div>
 
   <!-- Qué recibes -->
   <section class="section" id="recibes">
     <div class="wrap">
-      <span class="eyebrow">La comunidad</span>
+      <span class="eyebrow">Qué recibes al unirte</span>
       <h2 class="h2" style="margin-top:14px;max-width:760px">Todo lo que necesitas para vender con IA. Gratis.</h2>
       <div class="rec">
         {RECIBES.map((r, i) => (
           <article class:list={['rec__c', `rec__c--${i}`]}>
-            <span class="rec__n">0{i + 1}</span>
+            <span class="rec__n">{['Cada semana', 'Cuando quieras', 'Con datos', 'En comunidad'][i]}</span>
             <h3>{r.t}</h3>
             <p>{r.d}</p>
           </article>
@@ -71,12 +69,48 @@ const faqSchema = {
     </div>
   </section>
 
-  <!-- Quién la dirige -->
-  <section class="section host">
-    <div class="wrap host__grid">
-      <div class="host__img">
-        <Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 800]} sizes="(max-width: 860px) 100vw, 40vw" />
+  <!-- Próxima clase -->
+  <section class="next" id="proxima">
+    <div class="wrap next__grid">
+      <div>
+        <span class="eyebrow eyebrow--light">Próxima clase en vivo · Gratis</span>
+        <h2 class="h2" style="margin-top:14px">Cada jueves, <span style="white-space:nowrap">7:00 pm</span> (CDMX).</h2>
+        <p class="lead lead--light" style="margin-top:14px">Una hora práctica con casos reales y preguntas en vivo al final. Te mandamos el enlace por WhatsApp y correo.</p>
+        <ul class="topics">{TOPICOS.map((t) => <li>{t}</li>)}</ul>
       </div>
+      <NextClass dark />
+    </div>
+  </section>
+
+  <!-- Biblioteca -->
+  {destacadas.length > 0 && (
+    <section class="section">
+      <div class="wrap">
+        <div class="libhead">
+          <div>
+            <span class="eyebrow">Biblioteca</span>
+            <h2 class="h2" style="margin-top:14px">Clases para aprender a tu ritmo.</h2>
+          </div>
+          <a href="/clases" class="btn btn--ghost">Ver todas las clases →</a>
+        </div>
+        <div class="libgrid">{destacadas.map((c) => <ClassCard clase={c} />)}</div>
+      </div>
+    </section>
+  )}
+
+  <!-- Para quién -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow">Para quién es</span>
+      <h2 class="h2" style="margin-top:14px;max-width:760px">Si vendes inmuebles, esta comunidad es para ti.</h2>
+      <div class="who">{PERFILES.map((p) => (<article><h3>{p.t}</h3><p>{p.d}</p></article>))}</div>
+    </div>
+  </section>
+
+  <!-- Ponente -->
+  <section class="section host" style="padding-top:0">
+    <div class="wrap host__grid">
+      <div class="host__img"><Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 800]} sizes="(max-width: 860px) 100vw, 40vw" /></div>
       <div class="host__copy">
         <span class="eyebrow">Ponente</span>
         <h2 class="h2">Rodrigo Canseco</h2>
@@ -91,87 +125,106 @@ const faqSchema = {
     </div>
   </section>
 
-  <!-- Para quién -->
-  <section class="section" style="padding-top:0">
-    <div class="wrap">
-      <span class="eyebrow">Para quién es</span>
-      <h2 class="h2" style="margin-top:14px;max-width:760px">Si vendes inmuebles, esta clase es para ti.</h2>
-      <div class="who">
-        {PERFILES.map((p) => (<article><h3>{p.t}</h3><p>{p.d}</p></article>))}
-      </div>
-    </div>
-  </section>
-
   <!-- Cómo funciona -->
   <section class="how" id="como-funciona">
     <div class="wrap">
       <span class="eyebrow eyebrow--light">Cómo funciona</span>
       <h2 class="h2" style="margin-top:14px">Tres pasos y estás dentro.</h2>
-      <ol class="how__steps">
-        {PASOS.map((s) => (<li><b>{s.t}</b><span>{s.d}</span></li>))}
-      </ol>
-      <a href="/clase-en-vivo" class="btn btn--red" style="margin-top:36px">Reservar mi lugar gratis</a>
+      <ol class="how__steps">{PASOS.map((s) => (<li><b>{s.t}</b><span>{s.d}</span></li>))}</ol>
     </div>
   </section>
 
   <!-- FAQ -->
   <section class="section" id="preguntas">
     <div class="wrap">
-      <h2 class="h2 center" style="text-align:center;margin-bottom:36px">Preguntas frecuentes</h2>
+      <h2 class="h2" style="text-align:center;margin-bottom:36px">Preguntas frecuentes</h2>
       <Faq items={FAQ} />
     </div>
   </section>
 
   <!-- Cierre -->
   <section class="close">
-    <div class="wrap close__grid">
-      <div>
-        <h2 class="h2">Nos vemos en la próxima clase.</h2>
-        <p class="lead lead--light">Reserva tu lugar y te mandamos el enlace por WhatsApp y correo, con recordatorio antes de empezar.</p>
-        <a href="/clase-en-vivo" class="btn btn--red" style="margin-top:24px">Reservar mi lugar gratis</a>
-      </div>
-      <NextClass cta={false} dark />
+    <div class="wrap close__in">
+      <h2>Deja de aprender solo.</h2>
+      <p class="lead lead--light">Únete a la comunidad: unirte toma un minuto y no cuesta nada.</p>
+      <a href="/clase-en-vivo" data-c-link class="btn btn--red">Únete gratis</a>
     </div>
   </section>
 </Base>
 
+<script>
+  // Fotos arrastrables, como en un tablero.
+  const box = document.querySelector('.collage') as HTMLElement | null;
+  let z = 10;
+  box?.querySelectorAll<HTMLElement>('.ph').forEach((el) => {
+    let sx = 0, sy = 0, ox = 0, oy = 0;
+    el.addEventListener('pointerdown', (e) => {
+      el.setPointerCapture(e.pointerId); el.style.zIndex = String(++z); el.classList.add('drag');
+      sx = e.clientX; sy = e.clientY;
+      ox = parseFloat(el.dataset.x || '0'); oy = parseFloat(el.dataset.y || '0');
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!el.hasPointerCapture(e.pointerId)) return;
+      const x = ox + e.clientX - sx, y = oy + e.clientY - sy;
+      el.dataset.x = String(x); el.dataset.y = String(y);
+      el.style.translate = `${x}px ${y}px`;
+    });
+    const up = () => el.classList.remove('drag');
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+</script>
+
 <style>
-  .hero { padding-block: clamp(40px, 6vw, 72px) 24px; }
-  .hero__grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .hero { padding-block: clamp(36px, 6vw, 72px) clamp(32px, 5vw, 56px); overflow: clip; }
+  .hero__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
   .hero__copy { display: grid; gap: 22px; justify-items: start; }
-  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.045em; line-height: .98; }
+  h1 { font-size: clamp(42px, 6.4vw, 84px); letter-spacing: -0.05em; line-height: .96; }
   .hl { color: var(--red); }
   .hero__ctas { display: flex; gap: 10px; flex-wrap: wrap; }
-  .hero__by { font-size: 14px; color: var(--muted); }
-  .hero__by a { font-weight: 700; color: var(--navy); }
 
-  .bento { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: clamp(32px, 5vw, 56px); }
-  .bento__photo { margin: 0; position: relative; border-radius: var(--r); overflow: hidden; min-height: 320px; }
-  .bento__photo img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-  .bento__photo figcaption { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; background: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; }
-  .bento__topics { background: var(--red-soft); border-radius: var(--r); padding: clamp(24px, 3vw, 36px); display: grid; gap: 18px; align-content: start; }
-  .bento__topics h2 { font-size: clamp(26px, 2.8vw, 34px); }
-  .bento__topics ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .bento__topics li { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 999px; padding: 12px 18px; font-weight: 600; font-size: 15px; }
-  .bento__topics li span { color: var(--red); }
+  .collage { position: relative; height: clamp(380px, 42vw, 540px); touch-action: none; }
+  .ph { position: absolute; margin: 0; border-radius: 50%; overflow: hidden; border: 6px solid #fff; box-shadow: 0 20px 40px rgba(15,34,51,.16); cursor: grab; user-select: none; transition: box-shadow .2s; }
+  .ph.drag { cursor: grabbing; box-shadow: 0 30px 60px rgba(15,34,51,.28); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .f1 { width: 46%; aspect-ratio: 1; left: 2%; top: 4%; }
+  .f2 { width: 34%; aspect-ratio: 1; right: 6%; top: 0; }
+  .f3 { width: 40%; aspect-ratio: 1; left: 30%; top: 40%; border-radius: 32px; rotate: -3deg; }
+  .f4 { width: 30%; aspect-ratio: 1; left: 0; bottom: 2%; }
+  .f5 { width: 28%; aspect-ratio: 1; right: 0; bottom: 8%; }
+  .collage__hint { position: absolute; left: 50%; bottom: -6px; translate: -50% 0; font-size: 12px; font-family: ui-monospace, monospace; color: var(--muted); }
 
-  .proof { padding-block: clamp(48px, 7vw, 80px); }
-  .proof__t { text-align: center; font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 32px; }
-  .proof__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .proof__grid div { text-align: center; padding: 8px; }
-  .proof__grid b { display: block; font-size: clamp(34px, 4.4vw, 52px); letter-spacing: -0.045em; color: var(--navy); line-height: 1; }
-  .proof__grid span { display: block; color: var(--muted); font-size: 15px; margin-top: 8px; }
+  .mq { background: var(--navy); color: #fff; overflow: hidden; padding-block: 18px; }
+  .mq__track { display: flex; gap: 0; width: max-content; animation: mq 40s linear infinite; }
+  .mq span { display: inline-flex; align-items: center; gap: 22px; padding-right: 22px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 14px; white-space: nowrap; }
+  .mq i { color: #ff8b95; font-style: normal; }
+  @keyframes mq { to { transform: translateX(-33.333%); } }
 
   .rec { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
-  .rec__c { background: #fff; border-radius: var(--r); padding: 28px 24px; border: 1px solid var(--line); display: grid; gap: 12px; align-content: start; min-height: 260px; }
+  .rec__c { background: #fff; border-radius: var(--r); padding: 28px 24px; border: 1px solid var(--line); display: grid; gap: 12px; align-content: start; min-height: 250px; }
   .rec__c--0 { background: var(--navy); color: #fff; border: 0; }
   .rec__c--0 p { color: rgba(255,255,255,.75); }
+  .rec__c--1 { background: var(--red-soft); border: 0; }
   .rec__c--2 { background: var(--sky); border: 0; }
-  .rec__n { font-weight: 800; color: var(--red); font-size: 14px; }
+  .rec__n { font-weight: 800; color: var(--red); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  .rec__c--0 .rec__n { color: #ff8b95; }
   .rec__c h3 { font-size: 22px; letter-spacing: -0.025em; line-height: 1.15; }
   .rec__c p { color: var(--muted); font-size: 15px; }
 
-  .host { padding-top: 0; }
+  .next { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px); margin-inline: clamp(8px, 2vw, 24px); }
+  .next__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .eyebrow--light { color: #ff8b95; }
+  .lead--light { color: rgba(255,255,255,.75); }
+  .topics { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .topics li { border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; }
+
+  .libhead { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 32px; }
+  .libgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 36px; }
+  .who article { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 26px 22px; display: grid; gap: 10px; align-content: start; }
+  .who h3 { font-size: 21px; letter-spacing: -0.025em; }
+  .who p { color: var(--muted); font-size: 15px; }
+
   .host__grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
   .host__img { border-radius: var(--r); overflow: hidden; aspect-ratio: 4 / 4.4; }
   .host__img img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 20%; }
@@ -180,38 +233,30 @@ const faqSchema = {
   .creds li { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
   .creds b { display: block; font-size: 24px; letter-spacing: -0.04em; color: var(--navy); }
   .creds span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
-  @media (max-width: 520px) { .creds { grid-template-columns: 1fr; } }
 
-
-  .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 36px; }
-  .who article { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 26px 22px; display: grid; gap: 10px; align-content: start; }
-  .who h3 { font-size: 21px; letter-spacing: -0.025em; }
-  .who p { color: var(--muted); font-size: 15px; }
-  .how { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
-  .eyebrow--light { color: #ff8b95; }
-  .lead--light { color: rgba(255,255,255,.75); }
+  .how { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px); margin-inline: clamp(8px, 2vw, 24px); }
   .how__steps { list-style: none; counter-reset: s; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .how__steps li { counter-increment: s; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: var(--r); padding: 28px 24px; display: grid; gap: 10px; }
   .how__steps li::before { content: counter(s); width: 40px; height: 40px; border-radius: 50%; background: var(--red); display: grid; place-items: center; font-weight: 800; }
   .how__steps b { font-size: 20px; letter-spacing: -0.02em; }
   .how__steps span { color: rgba(255,255,255,.7); font-size: 15px; }
-  .close { background: var(--navy); color: #fff; padding-block: 0 clamp(64px, 9vw, 112px); border-top: 1px solid rgba(255,255,255,.1); }
-  .section + .close { border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; padding-top: clamp(64px, 9vw, 112px); border-top: 0; }
-  .close__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+
+  .close { background: var(--navy); color: #fff; padding-block: clamp(72px, 10vw, 128px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
+  .close__in { display: grid; justify-items: center; text-align: center; gap: 18px; }
+  .close h2 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.05em; }
 
   @media (max-width: 960px) {
-    .rec { grid-template-columns: 1fr 1fr; }
-    .proof__grid { grid-template-columns: 1fr 1fr; row-gap: 28px; }
+    .rec, .who { grid-template-columns: 1fr 1fr; }
+    .libgrid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 860px) {
-    .hero__grid, .bento, .host__grid, .close__grid, .how__steps { grid-template-columns: 1fr; }
-    .who { grid-template-columns: 1fr 1fr; }
-    .bento__photo { min-height: 260px; }
+    .hero__grid, .next__grid, .host__grid, .how__steps { grid-template-columns: 1fr; }
+    .collage { height: 360px; }
     .host__img { aspect-ratio: 4 / 3.4; }
   }
-  @media (max-width: 520px) {
-    .rec { grid-template-columns: 1fr; }
+  @media (max-width: 560px) {
+    .rec, .who, .libgrid, .creds { grid-template-columns: 1fr; }
     .rec__c { min-height: 0; }
-    .who { grid-template-columns: 1fr; }
+    .collage { height: 300px; }
   }
 </style>

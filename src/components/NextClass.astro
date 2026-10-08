@@ -1,9 +1,11 @@
 ---
 import { CLASE } from '../data/site';
 import { nextClass, labels } from '../lib/clase';
+import { getClases, temasMap } from '../lib/clases';
 interface Props { cta?: boolean; dark?: boolean }
 const { cta = true, dark = false } = Astro.props;
-const n = nextClass();
+const n = nextClass(new Date(), temasMap(await getClases()));
+const href = n.tema.slug ? `/clases/${n.tema.slug}` : '/clase-en-vivo';
 const l = labels(n.start, n.today, n.tomorrow);
 ---
 <article class:list={['nc', { 'nc--dark': dark }]} id="clase">
@@ -19,7 +21,7 @@ const l = labels(n.start, n.today, n.tomorrow);
     <summary>Ver la hora en tu país</summary>
     <ul data-c="paises">{l.paises.map((p) => <li><span>{p.pais}</span><b>{p.hora}</b></li>)}</ul>
   </details>
-  {cta && <a href="/clase-en-vivo" class="btn btn--red nc__btn">Reservar mi lugar gratis</a>}
+  {cta && <a href={href} data-c-link class="btn btn--red nc__btn">Reservar mi lugar gratis</a>}
 </article>
 <style>
   .nc { background: #fff; border-radius: var(--r); padding: clamp(22px, 3vw, 32px); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; gap: 16px; }

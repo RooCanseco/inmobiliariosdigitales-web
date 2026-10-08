@@ -1,0 +1,27 @@
+import { defineCollection, z } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+// Una clase = un archivo en src/content/clases/AAAA-MM-DD-slug.md
+// Antes de la fecha la página sirve para registrarse; después muestra la grabación (youtubeId).
+const clases = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/clases' }),
+  schema: z.object({
+    titulo: z.string(),
+    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // jueves de la clase (hora CDMX según CLASE)
+    resumen: z.string().max(220),
+    tema: z.enum(['Agentes de IA', 'Pauta digital', 'Seguimiento y CRM', 'Atribución', 'Contenido con IA', 'Mercado', 'Ventas']),
+    nivel: z.enum(['Básico', 'Intermedio', 'Avanzado']).default('Básico'),
+    aprenderas: z.array(z.string()).min(1),
+    paraQuien: z.string(),
+    ponente: z.object({ nombre: z.string(), cargo: z.string(), foto: z.string().optional() }).default({
+      nombre: 'Rodrigo Canseco',
+      cargo: 'Especialista en marketing inmobiliario e IA',
+      foto: '/rodrigo.jpg',
+    }),
+    youtubeId: z.string().optional(), // grabación (después de la clase)
+    materiales: z.array(z.object({ t: z.string(), url: z.string() })).default([]),
+    borrador: z.boolean().default(false),
+  }),
+});
+
+export const collections = { clases };

@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import ClassLanding from '../../components/ClassLanding.astro';
+import { getClases } from '../../lib/clases';
+import { SITE } from '../../data/site';
+
+export async function getStaticPaths() {
+  const clases = await getClases();
+  return clases.map((clase) => ({ params: { slug: clase.slug }, props: { slug: clase.slug } }));
+}
+const { slug } = Astro.props;
+const clases = await getClases();
+const clase = clases.find((c) => c.slug === slug)!;
+const siguiente = clases.find((c) => !c.pasada && c.slug !== slug) ?? null;
+const similares = clases.filter((c) => c.slug !== slug).sort((a, b) => (a.data.tema === clase.data.tema ? -1 : 0) - (b.data.tema === clase.data.tema ? -1 : 0)).slice(0, 3);
+const d = clase.data;
+const schema = [
+  {
+    '@type': 'Event', name: d.titulo, description: d.resumen, startDate: clase.start.toISOString(), endDate: clase.end.toISOString(),
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
+    location: { '@type': 'VirtualLocation', url: `${SITE.url}/clases/${slug}` }, isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN', availability: 'https://schema.org/InStock', url: `${SITE.url}/clases/${slug}` },
+    organizer: { '@id': `${SITE.url}/#org` }, performer: { '@type': 'Person', name: d.ponente.nombre },
+  },
+  ...(d.youtubeId ? [{ '@type': 'VideoObject', name: d.titulo, description: d.resumen, thumbnailUrl: `https://i.ytimg.com/vi/${d.youtubeId}/hqdefault.jpg`, uploadDate: clase.start.toISOString(), embedUrl: `https://www.youtube-nocookie.com/embed/${d.youtubeId}` }] : []),
+];
+---
+<Base title={d.titulo} description={d.resumen} schema={schema}>
+  <ClassLanding clase={clase} siguiente={siguiente} similares={similares} />
+</Base>

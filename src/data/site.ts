@@ -28,7 +28,7 @@ export const CLASE = {
   durationMin: 75,
   timeZone: 'America/Mexico_City',
   // Dónde se transmite (se muestra en el sitio). El enlace se envía al registrarse.
-  plataforma: 'En vivo por Zoom',
+  plataforma: 'En vivo por Google Meet',
   temaPorDefecto: {
     titulo: 'IA y ventas inmobiliarias: lo que está funcionando esta semana',
     descripcion:
@@ -51,23 +51,11 @@ export const PAISES = [
 ];
 
 export const RECIBES = [
-  {
-    t: 'Una clase en vivo cada jueves',
-    d: 'Una hora práctica sobre IA, pauta y ventas. Con casos reales y preguntas al final.',
-  },
-  {
-    t: 'Casos con datos, no teoría',
-    d: 'Qué anuncio vendió, cuánto costó cada cita y qué cambió. Lo que vemos operando desarrollos e inmobiliarias.',
-  },
-  {
-    t: 'Herramientas para mañana',
-    d: 'Prompts, flujos y plantillas que puedes aplicar en tu inmobiliaria al día siguiente.',
-  },
-  {
-    t: 'Una red del sector',
-    d: 'Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo juntos.',
-  },
-];
+  { t: 'Una clase en vivo cada jueves', d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
+  { t: 'Clases grabadas', d: 'Cada clase queda en la biblioteca para que la veas o la repases cuando quieras.' },
+  { t: 'Casos y herramientas', d: 'Casos reales con números, prompts y flujos que puedes aplicar en tu inmobiliaria al día siguiente.' },
+  { t: 'Una red del sector', d: 'Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo juntos.' },
+]
 
 export const TOPICOS = ['Agentes de IA en WhatsApp', 'Pauta en Meta y TikTok', 'Seguimiento y CRM', 'Atribución de ventas', 'Contenido con IA', 'Mercado inmobiliario'];
 
