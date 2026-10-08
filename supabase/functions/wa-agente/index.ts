@@ -14,7 +14,7 @@ import postgres from 'npm:postgres@3';
 
 const ZERNIO = 'https://zernio.com/api/v1';
 const SITIO = 'https://inmobiliariosdigitales.com';
-const MODELO = 'claude-haiku-5-5'; // Haiku 5.5: el más económico; sin respaldo automático (no lleva `fallbacks`)
+const MODELO = 'claude-sonnet-5-5'; // Sonnet 5.5: sigue mejor las instrucciones; Haiku 5.5 (más barato) se puede reevaluar en la prueba del panel
 const ESPERA_MS = 7000; // agrupa los mensajes que la persona manda seguidos
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
@@ -193,7 +193,7 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
 const PREGUNTA_RETO = 'Para preparar bien la clase, ¿cuál es hoy tu mayor reto para conseguir o dar seguimiento a tus prospectos?';
 
 const NOTA_PREGUNTA = `[Nota del sistema: después de tu último mensaje se le envió aparte esta pregunta: "${PREGUNTA_RETO}". Lo que escribe a continuación probablemente la responde.]`;
-// El aviso va al inicio del siguiente mensaje de la persona: Haiku no acepta mensajes de sistema justo después del agente.
+// El aviso va al inicio del siguiente mensaje de la persona: la API no acepta mensajes de sistema justo después del agente.
 const conNota = (nota: string | null, texto: string) => (nota ? `${nota}\n\n${texto}` : texto);
 
 const partes = (texto: string) => texto.split(/\n\s*-{3,}\s*\n/).map((t) => t.trim()).filter(Boolean);
@@ -218,7 +218,7 @@ Clases (usa solo esta información):
 ${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url })), null, 1)}${await indicaciones()}`;
 }
 
-// Un turno del agente. El historial solo crece (Haiku 5.5 rechaza turnos anteriores modificados): el contexto que
+// Un turno del agente. El historial solo crece (Sonnet/Haiku 5.5 rechazan turnos anteriores modificados): el contexto que
 // cambia entra como mensaje de sistema nuevo y las instrucciones fijas van en `system`. `ejecutor` decide qué hacen
 // las herramientas (reales en WhatsApp, simuladas en la prueba del panel).
 async function conversar(historial: any[], contexto: string, texto: string, ejecutor: (nombre: string, input: any) => Promise<unknown>) {

@@ -38,7 +38,7 @@ Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en pu
 ## Edge Functions (Supabase)
 | Función | Qué hace | Estado |
 |---|---|---|
-| `wa-agente` | Webhook de Zernio → agente con Claude **Haiku 5.5** (effort low, sin fallbacks; historial solo se agrega, el contexto entra como mensaje de sistema por turno) → registra y responde por WhatsApp. Agrupa mensajes seguidos (7 s). Pasa a persona (pausa el chat) si lo piden o para bajas | **Funcionando** (probado 8 oct con WhatsApp real) |
+| `wa-agente` | Webhook de Zernio → agente con Claude **Sonnet 5.5** (effort low; se probó Haiku 5.5 y se regresó a Sonnet por seguir mejor las instrucciones; historial solo se agrega, el contexto entra como mensaje de sistema por turno) → registra y responde por WhatsApp. Agrupa mensajes seguidos (7 s). Pasa a persona (pausa el chat) si lo piden o para bajas | **Funcionando** (probado 8 oct con WhatsApp real) |
 | `id-envios` | pg_cron cada minuto → manda la cola de `comunidad.mensajes`. Hoy: correo de confirmación por Resend (con .ics) | **Funcionando** (probado) |
 | `id-panel` | API del panel: código por correo, resumen, registros, Meet, invitación, chats, facturas, crear salas, asistencia (importar, ver, vincular a mano) | **Funcionando** |
 | `id-asistencia` | Después de cada clase lee de la API de Meet quién entró y cuántos minutos estuvo, lo empareja por nombre con los registrados (desempata con el clic al enlace personal) y llena `asistencias` + evento `asistencia`. Cron viernes 9 pm, 11 pm y 9 am CDMX + botón "Actualizar desde Meet" en el panel. El anfitrión (ajuste `anfitrion_nombres`) no cuenta | **Publicada**; probada contra Google (aún no hay clases con datos) |
@@ -50,7 +50,7 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 - **WhatsApp: Zernio** (mismo número de la Expo, +52 55 9448 6140). México: marketing US$0.0397, utilidad/servicio US$0.0085. Desde 1-oct-2026 se cobran respuestas de servicio después de 1,000/mes por número y la utilidad dentro de la ventana. Ventana gratuita desde anuncio de clic a WhatsApp: Zernio dice "hasta 7 días", YCloud/Meta dicen 72 h → verificar con el campo de precio de cada mensaje.
 - **Correo: Resend** plan gratis (3 dominios, 3,000/mes, 100/día).
 - **Transmisión: Google Meet** (Workspace **Business Plus**: reporte de asistencia con minutos, grabación, hasta 500 personas).
-- **Agente:** Claude Haiku 5.5 (desde 8 oct), centavos por conversación. Mantener saldo y recarga automática en console.anthropic.com.
+- **Agente:** Claude Sonnet 5.5 (≈ US$0.05 por persona registrada; Haiku 5.5 es más barato y se puede reevaluar en la pestaña Agente). Mantener saldo y recarga automática en console.anthropic.com.
 
 ## Pendientes (en orden)
 1. **Zernio: conectado (8 oct).** Webhook → `wa-agente` con secreto propio; nombre visible "Inmobiliarios Digitales" en revisión de Meta. Correo del perfil: clases@ (no recibe; cambiar a contacto@canseco.mx o crear buzón).
