@@ -12,7 +12,7 @@ import postgres from 'npm:postgres@3';
 
 const ZERNIO = 'https://zernio.com/api/v1';
 const SITIO = 'https://inmobiliariosdigitales.com';
-const MODELO = 'claude-opus-5-5';
+const MODELO = 'claude-sonnet-5-5'; // Sonnet 5.5: mitad de costo que Opus; suficiente para registro
 const ESPERA_MS = 7000; // agrupa los mensajes que la persona manda seguidos
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
