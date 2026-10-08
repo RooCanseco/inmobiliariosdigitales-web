@@ -44,15 +44,27 @@ export const TEMAS: Record<string, { titulo: string; descripcion: string }> = {
   // '2026-10-08': { titulo: '…', descripcion: '…' },
 };
 
-// Horarios que se muestran "en tu país" (la clase es a las 7:00 pm del centro de México).
+// Países para mostrar la hora de la clase (la clase es a las 7:00 pm del centro de México).
+// Se agrupan solos por hora; las banderas están en /public/flags/<code>.png.
 export const PAISES = [
-  { pais: 'Centro de México · Centroamérica', tz: 'America/Mexico_City' },
-  { pais: 'Cancún · Quintana Roo', tz: 'America/Cancun' },
-  { pais: 'Tijuana · Baja California', tz: 'America/Tijuana' },
-  { pais: 'Colombia · Perú · Ecuador · Panamá', tz: 'America/Bogota' },
-  { pais: 'Venezuela · Bolivia · Rep. Dominicana · Puerto Rico', tz: 'America/Caracas' },
-  { pais: 'Chile', tz: 'America/Santiago' },
-  { pais: 'Argentina · Uruguay · Paraguay', tz: 'America/Argentina/Buenos_Aires' },
+  { code: 'mx', pais: 'México (centro)', tz: 'America/Mexico_City' },
+  { code: 'gt', pais: 'Guatemala', tz: 'America/Guatemala' },
+  { code: 'sv', pais: 'El Salvador', tz: 'America/El_Salvador' },
+  { code: 'hn', pais: 'Honduras', tz: 'America/Tegucigalpa' },
+  { code: 'ni', pais: 'Nicaragua', tz: 'America/Managua' },
+  { code: 'cr', pais: 'Costa Rica', tz: 'America/Costa_Rica' },
+  { code: 'co', pais: 'Colombia', tz: 'America/Bogota' },
+  { code: 'pe', pais: 'Perú', tz: 'America/Lima' },
+  { code: 'ec', pais: 'Ecuador', tz: 'America/Guayaquil' },
+  { code: 'pa', pais: 'Panamá', tz: 'America/Panama' },
+  { code: 've', pais: 'Venezuela', tz: 'America/Caracas' },
+  { code: 'bo', pais: 'Bolivia', tz: 'America/La_Paz' },
+  { code: 'do', pais: 'Rep. Dominicana', tz: 'America/Santo_Domingo' },
+  { code: 'pr', pais: 'Puerto Rico', tz: 'America/Puerto_Rico' },
+  { code: 'cl', pais: 'Chile', tz: 'America/Santiago' },
+  { code: 'ar', pais: 'Argentina', tz: 'America/Argentina/Buenos_Aires' },
+  { code: 'uy', pais: 'Uruguay', tz: 'America/Montevideo' },
+  { code: 'py', pais: 'Paraguay', tz: 'America/Asuncion' },
 ];
 
 // Ladas permitidas en el registro (solo Latinoamérica). tz = zonas que preseleccionan ese país.

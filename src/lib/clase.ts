@@ -45,11 +45,16 @@ export function labels(start: Date, today = false, tomorrow = false) {
   const hora = (z: string) =>
     new Intl.DateTimeFormat('es-MX', { timeZone: z, hour: 'numeric', minute: '2-digit', hour12: true }).format(start).replace(/\s?a\.?\s?m\.?/i, ' am').replace(/\s?p\.?\s?m\.?/i, ' pm');
   const dia = today ? 'Hoy' : tomorrow ? 'Mañana' : fecha;
-  const paises = PAISES.map((p) => {
+  // Agrupa los países por la hora local de la clase: [{ hora: '8:00 pm', paises: [{ code, pais }] }]
+  const grupos: { hora: string; paises: { code: string; pais: string }[] }[] = [];
+  for (const p of PAISES) {
     const d = new Intl.DateTimeFormat('es-MX', { timeZone: p.tz, weekday: 'short' }).format(start).replace('.', '');
     const sameDay = new Intl.DateTimeFormat('en-CA', { timeZone: p.tz }).format(start) === new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(start);
-    return { pais: p.pais, hora: hora(p.tz) + (sameDay ? '' : ` (${d})`) };
-  });
+    const h = hora(p.tz) + (sameDay ? '' : ` (${d})`);
+    const g = grupos.find((x) => x.hora === h);
+    if (g) g.paises.push({ code: p.code, pais: p.pais }); else grupos.push({ hora: h, paises: [{ code: p.code, pais: p.pais }] });
+  }
+  const paises = grupos;
   return { dia, fecha, fechaLarga, hora: hora(tz), paises };
 }
 
@@ -72,4 +77,11 @@ export function classStart(fecha: string) {
   const [y, m, d] = fecha.split('-').map(Number);
   const guess = new Date(Date.UTC(y, m - 1, d, CLASE.hour, CLASE.minute));
   return new Date(guess.getTime() - offsetMin(CLASE.timeZone, guess) * 60000);
+}
+
+// HTML de la lista de horas con banderas (lo usan el servidor y el navegador).
+export function horasHTML(grupos: { hora: string; paises: { code: string; pais: string }[] }[]) {
+  return grupos
+    .map((g) => `<li><b>${g.hora}</b><span class="flags">${g.paises.map((p) => `<img src="/flags/${p.code}.png" alt="${p.pais}" title="${p.pais}" width="24" height="18" loading="lazy">`).join('')}</span></li>`)
+    .join('');
 }

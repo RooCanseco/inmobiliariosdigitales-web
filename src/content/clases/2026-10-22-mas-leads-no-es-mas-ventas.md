@@ -1,10 +1,10 @@
 ---
 titulo: 'Más leads no es más ventas: dónde se pierden tus prospectos'
-fecha: '2026-10-15'
-resumen: 'El primer paso del sistema: entender en qué momento se pierden los prospectos y qué medir para dejar de pagar por leads que nunca iban a comprar.'
+fecha: '2026-10-22'
+resumen: 'Segunda pieza del sistema: entender en qué momento se pierden los prospectos y qué medir para dejar de pagar por leads que nunca iban a comprar.'
 tema: 'Ventas'
 nivel: 'Básico'
-serie: { nombre: 'Del anuncio a la venta', parte: 1 }
+serie: { nombre: 'Del anuncio a la venta', parte: 2 }
 aprenderas:
   - 'En qué momentos se pierde un prospecto, del anuncio a la cita'
   - 'Por qué el costo por lead engaña y qué medir en su lugar'
@@ -17,6 +17,6 @@ Pagas publicidad, llegan leads y el equipo se queja de que "no son buenos". El r
 
 Casi siempre el problema no está en la cantidad de leads: está en lo que pasa entre el anuncio y la cita. Quién contesta, en cuánto tiempo, qué pregunta y a quién se le da seguimiento.
 
-Esta es la primera clase de la serie **Del anuncio a la venta**. Vamos a recorrer el camino completo de un prospecto, ver con un caso real dónde se pierde y definir la métrica que sí te dice qué anuncio vende.
+Esta es la segunda clase de la serie **Del anuncio a la venta**. Vamos a recorrer el camino completo de un prospecto, ver con un caso real dónde se pierde y definir la métrica que sí te dice qué anuncio vende.
 
-En las siguientes clases armamos, pieza por pieza, el resto del sistema.
+En las siguientes clases seguimos armando, pieza por pieza, el resto del sistema.

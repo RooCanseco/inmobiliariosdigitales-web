@@ -5,7 +5,7 @@ import ClassCover from './ClassCover.astro';
 import ClassCard from './ClassCard.astro';
 import RegisterForm from './RegisterForm.astro';
 import { CLASE } from '../data/site';
-import { labels, calendarLinks } from '../lib/clase';
+import { labels, calendarLinks, horasHTML } from '../lib/clase';
 import type { Clase } from '../lib/clases';
 
 interface Props { clase: Clase; siguiente: Clase | null; similares: Clase[] }
@@ -74,7 +74,7 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
             <h2>Reserva tu lugar</h2>
             <p class="muted small">Gratis. El enlace te llega por WhatsApp y correo.</p>
             <RegisterForm clase={clase.slug} fecha={d.fecha} titulo={d.titulo} />
-            <div class="tz"><p>La hora en tu país</p><ul>{l.paises.map((p) => <li><span>{p.pais}</span><b>{p.hora}</b></li>)}</ul></div>
+            <div class="tz"><p>La hora en tu país</p><ul class="horas" set:html={horasHTML(l.paises)} /></div>
             {siguiente && siguiente.start > clase.start && (
               <a class="nextup" href={`/clases/${siguiente.slug}`}><small>Después de esta clase</small><b>{siguiente.data.titulo}</b><span>{labels(siguiente.start).fecha} · Regístrate a la comunidad y no te la pierdas →</span></a>
             )}
@@ -129,7 +129,7 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
   .who small { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
   .who b { font-size: 18px; }
   .who span { color: var(--muted); font-size: 14px; }
-  .cl__side { position: sticky; top: 92px; }
+  .cl__side { position: static; }
   .box { background: #fff; border-radius: var(--r); padding: 24px; box-shadow: 0 30px 60px rgba(15,34,51,.1); border: 1px solid var(--line); display: grid; gap: 14px; }
   .box h2 { font-size: 24px; }
   .when { display: flex; gap: 14px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }

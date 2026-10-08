@@ -117,7 +117,7 @@ const graph = [
     </footer>
     <script>
       // Actualiza en el navegador todo lo que depende de la fecha de la próxima clase.
-      import { nextClass, labels, calendarLinks } from '../lib/clase';
+      import { nextClass, labels, calendarLinks, horasHTML } from '../lib/clase';
       let temas = {};
       try { temas = JSON.parse(document.getElementById('temas')?.textContent || '{}'); } catch {}
       const n = nextClass(new Date(), temas);
@@ -131,7 +131,7 @@ const graph = [
       set('[data-c="desc"]', n.tema.descripcion);
       set('[data-c="estado"]', n.live ? 'En vivo ahora' : 'Próxima clase en vivo · Gratis');
       document.querySelectorAll<HTMLElement>('[data-c="paises"]').forEach((ul) => {
-        ul.innerHTML = l.paises.map((p) => `<li><span>${p.pais}</span><b>${p.hora}</b></li>`).join('');
+        ul.innerHTML = horasHTML(l.paises);
       });
       document.querySelectorAll<HTMLAnchorElement>('[data-cal="google"]').forEach((a) => (a.href = cal.google));
       document.querySelectorAll<HTMLAnchorElement>('[data-cal="ics"]').forEach((a) => (a.href = cal.ics));
@@ -156,6 +156,11 @@ const graph = [
   @media (max-width: 480px) { .brand span { font-size: 15px; } .hdr__cta { padding: 10px 14px; font-size: 14px; } }
   @media (max-width: 380px) { .brand span { display: none; } }
 
+  :global(.horas) { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+  :global(.horas li) { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
+  :global(.horas b) { white-space: nowrap; }
+  :global(.horas .flags) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  :global(.horas img) { border-radius: 3px; box-shadow: 0 0 0 1px rgba(15,34,51,.12); }
   .ftr { background: var(--navy); color: rgba(255, 255, 255, .78); margin-top: 0; }
   .ftr__in { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-block: 56px 32px; }
   .ftr__brand { max-width: 420px; display: grid; gap: 14px; }

@@ -1,6 +1,6 @@
 ---
 import { CLASE } from '../data/site';
-import { nextClass, labels } from '../lib/clase';
+import { nextClass, labels, horasHTML } from '../lib/clase';
 import { getClases, temasMap } from '../lib/clases';
 interface Props { cta?: boolean; dark?: boolean }
 const { cta = true, dark = false } = Astro.props;
@@ -19,7 +19,7 @@ const l = labels(n.start, n.today, n.tomorrow);
   </div>
   <details class="nc__tz">
     <summary>Ver la hora en tu país</summary>
-    <ul data-c="paises">{l.paises.map((p) => <li><span>{p.pais}</span><b>{p.hora}</b></li>)}</ul>
+    <ul class="horas" data-c="paises" set:html={horasHTML(l.paises)} />
   </details>
   {cta && <a href={href} data-c-link class="btn btn--red nc__btn">Reservar mi lugar gratis</a>}
 </article>
