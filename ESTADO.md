@@ -47,12 +47,12 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 ## Proveedores y costos
 - **WhatsApp: Zernio** (mismo número de la Expo, +52 55 9448 6140). México: marketing US$0.0397, utilidad/servicio US$0.0085. Desde 1-oct-2026 se cobran respuestas de servicio después de 1,000/mes por número y la utilidad dentro de la ventana. Ventana gratuita desde anuncio de clic a WhatsApp: Zernio dice "hasta 7 días", YCloud/Meta dicen 72 h → verificar con el campo de precio de cada mensaje.
 - **Correo: Resend** plan gratis (3 dominios, 3,000/mes, 100/día).
-- **Transmisión: Google Meet** (Workspace Business Standard; Business Plus da reporte de asistencia con minutos y 500 personas).
+- **Transmisión: Google Meet** (Workspace **Business Plus**: reporte de asistencia con minutos, grabación, hasta 500 personas).
 - **Agente:** Claude Sonnet 5.5 ≈ US$0.05 por persona registrada.
 
 ## Pendientes (en orden)
 1. **Zernio:** se resuelve el problema de pago (jueves 9 oct) → cargar secretos → apuntar webhook de mensajes entrantes a `https://rkuveeimojmhdkajzpca.supabase.co/functions/v1/wa-agente` (decidir si se quita el webhook de la Expo) → cambiar nombre visible del número → prueba real.
-2. **Meet automático: funcionando.** Cuenta de servicio `salas-meet@inmobiliarios-digitales.iam.gserviceaccount.com` (proyecto Google Cloud "Inmobiliarios Digitales", ID de cliente 110495563762681968880). Los asistentes entran como participantes (se ven). **Micrófonos:** la API no tiene ese ajuste; en cada clase, antes de que entre la gente: Controles del anfitrión → desactivar "Activar su micrófono"; para dar la palabra se vuelve a activar o se pide levantar la mano. Reporte de asistencia: Google lo rechaza en Business Standard → al subir a Business Plus, correr `id-salas` con `{"reconfigurar":true}`.
+2. **Meet automático: funcionando.** Cuenta de servicio `salas-meet@inmobiliarios-digitales.iam.gserviceaccount.com` (proyecto Google Cloud "Inmobiliarios Digitales", ID de cliente 110495563762681968880). Los asistentes entran como participantes (se ven). **Micrófonos:** la API no tiene ese ajuste; en cada clase, antes de que entre la gente: Controles del anfitrión → desactivar "Activar su micrófono"; para dar la palabra se vuelve a activar o se pide levantar la mano. Workspace en **Business Plus** (desde 8 oct): las dos salas ya tienen reporte de asistencia y grabación automática.
 3. **Plantillas de WhatsApp** (`docs/plantillas-whatsapp.md`): alta en Zernio y aprobación de Meta. Luego: confirmación, calentamiento diario, recordatorios, enlace 6:50 pm, invitación, gracias / te la perdiste.
 4. **Botón "Activar invitación"** → mandar la invitación por WhatsApp a quienes entraron (ya guarda la hora).
 5. **`/aplicar`** conectado a GHL (pipeline de GogoBot).
