@@ -6,22 +6,22 @@ import ClassCard from '../components/ClassCard.astro';
 import Faq from '../components/Faq.astro';
 import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS } from '../data/site';
 import { getClases } from '../lib/clases';
-import expo from '../assets/expo.jpg';
-import panel from '../assets/panel.jpg';
-import guia from '../assets/guia.jpg';
-import stage from '../assets/stage.jpg';
-import neon from '../assets/neon.jpg';
+import taller from '../assets/comunidad-taller.jpg';
+import generacion from '../assets/comunidad-generacion.jpg';
+import clase from '../assets/comunidad-clase.jpg';
+import audiencia from '../assets/comunidad-audiencia.jpg';
+import auditorio from '../assets/comunidad-auditorio.jpg';
 import speaker from '../assets/speaker.jpg';
 
 const clases = await getClases();
 const destacadas = [...clases.filter((c) => !c.pasada), ...clases.filter((c) => c.pasada).reverse()].slice(0, 3);
 const fotos = [
-  { src: expo, alt: 'Asistentes a una conferencia del sector inmobiliario', cls: 'f1' },
-  { src: panel, alt: 'Panel con líderes del sector inmobiliario', cls: 'f2' },
-  { src: stage, alt: 'Conferencia sobre el sector inmobiliario', cls: 'f3' },
-  { src: guia, alt: 'Presentación de la Guía Inmobiliaria', cls: 'f4' },
-  { src: neon, alt: 'Clase en vivo', cls: 'f5' },
-];
+  { src: taller, alt: 'Taller de marketing inmobiliario con asistentes levantando la mano', cls: 'f1', pos: '50% 40%' },
+  { src: generacion, alt: 'Generación de un taller del sector inmobiliario con sus constancias', cls: 'f2', pos: '50% 50%' },
+  { src: clase, alt: 'Clase presencial sobre marketing inmobiliario', cls: 'f3', pos: '60% 40%' },
+  { src: audiencia, alt: 'Asistentes atentos a una conferencia', cls: 'f4', pos: '50% 50%' },
+  { src: auditorio, alt: 'Conferencia en auditorio', cls: 'f5', pos: '50% 50%' },
+]
 const marquee = ['Clase en vivo cada jueves', 'Clases grabadas', 'Casos reales con datos', 'Herramientas de IA aplicables', 'México y Latinoamérica', '100 % gratis'];
 const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 ---
@@ -40,7 +40,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
       </div>
       <div class="collage" aria-label="Fotos del sector inmobiliario">
         {fotos.map((f) => (
-          <figure class:list={['ph', f.cls]}><Image src={f.src} alt={f.alt} widths={[280, 420]} sizes="220px" loading="eager" draggable="false" /></figure>
+          <figure class:list={['ph', f.cls]}><Image src={f.src} alt={f.alt} widths={[280, 420, 560]} sizes="260px" loading="eager" draggable="false" style={`object-position:${f.pos}`} /></figure>
         ))}
         <span class="collage__hint">arrastra las fotos ✦</span>
       </div>
@@ -144,6 +144,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
 
   <!-- Cierre -->
   <section class="close">
+    <Image src={auditorio} alt="" class="close__bg" widths={[800, 1400]} sizes="100vw" />
     <div class="wrap close__in">
       <h2>Deja de aprender solo.</h2>
       <p class="lead lead--light">Únete a la comunidad: unirte toma un minuto y no cuesta nada.</p>
@@ -241,7 +242,9 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   .how__steps b { font-size: 20px; letter-spacing: -0.02em; }
   .how__steps span { color: rgba(255,255,255,.7); font-size: 15px; }
 
-  .close { background: var(--navy); color: #fff; padding-block: clamp(72px, 10vw, 128px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
+  .close { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding-block: clamp(80px, 12vw, 150px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
+  .close__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .22; filter: grayscale(.3); }
+  .close__in { position: relative; }
   .close__in { display: grid; justify-items: center; text-align: center; gap: 18px; }
   .close h2 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.05em; }
 
