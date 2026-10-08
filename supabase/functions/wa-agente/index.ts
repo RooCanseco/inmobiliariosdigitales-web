@@ -3,6 +3,7 @@
 // Zernio → este webhook → (espera unos segundos para agrupar mensajes) → Claude con herramientas
 // → registro en la base (esquema `comunidad`) → respuesta por Zernio.
 //
+// Reintento: pg_cron `wa-reintento` cada 5 min (x-cron-secret = Vault `id_cron`).
 // Secretos (Supabase → Edge Functions → Secrets):
 //   ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID, ZERNIO_WEBHOOK_SECRET, ANTHROPIC_API_KEY
 // SUPABASE_DB_URL lo pone Supabase automáticamente.
@@ -176,7 +177,7 @@ async function atender(whatsapp: string) {
 
   // Junta todo lo que llegó y no se ha contestado.
   const pendientes = await sql`update comunidad.entrantes set procesado = true
-    where whatsapp = ${whatsapp} and not procesado returning texto, recibido_en`;
+    where whatsapp = ${whatsapp} and not procesado returning id, texto, recibido_en`;
   if (!pendientes.length) return;
   const nuevos = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
   const texto = enPausa.length
@@ -210,37 +211,46 @@ ${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, f
   historial.push({ role: 'user', content: texto });
 
   let respuesta = '';
-  for (let vuelta = 0; vuelta < 5; vuelta++) {
-    const r = await claude.beta.messages.create({
-      model: MODELO,
-      max_tokens: 4000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low' },
-      system: [
-        { type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } },
-        { type: 'text', text: contexto },
-      ],
-      tools: HERRAMIENTAS,
-      messages: historial,
-    } as any);
-    historial.push({ role: 'assistant', content: r.content as any });
+  try {
+    for (let vuelta = 0; vuelta < 5; vuelta++) {
+      const r = await claude.beta.messages.create({
+        model: MODELO,
+        max_tokens: 4000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'low' },
+        system: [
+          { type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } },
+          { type: 'text', text: contexto },
+        ],
+        tools: HERRAMIENTAS,
+        messages: historial,
+      } as any);
+      historial.push({ role: 'assistant', content: r.content as any });
 
-    if (r.stop_reason === 'tool_use') {
-      const resultados: Anthropic.Beta.BetaToolResultBlockParam[] = [];
-      for (const b of r.content) {
-        if (b.type !== 'tool_use') continue;
-        let salida: unknown;
-        try { salida = await ejecutar(b.name, b.input, { whatsapp, ctwaClid: conv.ctwa_clid }); }
-        catch (e) { salida = { ok: false, error: (e as Error).message }; }
-        resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(salida) });
+      if (r.stop_reason === 'tool_use') {
+        const resultados: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+        for (const b of r.content) {
+          if (b.type !== 'tool_use') continue;
+          let salida: unknown;
+          try { salida = await ejecutar(b.name, b.input, { whatsapp, ctwaClid: conv.ctwa_clid }); }
+          catch (e) { salida = { ok: false, error: (e as Error).message }; }
+          resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(salida) });
+        }
+        historial.push({ role: 'user', content: resultados });
+        continue;
       }
-      historial.push({ role: 'user', content: resultados });
-      continue;
+      respuesta = r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
+      if (r.stop_reason === 'refusal' && !respuesta) respuesta = 'Gracias por escribir. En un momento alguien del equipo te responde por aquí.';
+      break;
     }
-    respuesta = r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
-    if (r.stop_reason === 'refusal' && !respuesta) respuesta = 'Gracias por escribir. En un momento alguien del equipo te responde por aquí.';
-    break;
+  } catch (e) {
+    // Si Claude falla (sin saldo, caída), lo recibido vuelve a quedar pendiente: se contesta con el siguiente mensaje
+    // y en el panel aparece como "nuevo" para que una persona lo vea.
+    await sql`update comunidad.entrantes set procesado = false where id in ${sql(pendientes.map((p) => p.id))}`;
+    await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
+              values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'error_agente', ${sql.json({ whatsapp, error: (e as Error).message.slice(0, 300) })})`;
+    throw e;
   }
 
   await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
@@ -259,6 +269,19 @@ ${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, f
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('ok');
+
+  // Reintento (pg_cron cada 5 min): contesta lo que quedó pendiente porque Claude falló (p. ej. sin saldo).
+  if (req.headers.get('x-cron-secret')) {
+    const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
+    if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
+    const pend = await sql`select distinct e.whatsapp from comunidad.entrantes e join comunidad.conversaciones v on v.whatsapp = e.whatsapp
+                            where not e.procesado and not v.pausado
+                              and e.recibido_en < now() - interval '1 minute' and e.recibido_en > now() - interval '23 hours'`;
+    let ok = 0;
+    for (const p of pend) { try { await atender(p.whatsapp); ok++; } catch (e) { console.error('[wa-agente] reintento', (e as Error).message); } }
+    return Response.json({ ok: true, pendientes: pend.length, atendidos: ok });
+  }
+
   const crudo = await req.text();
   if (!(await firmaValida(crudo, req.headers.get('x-zernio-signature') ?? ''))) {
     return new Response(JSON.stringify({ error: 'firma' }), { status: 401 });
