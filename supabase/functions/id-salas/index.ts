@@ -1,7 +1,7 @@
 // Crea la sala de Google Meet de cada clase próxima y la agenda en el Calendar del organizador.
 //
 // - Sala: API de Meet (spaces.create) con acceso ABIERTO (nadie toca para entrar), solo el anfitrión presenta,
-//   reporte de asistencia y grabación automática (si la edición de Workspace lo permite).
+//   reporte de asistencia y grabación automática (requieren Business Plus; si no, se reintenta sin ellos).
 // - Evento: Google Calendar del organizador (ajuste `organizador_meet`), con el enlace de la sala.
 // - Guarda el enlace en comunidad.sesiones.meet_url → los enlaces personales /clase?t= redirigen ahí.
 //
@@ -40,10 +40,14 @@ async function tokenGoogle(sujeto: string) {
   return j.access_token as string;
 }
 
-async function crearSala(token: string) {
+// Sin `existente` crea una sala nueva; con `existente` (spaces/…) le aplica la configuración sin cambiar el enlace.
+async function crearSala(token: string, existente?: string) {
+  // La máscara de actualización exige cada campo hoja (config.moderationRestrictions.presentRestriction, …).
+  const hojas = (o: Record<string, unknown>, pre: string): string[] =>
+    Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? hojas(v as Record<string, unknown>, `${pre}${k}.`) : [`${pre}${k}`]));
   const intentar = (config: Record<string, unknown>) =>
-    fetch('https://meet.googleapis.com/v2/spaces', {
-      method: 'POST',
+    fetch(existente ? `https://meet.googleapis.com/v2/${existente}?updateMask=${hojas(config, 'config.').join(',')}` : 'https://meet.googleapis.com/v2/spaces', {
+      method: existente ? 'PATCH' : 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ config }),
     });
@@ -52,17 +56,28 @@ async function crearSala(token: string) {
     accessType: 'OPEN',
     entryPointAccess: 'ALL',
     moderation: 'ON',
-    moderationRestrictions: { presentRestriction: 'HOSTS_ONLY', chatRestriction: 'NO_RESTRICTION', reactionRestriction: 'NO_RESTRICTION' },
+    // Entran como participantes (con cámara). El micrófono se bloquea en la sesión: Controles del anfitrión →
+    // desactivar "Activar su micrófono" antes de que entre la gente (la API de Meet no tiene ese ajuste).
+    moderationRestrictions: { presentRestriction: 'HOSTS_ONLY', chatRestriction: 'NO_RESTRICTION', reactionRestriction: 'NO_RESTRICTION', defaultJoinAsViewerType: 'OFF' },
     attendanceReportGenerationType: 'GENERATE_REPORT',
     artifactConfig: { recordingConfig: { autoRecordingGeneration: 'ON' } },
   };
-  let r = await intentar(completa);
-  let nota = 'completa';
-  if (!r.ok) { r = await intentar({ accessType: 'OPEN', entryPointAccess: 'ALL', attendanceReportGenerationType: 'GENERATE_REPORT' }); nota = 'sin grabación ni moderación'; }
-  if (!r.ok) { r = await intentar({ accessType: 'OPEN' }); nota = 'solo acceso abierto'; }
+  const errores: string[] = [];
+  const probar = async (config: Record<string, unknown>, n: string) => {
+    const r = await intentar(config);
+    if (!r.ok) errores.push(`${n}: ${(await r.clone().json().catch(() => ({})))?.error?.message ?? r.status}`);
+    return r;
+  };
+  let r = await probar(completa, 'completa');
+  let nota = 'completa (controles del anfitrión, solo anfitrión presenta, asistencia, grabación)';
+  const { attendanceReportGenerationType, ...sinAsistencia } = completa;
+  if (!r.ok) { r = await probar(sinAsistencia, 'sin asistencia'); nota = 'controles del anfitrión y grabación, sin reporte de asistencia'; }
+  if (!r.ok) { const { artifactConfig, ...basica } = sinAsistencia; r = await probar(basica, 'sin grabación'); nota = 'controles del anfitrión, sin asistencia ni grabación'; }
+  if (!r.ok) { r = await probar({ accessType: 'OPEN', entryPointAccess: 'ALL' }, 'sin moderación'); nota = 'sin controles del anfitrión'; }
+  if (!r.ok) { r = await probar({ accessType: 'OPEN' }, 'solo abierto'); nota = 'solo acceso abierto'; }
   const j = await r.json();
-  if (!r.ok) throw new Error(`meet: ${j.error?.message ?? r.status}`);
-  return { name: j.name as string, uri: j.meetingUri as string, nota };
+  if (!r.ok) throw new Error(`meet: ${errores.join(' | ')}`);
+  return { name: j.name as string, uri: j.meetingUri as string, nota: errores.length ? `${nota} — ${errores.join(' | ')}` : nota };
 }
 
 async function crearEvento(token: string, organizador: string, c: any, uri: string) {
@@ -90,6 +105,7 @@ Deno.serve(async (req) => {
   if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
   const body = await req.json().catch(() => ({}));
   const solo: string | null = body.fecha ?? null;
+  const reconfigurar = body.reconfigurar === true;
 
   const [org] = await sql`select valor from comunidad.ajustes where clave = 'organizador_meet'`;
   const organizador = org?.valor ?? 'rodrigo@canseco.mx';
@@ -100,8 +116,18 @@ Deno.serve(async (req) => {
   const resultados: unknown[] = [];
   let token: string | null = null;
   for (const c of clases) {
-    const [ses] = await sql`select id, meet_url, google_space from comunidad.sesiones where id = comunidad.asegura_sesion(${c.fecha}::date, ${c.slug}, ${c.titulo})`;
-    if (ses.google_space && ses.meet_url) { resultados.push({ fecha: c.fecha, estado: 'ya_tenia', meet_url: ses.meet_url }); continue; }
+    // Primero asegura la fila (insert) y luego la lee: en una sola consulta la fila nueva no es visible.
+    const [{ id }] = await sql`select comunidad.asegura_sesion(${c.fecha}::date, ${c.slug}, ${c.titulo}) as id`;
+    const [ses] = await sql`select id, meet_url, google_space from comunidad.sesiones where id = ${id}`;
+    if (ses.google_space && ses.meet_url) {
+      if (!reconfigurar) { resultados.push({ fecha: c.fecha, estado: 'ya_tenia', meet_url: ses.meet_url }); continue; }
+      try {
+        token ??= await tokenGoogle(organizador);
+        const sala = await crearSala(token, ses.google_space);
+        resultados.push({ fecha: c.fecha, estado: 'reconfigurada', meet_url: ses.meet_url, config: sala.nota });
+      } catch (e) { resultados.push({ fecha: c.fecha, estado: 'error', error: (e as Error).message }); }
+      continue;
+    }
     try {
       token ??= await tokenGoogle(organizador);
       const sala = await crearSala(token);
