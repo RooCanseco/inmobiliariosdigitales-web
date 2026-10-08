@@ -11,6 +11,7 @@ import generacion from '../assets/comunidad-generacion.jpg';
 import clase from '../assets/comunidad-clase.jpg';
 import audiencia from '../assets/comunidad-audiencia.jpg';
 import auditorio from '../assets/comunidad-auditorio.jpg';
+import expoSala from '../assets/expo-sala.jpg';
 import speaker from '../assets/speaker.jpg';
 
 const clases = await getClases();
@@ -20,7 +21,7 @@ const fotos = [
   { src: generacion, alt: 'Generación de un taller del sector inmobiliario con sus constancias', cls: 'f2', pos: '50% 50%' },
   { src: clase, alt: 'Clase presencial sobre marketing inmobiliario', cls: 'f3', pos: '60% 40%' },
   { src: audiencia, alt: 'Asistentes atentos a una conferencia', cls: 'f4', pos: '50% 50%' },
-  { src: auditorio, alt: 'Conferencia en auditorio', cls: 'f5', pos: '50% 50%' },
+  { src: expoSala, alt: 'Sala llena en una conferencia del sector inmobiliario', cls: 'f5', pos: '45% 50%' },
 ]
 const marquee = ['Clase en vivo cada jueves', 'Clases grabadas', 'Casos reales con datos', 'Herramientas de IA aplicables', 'México y Latinoamérica', '100 % gratis'];
 const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
