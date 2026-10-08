@@ -34,7 +34,7 @@ const schema = [
         </div>
       )}
 
-      {proximas.length > 0 && (<><h2>Próximas</h2><div class="grid">{proximas.map((c) => <ClassCard clase={c} />)}</div></>)}
+      {proximas.length > 0 && (<><h2>Próximas</h2><div class="grid">{proximas.map((c, i) => <ClassCard clase={c} atenuada={i > 0} />)}</div></>)}
       {pasadas.length > 0 && (<><h2>Grabadas</h2><div class="grid">{pasadas.map((c) => <ClassCard clase={c} />)}</div></>)}
     </div>
   </section>

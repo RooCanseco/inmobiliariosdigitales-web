@@ -5,7 +5,7 @@ import ClassCover from './ClassCover.astro';
 import ClassCard from './ClassCard.astro';
 import RegisterForm from './RegisterForm.astro';
 import { CLASE } from '../data/site';
-import { labels, calendarLinks, horasHTML } from '../lib/clase';
+import { labels, horasHTML } from '../lib/clase';
 import type { Clase } from '../lib/clases';
 
 interface Props { clase: Clase; siguiente: Clase | null; similares: Clase[] }
@@ -15,7 +15,6 @@ const d = clase.data;
 const l = labels(clase.start);
 const mes = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, month: 'short' }).format(clase.start).replace('.', '').toUpperCase();
 const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'numeric' }).format(clase.start);
-const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliariosdigitales.com/clases/${clase.slug}`);
 ---
 <section class="cl">
   <div class="wrap">
@@ -76,9 +75,8 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
             <RegisterForm clase={clase.slug} fecha={d.fecha} titulo={d.titulo} />
             <div class="tz"><p>La hora en tu país</p><ul class="horas" set:html={horasHTML(l.paises)} /></div>
             {siguiente && siguiente.start > clase.start && (
-              <a class="nextup" href={`/clases/${siguiente.slug}`}><small>Después de esta clase</small><b>{siguiente.data.titulo}</b><span>{labels(siguiente.start).fecha} · Regístrate a la comunidad y no te la pierdas →</span></a>
+              <div class="nextup"><small>Después de esta clase</small><b>{siguiente.data.titulo}</b><span>{labels(siguiente.start).fecha} · Al registrarte entras a la comunidad y te avisamos de cada clase.</span></div>
             )}
-            <div class="addcal"><a href={cal.google} target="_blank" rel="noopener">+ Google Calendar</a><a href={cal.ics} download="clase.ics">+ Apple u Outlook</a></div>
           </div>
         ) : (
           <div class="box">
@@ -97,7 +95,7 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
       </a>
     )}
 
-    {similares.length > 0 && (
+    {clase.pasada && similares.length > 0 && (
       <div class="more">
         <h2>Más clases</h2>
         <div class="more__grid">{similares.map((c) => <ClassCard clase={c} />)}</div>
@@ -178,8 +176,6 @@ const cal = calendarLinks(clase.start, clase.end, d.titulo, `https://inmobiliari
   .nextup small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
   .nextup b { font-size: 15px; line-height: 1.25; }
   .nextup span { font-size: 12px; color: var(--muted); }
-  .addcal { display: flex; justify-content: center; gap: 16px; font-size: 13px; font-weight: 600; }
-  .addcal a { color: var(--muted); }
   .full { width: 100%; }
   .more { margin-top: clamp(48px, 7vw, 80px); display: grid; gap: 24px; }
   .more h2 { font-size: clamp(26px, 3vw, 36px); }

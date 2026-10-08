@@ -2,12 +2,13 @@
 import ClassCover from './ClassCover.astro';
 import { labels } from '../lib/clase';
 import type { Clase } from '../lib/clases';
-interface Props { clase: Clase; destacada?: boolean }
-const { clase } = Astro.props;
+// atenuada: clase futura que no es la siguiente (se ve, pero sin competir con la que sigue).
+interface Props { clase: Clase; destacada?: boolean; atenuada?: boolean }
+const { clase, atenuada = false } = Astro.props;
 const l = labels(clase.start);
-const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : 'Próxima';
+const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : atenuada ? 'Próximamente' : 'La siguiente';
 ---
-<a href={`/clases/${clase.slug}`} class="cc" data-tema={clase.data.tema}>
+<a href={`/clases/${clase.slug}`} class:list={['cc', { 'cc--off': atenuada }]} data-tema={clase.data.tema}>
   <ClassCover size="sm" titulo={clase.data.titulo} tema={clase.data.tema} fecha={`${l.fecha} · ${l.hora}`} ponente={clase.data.ponente} />
   <div class="cc__meta">
     <span class:list={['cc__st', { 'cc__st--up': !clase.pasada }]}>{estado}</span>
@@ -15,7 +16,7 @@ const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : 
   </div>
   <h3>{clase.data.titulo}</h3>
   <p>{clase.data.resumen}</p>
-  <span class="cc__go">{clase.pasada ? (clase.data.youtubeId ? 'Ver la clase' : 'Ver detalles') : 'Reservar mi lugar'} →</span>
+  <span class="cc__go">{clase.pasada ? (clase.data.youtubeId ? 'Ver la clase' : 'Ver detalles') : atenuada ? 'Ver de qué trata' : 'Reservar mi lugar'} →</span>
 </a>
 <style>
   .cc { display: grid; gap: 12px; align-content: start; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 22px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
@@ -23,6 +24,9 @@ const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : 
   .cc__meta { display: flex; gap: 8px; padding-inline: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
   .cc__meta span { background: var(--bg); padding: 4px 10px; border-radius: 999px; }
   .cc__st--up { background: var(--red-soft) !important; color: var(--red); }
+  .cc--off { opacity: .55; filter: grayscale(.6); }
+  .cc--off:hover { opacity: .8; }
+  .cc--off .cc__st--up { background: var(--bg) !important; color: var(--muted); }
   .cc h3 { font-size: 19px; letter-spacing: -0.02em; line-height: 1.2; padding-inline: 8px; }
   .cc p { font-size: 14px; color: var(--muted); padding-inline: 8px; }
   .cc__go { font-weight: 700; font-size: 14px; color: var(--navy); padding-inline: 8px; }

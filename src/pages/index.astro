@@ -109,7 +109,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
         </ol>
         <ul class="creds">
           <li><b>Top 3</b><span>en ventas de Mérida, dos años seguidos (Softec)</span></li>
-          <li><b>9 de 10</b><span>casas de ~US$1 M vendidas desde preventa</span></li>
+          <li><b>9 de 10</b><span>casas de ~US$1 M vendidas desde preventa, en 13 meses</span></li>
           <li><b>5 semanas</b><span>para vender dos casas de ~US$500 mil</span></li>
         </ul>
         <a href={SITE.host.url} class="btn btn--ghost">Conoce al ponente</a>
@@ -128,7 +128,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
           </div>
           <a href="/clases" class="btn btn--ghost">Ver todas las clases →</a>
         </div>
-        <div class="libgrid">{destacadas.map((c) => <ClassCard clase={c} />)}</div>
+        <div class="libgrid">{destacadas.map((c) => <ClassCard clase={c} atenuada={!c.pasada && c.slug !== destacadas.find((x) => !x.pasada)?.slug} />)}</div>
       </div>
     </section>
   )}
