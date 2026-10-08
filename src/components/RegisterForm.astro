@@ -36,6 +36,11 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   </div>
   <input class="hp" name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <button class="btn btn--red rf__btn" type="submit">Reservar mi lugar gratis</button>
+  <div class="rf__ya" hidden>
+    <b>Ya tienes tu lugar en esta clase.</b>
+    <span>Este WhatsApp ya está registrado. ¿Te reenviamos tu acceso a <span class="rf__mail"></span>?</span>
+    <button type="button" class="btn btn--navy rf__reenviar">Reenviarme mi acceso</button>
+  </div>
   <p class="rf__note" role="status">Al registrarte entras a la comunidad: te avisamos de cada clase por WhatsApp y correo. Aceptas el <a href="/aviso-de-privacidad" rel="nofollow">aviso de privacidad</a>.</p>
 </form>
 
@@ -91,7 +96,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
 
     btn.disabled = true;
     note.textContent = 'Reservando tu lugar…';
-    let res: { ok: boolean; token?: string; calificado?: boolean; error?: string } = { ok: false };
+    let res: { ok: boolean; token?: string; calificado?: boolean; error?: string; ya_registrado?: boolean; correo?: string } = { ok: false };
     try {
       const r = await fetch(`${db.url}/rest/v1/rpc/id_registrar`, {
         method: 'POST',
@@ -104,6 +109,28 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
     if (!res.ok) {
       btn.disabled = false;
       note.textContent = (res.error && msg[res.error]) || 'No pudimos registrar tu lugar. Intenta de nuevo en un momento.';
+      return;
+    }
+
+    // Ya tenía lugar: no se vuelve a medir ni se muestra su enlace; se ofrece reenviarlo a su correo registrado.
+    if (res.ya_registrado) {
+      btn.hidden = true; note.textContent = '';
+      const ya = form.querySelector('.rf__ya') as HTMLElement;
+      (ya.querySelector('.rf__mail') as HTMLElement).textContent = res.correo ?? 'tu correo';
+      ya.hidden = false;
+      const re = ya.querySelector('.rf__reenviar') as HTMLButtonElement;
+      re.onclick = async () => {
+        re.disabled = true; re.textContent = 'Enviando…';
+        try {
+          await fetch(`${db.url}/rest/v1/rpc/id_reenviar_acceso`, {
+            method: 'POST',
+            headers: { apikey: db.key, Authorization: `Bearer ${db.key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p: { lada: body.lada, whatsapp: body.whatsapp, fecha } }),
+          });
+        } catch {}
+        re.hidden = true;
+        note.textContent = `Listo. Te reenviamos tu acceso a ${res.correo ?? 'tu correo'}; llega en un par de minutos (revisa también spam).`;
+      };
       return;
     }
 
@@ -128,4 +155,6 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   .rf select, .rf input { min-width: 0; max-width: 100%; }
   .rf__btn { width: 100%; padding-block: 17px; font-size: 17px; }
   .rf__note { font-size: 13px; color: var(--muted); text-align: center; }
+  .rf__ya { display: grid; gap: 10px; background: var(--red-soft); border-radius: 16px; padding: 16px; font-size: 15px; }
+  .rf__ya[hidden], .rf__btn[hidden] { display: none; }
 </style>

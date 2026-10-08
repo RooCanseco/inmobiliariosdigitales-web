@@ -1,7 +1,7 @@
 // API del panel interno de Inmobiliarios Digitales (Supabase Edge Function, Deno).
 //
 // Acceso: correo autorizado (comunidad.admins) → código de 6 dígitos por Resend → token de sesión (12 h).
-// Todo lo demás exige `Authorization: Bearer <token>`. Secretos: RESEND_API_KEY.
+// Todo lo demás exige `Authorization: Bearer <token>`. Secretos: RESEND_API_KEY; para contestar chats, ZERNIO_API_KEY y ZERNIO_ACCOUNT_ID.
 
 import postgres from 'npm:postgres@3';
 
@@ -84,6 +84,7 @@ async function resumen() {
           (select count(*) from comunidad.registros r where r.sesion_id = s.id)::int as registros,
           (select count(*) from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id where r.sesion_id = s.id and c.calificado)::int as calificados,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id and r.fuente = 'whatsapp')::int as por_whatsapp,
+          (select count(*) from comunidad.registros r where r.sesion_id = s.id and r.fuente is distinct from 'whatsapp')::int as por_landing,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.clic_en is not null)::int as entraron,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.minutos is not null)::int as con_minutos,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.presente_en_invitacion)::int as en_invitacion,
@@ -109,7 +110,7 @@ async function resumen() {
   // Une las clases del sitio (aunque aún no tengan registros) con las sesiones de la base.
   const porFecha = new Map(sesiones.map((s: any) => [String(s.fecha instanceof Date ? s.fecha.toISOString().slice(0, 10) : s.fecha).slice(0, 10), s]));
   for (const c of lista) {
-    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
+    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, por_landing: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
     else { const s: any = porFecha.get(c.fecha); s.titulo ??= c.titulo; s.slug ??= c.slug; }
   }
   const todas = [...porFecha.values()].sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
@@ -120,13 +121,92 @@ async function registros(fecha: string | null) {
   return await sql`
     select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en,
            r.creado_en as registrado_en, r.fuente, s.fecha, a.clic_en, a.entrada, a.minutos, a.presente_en_invitacion, a.nombre_meet,
-           (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' order by m.actualizado_en desc limit 1) as correo_confirmacion
+           (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'email' order by m.actualizado_en desc limit 1) as correo_confirmacion,
+           (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'whatsapp' order by m.actualizado_en desc limit 1) as wa_confirmacion
       from comunidad.registros r
       join comunidad.contactos c on c.id = r.contacto_id
       join comunidad.sesiones s on s.id = r.sesion_id
       left join comunidad.asistencias a on a.contacto_id = c.id and a.sesion_id = s.id
      where (${fecha}::date is null or s.fecha = ${fecha}::date)
      order by r.creado_en desc limit 2000`;
+}
+
+// ---------------------------------------------------------------------------
+// Chats de WhatsApp (bandeja unificada) y mensajes
+
+async function chats() {
+  return await sql`
+    select v.whatsapp, v.nombre_perfil, v.pausado, c.nombre, c.perfil, c.calificado,
+           u.texto as ultimo, u.en as ultimo_en, u.de as ultimo_de,
+           (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = v.whatsapp) as ultimo_entrante,
+           (select count(*) from comunidad.entrantes e where e.whatsapp = v.whatsapp and not e.procesado)::int as sin_responder
+      from comunidad.conversaciones v
+      left join comunidad.contactos c on c.whatsapp = v.whatsapp
+      left join lateral (
+        select texto, en, de from (
+          select texto, recibido_en as en, 'contacto' as de from comunidad.entrantes where whatsapp = v.whatsapp
+          union all
+          select texto, enviado_en, coalesce(autor, 'agente') from comunidad.mensajes
+           where whatsapp = v.whatsapp and canal = 'whatsapp' and texto is not null
+        ) x order by en desc nulls last limit 1) u on true
+     order by v.pausado desc, coalesce(u.en, v.actualizado_en) desc
+     limit 300`;
+}
+
+async function chat(whatsapp: string) {
+  return await sql`
+    select * from (
+      select 'contacto' as autor, texto, recibido_en as en, null as estado, null as plantilla
+        from comunidad.entrantes where whatsapp = ${whatsapp}
+      union all
+      select coalesce(autor, 'agente'), coalesce(texto, '[Plantilla: ' || plantilla || ']'), coalesce(enviado_en, enviar_en), estado, plantilla
+        from comunidad.mensajes where whatsapp = ${whatsapp} and canal = 'whatsapp'
+    ) x order by en limit 500`;
+}
+
+async function enviarChat(whatsapp: string, texto: string) {
+  const [v] = await sql`select v.conversacion_id, (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = v.whatsapp) as ultimo
+                          from comunidad.conversaciones v where v.whatsapp = ${whatsapp}`;
+  if (!v?.conversacion_id) return { ok: false, error: 'Esta conversación todavía no está conectada con WhatsApp.' };
+  if (!v.ultimo || Date.now() - +new Date(v.ultimo) > 24 * 3600_000) {
+    return { ok: false, error: 'Pasaron más de 24 horas desde su último mensaje: WhatsApp solo permite escribirle con una plantilla aprobada.' };
+  }
+  if (!Deno.env.get('ZERNIO_API_KEY')) return { ok: false, error: 'Falta conectar Zernio (secretos).' };
+  const r = await fetch(`https://zernio.com/api/v1/inbox/conversations/${encodeURIComponent(v.conversacion_id)}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accountId: Deno.env.get('ZERNIO_ACCOUNT_ID'), message: texto }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const cuerpo = await r.text();
+  let id: string | null = null;
+  try { const j = JSON.parse(cuerpo); id = j?.id ?? j?.messageId ?? j?.data?.id ?? null; } catch { /* sin json */ }
+  // Si contestas tú, el agente se pausa en ese chat y lo pendiente queda atendido.
+  await sql`update comunidad.conversaciones set pausado = true, actualizado_en = now() where whatsapp = ${whatsapp}`;
+  await sql`update comunidad.entrantes set procesado = true where whatsapp = ${whatsapp} and not procesado`;
+  await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)
+            values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), ${whatsapp}, 'whatsapp', 'service', 'servicio', 0.0085,
+                    ${id}, ${r.ok ? 'enviado' : 'fallido'}, ${r.ok ? null : cuerpo.slice(0, 300)}, now(), ${texto}, 'persona')`;
+  return r.ok ? { ok: true } : { ok: false, error: `Zernio respondió ${r.status}` };
+}
+
+// Seguimiento de envíos: por plantilla/canal (programados, enviados, entregados, leídos, fallidos, respondieron) y bitácora.
+async function mensajes() {
+  const [porTipo, bitacora] = await Promise.all([
+    sql`select coalesce(m.plantilla, case when m.autor = 'persona' then 'respuesta_equipo' else 'respuesta_agente' end) as tipo, m.canal,
+               count(*) filter (where m.estado = 'pendiente')::int as programados,
+               count(*) filter (where m.estado in ('enviado', 'entregado', 'leido'))::int as enviados,
+               count(*) filter (where m.estado in ('entregado', 'leido'))::int as entregados,
+               count(*) filter (where m.estado = 'leido')::int as leidos,
+               count(*) filter (where m.estado = 'fallido')::int as fallidos,
+               count(*) filter (where m.plantilla is not null and m.canal = 'whatsapp' and exists (
+                 select 1 from comunidad.entrantes e where e.whatsapp = m.whatsapp and e.recibido_en between m.enviado_en and m.enviado_en + interval '24 hours'))::int as respondieron
+          from comunidad.mensajes m group by 1, 2 order by 1, 2`,
+    sql`select m.id, m.canal, m.plantilla, m.autor, m.estado, m.error, coalesce(m.enviado_en, m.enviar_en) as en, m.whatsapp, c.nombre
+          from comunidad.mensajes m left join comunidad.contactos c on c.id = m.contacto_id
+         order by coalesce(m.enviado_en, m.enviar_en) desc nulls last limit 150`,
+  ]);
+  return { porTipo, bitacora };
 }
 
 // Llama a id-asistencia (importa de Meet y consolida en asistencias).
@@ -205,6 +285,18 @@ Deno.serve(async (req) => {
         if (!p) return json({ ok: false, error: 'participante' }, 404);
         return json(await asistencia({ fecha: String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10), forzar: true }));
       }
+      case 'chats': return json({ ok: true, chats: await chats() });
+      case 'chat': return json({ ok: true, mensajes: await chat(String(b.whatsapp ?? '')) });
+      case 'chat_enviar': {
+        const texto = String(b.texto ?? '').trim().slice(0, 4000);
+        if (!texto) return json({ ok: false, error: 'Escribe un mensaje.' }, 400);
+        return json(await enviarChat(String(b.whatsapp ?? ''), texto));
+      }
+      case 'pausar_chat': {
+        await sql`update comunidad.conversaciones set pausado = true, actualizado_en = now() where whatsapp = ${b.whatsapp}`;
+        return json({ ok: true });
+      }
+      case 'mensajes': return json({ ok: true, ...(await mensajes()) });
       case 'reanudar_chat': {
         await sql`update comunidad.conversaciones set pausado = false, actualizado_en = now() where whatsapp = ${b.whatsapp}`;
         return json({ ok: true });

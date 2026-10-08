@@ -41,69 +41,102 @@ const API = `${DB.url}/functions/v1/id-panel`;
 
   <!-- Panel -->
   <main class="wrap dash" id="dash" hidden>
-    <div class="kpis" id="kpis"><p class="muted">Cargando datos…</p></div>
+    <nav class="tabs" role="tablist" aria-label="Secciones del panel">
+      <button class="tab is-on" role="tab" data-tab="clases">Clases y registros</button>
+      <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
+      <button class="tab" role="tab" data-tab="mensajes">Mensajes</button>
+      <button class="tab" role="tab" data-tab="gasto">Gasto y ajustes</button>
+    </nav>
 
-    <section class="card">
-      <div class="head"><h2>Salas de Google Meet</h2><span class="muted small">Se crean solas cada día a las 9:00 am para las 2 próximas clases (acceso abierto, solo tú presentas, reporte de asistencia).</span></div>
-      <div class="row"><button class="btn btn--navy" id="crear-salas">Crear salas ahora</button><span class="msg" id="salas-msg"></span></div>
-      <details class="mt"><summary class="small">Sala de respaldo (se usa si una clase no tiene sala propia)</summary>
+    <!-- Clases y registros -->
+    <div class="pane" data-pane="clases">
+      <div class="kpis" id="kpis"><p class="muted">Cargando datos…</p></div>
+
+      <section class="card">
+        <div class="head"><h2>Clases</h2><span class="muted small">Arriba la próxima; abajo las siguientes y luego las pasadas.</span></div>
+        <div class="tablewrap"><table id="t-clases"></table></div>
+      </section>
+
+      <section class="card" id="asis" hidden>
+        <div class="head">
+          <h2>Asistencia <span id="asis-de" class="muted small"></span></h2>
+          <div class="row"><button class="btn btn--navy" id="asis-act">Actualizar desde Meet</button><span class="msg" id="asis-msg"></span></div>
+        </div>
+        <p class="muted small">Se importa sola el viernes (9 pm, 11 pm y 9 am). Cada persona se empareja por su nombre en Meet con su registro; si no se pudo, elige a quién corresponde en la columna "Registro".</p>
+        <div class="tablewrap"><table id="t-asis"></table></div>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>Registros <span id="reg-de" class="muted small"></span></h2>
+          <div class="row">
+            <input id="buscar" type="search" placeholder="Buscar nombre, correo o WhatsApp" />
+            <select id="filtro"><option value="">Todos</option><option value="cal">Solo calificados</option><option value="wa">Por WhatsApp</option><option value="landing">Por landing</option></select>
+            <button class="btn btn--ghost" id="csv">Exportar CSV</button>
+          </div>
+        </div>
+        <div class="tablewrap"><table id="t-reg"></table></div>
+      </section>
+
+      <div class="grid2">
+        <section class="card"><div class="head"><h2>Países</h2></div><ul class="bars" id="paises"></ul></section>
+        <section class="card"><div class="head"><h2>Origen</h2></div><ul class="bars" id="origen"></ul></section>
+      </div>
+    </div>
+
+    <!-- Chats -->
+    <div class="pane" data-pane="chats" hidden>
+      <section class="card chats">
+        <aside class="chats__lista">
+          <div class="row chats__filtro">
+            <input id="ch-buscar" type="search" placeholder="Buscar" />
+            <select id="ch-filtro"><option value="">Todos</option><option value="persona">Necesitan persona</option></select>
+          </div>
+          <ul id="ch-lista"></ul>
+        </aside>
+        <div class="chats__conv" id="ch-conv"><p class="muted chats__vacio">Elige un chat de la lista.</p></div>
+      </section>
+    </div>
+
+    <!-- Mensajes -->
+    <div class="pane" data-pane="mensajes" hidden>
+      <section class="card">
+        <div class="head"><h2>Seguimiento de envíos</h2><span class="muted small">Por tipo de mensaje: confirmación, calentamiento, recordatorios, enlace, invitación…</span></div>
+        <div class="tablewrap"><table id="t-msg-tipos"></table></div>
+        <p class="muted small mt">"Respondieron" cuenta a quien escribió (o tocó un botón) en las 24 h siguientes a una plantilla de WhatsApp. Entregados y leídos llegan de WhatsApp en cuanto se conecte Zernio.</p>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Últimos envíos</h2></div>
+        <div class="tablewrap"><table id="t-msg-log"></table></div>
+      </section>
+    </div>
+
+    <!-- Gasto y ajustes -->
+    <div class="pane" data-pane="gasto" hidden>
+      <section class="card">
+        <div class="head"><h2>Gasto</h2><span class="muted small">Lo que suponemos, lo que reporta Meta y lo facturado.</span></div>
+        <div class="tablewrap"><table id="t-gasto"></table></div>
+        <h3>Facturas</h3>
+        <div class="tablewrap"><table id="t-fact"></table></div>
+        <form id="f-fact" class="row">
+          <input id="fa-mes" type="month" required />
+          <select id="fa-prov" required><option value="meta">Meta</option><option value="zernio">Zernio</option><option value="resend">Resend</option><option value="anthropic">Anthropic</option></select>
+          <input id="fa-monto" type="number" step="0.01" min="0" placeholder="Monto USD" required />
+          <input id="fa-notas" placeholder="Notas (opcional)" />
+          <button class="btn btn--navy">Agregar</button>
+        </form>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Salas de Meet</h2><span class="muted small">Se crean solas cada día a las 9:00 am para las 2 próximas clases.</span></div>
+        <div class="row"><button class="btn btn--ghost sm" id="crear-salas">Revisar salas ahora</button><span class="msg" id="salas-msg"></span></div>
         <form id="f-meet" class="row mt">
+          <label class="small muted" for="meet">Sala de respaldo (solo si una clase se quedara sin sala propia)</label>
           <input id="meet" type="url" placeholder="https://meet.google.com/abc-defg-hij" />
           <button class="btn btn--ghost">Guardar</button>
         </form>
         <p class="msg" id="meet-msg"></p>
-      </details>
-    </section>
-
-    <section class="card">
-      <div class="head"><h2>Clases</h2><span class="muted small">Embudo por clase: registro → clic en su enlace → asistencia real en Meet → invitación → solicitud.</span></div>
-      <div class="tablewrap"><table id="t-clases"></table></div>
-    </section>
-
-    <section class="card" id="asis" hidden>
-      <div class="head">
-        <h2>Asistencia en Meet <span id="asis-de" class="muted small"></span></h2>
-        <div class="row"><button class="btn btn--navy" id="asis-act">Actualizar desde Meet</button><span class="msg" id="asis-msg"></span></div>
-      </div>
-      <p class="muted small">Se importa sola el viernes (9 pm, 11 pm y 9 am). Cada persona se empareja por su nombre en Meet con su registro; si no se pudo, elige a quién corresponde.</p>
-      <div class="tablewrap"><table id="t-asis"></table></div>
-    </section>
-
-    <section class="card">
-      <div class="head">
-        <h2>Registros <span id="reg-de" class="muted small"></span></h2>
-        <div class="row">
-          <input id="buscar" type="search" placeholder="Buscar nombre, correo o WhatsApp" />
-          <select id="filtro"><option value="">Todos</option><option value="cal">Solo calificados</option><option value="wa">Por WhatsApp</option><option value="landing">Por landing</option></select>
-          <button class="btn btn--ghost" id="csv">Exportar CSV</button>
-        </div>
-      </div>
-      <div class="tablewrap"><table id="t-reg"></table></div>
-    </section>
-
-    <div class="grid2">
-      <section class="card"><div class="head"><h2>Países</h2></div><ul class="bars" id="paises"></ul></section>
-      <section class="card"><div class="head"><h2>Origen</h2></div><ul class="bars" id="origen"></ul></section>
+      </section>
     </div>
-
-    <section class="card">
-      <div class="head"><h2>WhatsApp: chats con una persona</h2><span class="muted small">El agente se pausó en estos chats. Contesta desde Zernio y reanuda cuando termines.</span></div>
-      <div class="tablewrap"><table id="t-chats"></table></div>
-    </section>
-
-    <section class="card">
-      <div class="head"><h2>Gasto</h2><span class="muted small">Lo que suponemos, lo que reporta Meta y lo facturado.</span></div>
-      <div class="tablewrap"><table id="t-gasto"></table></div>
-      <h3>Facturas</h3>
-      <div class="tablewrap"><table id="t-fact"></table></div>
-      <form id="f-fact" class="row">
-        <input id="fa-mes" type="month" required />
-        <select id="fa-prov" required><option value="meta">Meta</option><option value="zernio">Zernio</option><option value="resend">Resend</option><option value="anthropic">Anthropic</option></select>
-        <input id="fa-monto" type="number" step="0.01" min="0" placeholder="Monto USD" required />
-        <input id="fa-notas" placeholder="Notas (opcional)" />
-        <button class="btn btn--navy">Agregar</button>
-      </form>
-    </section>
   </main>
 
   <script>
@@ -162,28 +195,30 @@ const API = `${DB.url}/functions/v1/id-panel`;
       ($('meet') as HTMLInputElement).value = datos.meet_url ?? '';
 
       const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
-      $('t-clases').innerHTML = `<thead><tr><th>Clase</th><th>Registros</th><th>Calificados</th><th>Por WhatsApp</th><th>Clic en su enlace</th><th>Asistieron (Meet)</th><th>En la invitación</th><th>Clic en aplicar</th><th>Solicitudes</th><th></th></tr></thead><tbody>${
-        datos.sesiones.map((s: any) => {
-          const f = String(s.fecha).slice(0, 10);
+      // Orden: la próxima arriba, luego las futuras (de la más cercana a la más lejana) y al final las pasadas (de la más reciente).
+      const fechaDe = (s: any) => String(s.fecha).slice(0, 10);
+      const futuras = datos.sesiones.filter((s: any) => fechaDe(s) >= hoy).sort((a: any, b: any) => fechaDe(a).localeCompare(fechaDe(b)));
+      const pasadas = datos.sesiones.filter((s: any) => fechaDe(s) < hoy).sort((a: any, b: any) => fechaDe(b).localeCompare(fechaDe(a)));
+      const proxima = futuras[0] ? fechaDe(futuras[0]) : null;
+      $('t-clases').innerHTML = `<thead><tr><th>Clase</th><th>Registros</th><th>Por landing</th><th>Por WhatsApp</th><th>Calificados</th><th>Abrieron su enlace</th><th>Asistieron</th><th>En la invitación</th><th>Clic en aplicar</th><th>Solicitudes</th><th></th></tr></thead><tbody>${
+        [...futuras, ...pasadas].map((s: any) => {
+          const f = fechaDe(s);
           const esHoy = f === hoy;
-          return `<tr><td><b>${fFecha(f)}</b><div class="small muted">${esc(s.titulo ?? '')}</div>${s.meet_url ? `<a class="small" href="${esc(s.meet_url)}" target="_blank" rel="noopener">Sala: ${esc(s.meet_url.replace('https://', ''))}</a>` : s.sala_error ? `<div class="small" style="color:var(--red)">Sala: ${esc(s.sala_error).slice(0, 120)}</div>` : '<div class="small muted">Sala: pendiente</div>'}</td>
-            <td>${s.registros}</td><td>${s.calificados} <small class="muted">${pct(s.calificados, s.registros)}</small></td><td>${s.por_whatsapp}</td>
+          return `<tr class="${f < hoy ? 'pasada' : ''}"><td><b>${fFecha(f)}</b> ${f === proxima ? '<span class="tag ok">Próxima</span>' : f < hoy ? '<span class="tag">Pasada</span>' : ''}<div class="small muted">${esc(s.titulo ?? '')}</div>${s.meet_url ? `<a class="small" href="${esc(s.meet_url)}" target="_blank" rel="noopener">Sala: ${esc(s.meet_url.replace('https://', ''))}</a>` : s.sala_error ? `<div class="small" style="color:var(--red)">Sala: ${esc(s.sala_error).slice(0, 120)}</div>` : '<div class="small muted">Sala: pendiente</div>'}</td>
+            <td><b>${s.registros}</b></td><td>${s.por_landing}</td><td>${s.por_whatsapp}</td><td>${s.calificados} <small class="muted">${pct(s.calificados, s.registros)}</small></td>
             <td>${s.entraron} <small class="muted">${pct(s.entraron, s.registros)}</small></td>
             <td>${s.asistencia_importada_en ? `${s.con_minutos} <small class="muted">${pct(s.con_minutos, s.registros)}</small><div class="small muted">${s.en_meet} en la sala${s.sin_identificar ? ` · <b style="color:var(--red)">${s.sin_identificar} sin identificar</b>` : ''}</div>` : s.asistencia_error ? `<span class="small" style="color:var(--red)">${esc(s.asistencia_error).slice(0, 80)}</span>` : '<span class="muted">—</span>'}</td>
             <td>${s.en_invitacion}</td><td>${s.clic_aplicar}</td><td>${s.solicitudes}</td>
-            <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>${s.google_space && f <= hoy ? `<button class="btn btn--ghost sm" data-asis="${f}">Asistencia</button>` : ''}
+            <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>${s.google_space ? `<button class="btn btn--ghost sm" data-asis="${f}">Asistencia</button>` : ''}
             ${s.invitacion_activada_en ? `<span class="tag ok">Invitación ${fHora(s.invitacion_activada_en)}</span>` : esHoy ? `<button class="btn btn--red sm" data-inv="${f}" data-slug="${esc(s.slug ?? '')}" data-titulo="${esc(s.titulo ?? '')}">Activar invitación</button>` : ''}</td></tr>`;
-        }).join('') || '<tr><td colspan="10" class="muted">Aún no hay clases.</td></tr>'
+        }).join('') || '<tr><td colspan="11" class="muted">Aún no hay clases.</td></tr>'
       }</tbody>`;
 
       const barras = (lista: { k: string; n: number }[]) => { const max = Math.max(1, ...lista.map((x) => x.n)); return lista.map((x) => `<li><span>${esc(x.k)}</span><i style="width:${(x.n / max) * 100}%"></i><b>${x.n}</b></li>`).join('') || '<li class="muted">Sin datos</li>'; };
       $('paises').innerHTML = barras(datos.paises.map((p: any) => ({ k: p.pais, n: p.n })));
       $('origen').innerHTML = barras(datos.origen.map((p: any) => ({ k: p.origen === 'whatsapp' ? 'WhatsApp (agente)' : 'Landing', n: p.n })));
 
-      $('t-chats').innerHTML = `<thead><tr><th>Contacto</th><th>Desde</th><th></th></tr></thead><tbody>${
-        datos.chats.map((c: any) => `<tr><td><b>${esc(c.nombre ?? c.nombre_perfil ?? '')}</b><div class="small muted">${esc(c.whatsapp)}</div></td><td>${fHora(c.actualizado_en)}</td>
-          <td class="acts"><a class="btn btn--ghost sm" target="_blank" rel="noopener" href="https://wa.me/${esc(c.whatsapp.replace('+', ''))}">Abrir chat</a><button class="btn btn--navy sm" data-reanudar="${esc(c.whatsapp)}">Reanudar agente</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Ningún chat pausado.</td></tr>'
-      }</tbody>`;
+      $('b-chats').textContent = String(datos.chats.length); $('b-chats').hidden = !datos.chats.length;
 
       $('t-gasto').innerHTML = `<thead><tr><th>Mes</th><th>Canal</th><th>Mensajes</th><th>Fallidos</th><th>Supuesto</th><th>Reportado por Meta</th><th>Diferencia</th></tr></thead><tbody>${
         datos.gasto.map((g: any) => `<tr><td>${g.mes}</td><td>${g.canal}</td><td>${g.mensajes}</td><td>${g.fallidos}</td><td>${usd(g.supuesto)}</td><td>${g.canal === 'whatsapp' ? usd(g.reportado) : '—'}</td><td>${g.canal === 'whatsapp' ? usd(g.reportado - g.supuesto) : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Sin envíos todavía.</td></tr>'
@@ -208,13 +243,18 @@ const API = `${DB.url}/functions/v1/id-panel`;
       return filas.filter((x) => (!q || `${x.nombre} ${x.correo} ${x.whatsapp}`.toLowerCase().includes(q))
         && (!f || (f === 'cal' && x.calificado) || (f === 'wa' && x.fuente === 'whatsapp') || (f === 'landing' && x.fuente !== 'whatsapp')));
     }
+    const estadoEnvio = (canal: string, e: string | null) => {
+      const [cls, txt] = e === 'leido' ? ['ok', 'leído'] : e === 'entregado' ? ['ok', 'entregado'] : e === 'enviado' ? ['ok', 'enviado']
+        : e === 'fallido' ? ['bad', 'falló'] : e === 'pendiente' ? ['', 'en cola'] : ['', 'sin enviar'];
+      return `<span class="tag ${cls}">${canal}: ${txt}</span>`;
+    };
     function pintarRegistros() {
       const v = visibles();
-      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Correo</th><th>Asistencia</th></tr></thead><tbody>${
+      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Confirmación</th><th>Asistencia</th></tr></thead><tbody>${
         v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
           <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
           <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
-          <td>${fHora(x.registrado_en)}</td><td>${x.correo_confirmacion === 'enviado' ? '<span class="tag ok">Enviado</span>' : x.correo_confirmacion === 'fallido' ? '<span class="tag bad">Falló</span>' : '<span class="tag">Pendiente</span>'}</td>
+          <td>${fHora(x.registrado_en)}</td><td class="conf">${estadoEnvio('Correo', x.correo_confirmacion)}${estadoEnvio('WhatsApp', x.wa_confirmacion)}</td>
           <td>${x.minutos != null ? `<b>${x.minutos} min</b>${x.presente_en_invitacion ? ' <span class="tag ok">En la invitación</span>' : ''}<div class="small muted">${fHora(x.entrada ?? x.clic_en)}</div>` : x.clic_en ? `Clic ${fHora(x.clic_en)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Sin registros.</td></tr>'
       }</tbody>`;
     }
@@ -222,7 +262,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     $('filtro').addEventListener('change', pintarRegistros);
 
     $('csv').addEventListener('click', () => {
-      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
+      const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'wa_confirmacion', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
       const csv = [cols.join(','), ...visibles().map((x) => cols.map((c) => `"${String(x[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -237,7 +277,6 @@ const API = `${DB.url}/functions/v1/id-panel`;
       if (b.dataset.inv && confirm('¿Activar la invitación para esta clase? Queda registrada la hora exacta.')) {
         b.disabled = true; await api('activar_invitacion', { fecha: b.dataset.inv, slug: b.dataset.slug, titulo: b.dataset.titulo }); await cargar();
       }
-      if (b.dataset.reanudar) { b.disabled = true; await api('reanudar_chat', { whatsapp: b.dataset.reanudar }); await cargar(); }
     });
 
     // ---- Asistencia en Meet
@@ -254,7 +293,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         (r.participantes ?? []).map((p: any) => `<tr><td><b>${esc(p.nombre ?? 'Sin nombre')}</b><div class="small muted">${p.tipo === 'google' ? 'Cuenta de Google' : p.tipo === 'telefono' ? 'Teléfono' : 'Sin cuenta'}</div></td>
           <td>${fHora(p.entrada)}</td><td>${p.minutos ?? '—'}</td><td>${p.en_invitacion ? 'Sí' : '—'}</td>
           <td>${p.coincidencia === 'anfitrion' ? '—' : `<select data-vincular="${p.id}">${opciones(p.contacto_id)}</select>`}</td><td>${etiqueta(p)}</td></tr>`).join('')
-        || '<tr><td colspan="6" class="muted">Sin datos de Meet todavía. Usa "Actualizar desde Meet" después de la clase.</td></tr>'
+        || `<tr><td colspan="6" class="muted">${fecha > new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }) ? 'La clase todavía no ocurre. Aquí verás quién entró y cuántos minutos estuvo.' : 'Sin datos de Meet todavía. Usa "Actualizar desde Meet" después de la clase.'}</td></tr>`
       }</tbody>`;
     }
     $('asis-act').addEventListener('click', async (e) => {
@@ -275,10 +314,10 @@ const API = `${DB.url}/functions/v1/id-panel`;
     });
 
     $('crear-salas').addEventListener('click', async (e) => {
-      const b = e.currentTarget as HTMLButtonElement; b.disabled = true; $('salas-msg').textContent = 'Creando…';
+      const b = e.currentTarget as HTMLButtonElement; b.disabled = true; $('salas-msg').textContent = 'Revisando…';
       const r = await api('crear_salas');
       const res = (r.resultados ?? []) as any[];
-      $('salas-msg').textContent = res.length ? res.map((x) => `${fFecha(x.fecha)}: ${x.estado === 'error' ? 'error' : x.estado === 'ya_tenia' ? 'ya tenía sala' : 'creada ✓'}`).join(' · ') : (r.error ?? 'Sin clases próximas');
+      $('salas-msg').textContent = res.length ? res.map((x) => `${fFecha(x.fecha)}: ${x.estado === 'error' ? 'error' : x.estado === 'ya_tenia' ? 'lista ✓' : 'creada ✓'}`).join(' · ') : (r.error ?? 'Sin clases próximas');
       b.disabled = false; await cargar();
     });
     $('f-meet').addEventListener('submit', async (e) => {
@@ -292,7 +331,104 @@ const API = `${DB.url}/functions/v1/id-panel`;
       if (r.ok) { (e.target as HTMLFormElement).reset(); await cargar(); }
     });
 
-    if (token) iniciar().catch(() => {});
+    // ---- Pestañas
+    let pestana = 'clases';
+    function abrirPestana(t: string) {
+      pestana = t;
+      document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === t));
+      document.querySelectorAll<HTMLElement>('.pane').forEach((p) => (p.hidden = p.dataset.pane !== t));
+      try { localStorage.setItem('id-panel-tab', t); } catch {}
+      if (t === 'chats') cargarChats();
+      if (t === 'mensajes') cargarMensajes();
+    }
+    document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.addEventListener('click', () => abrirPestana(b.dataset.tab!)));
+
+    // ---- Chats (bandeja unificada de WhatsApp)
+    let chatsLista: any[] = [], chatSel: string | null = null;
+    const quien: Record<string, string> = { contacto: '', agente: 'Agente', persona: 'Tú / equipo', sistema: 'Automático' };
+    async function cargarChats() {
+      const r = await api('chats');
+      chatsLista = r.chats ?? [];
+      pintarListaChats();
+      if (chatSel) await abrirChat(chatSel, false);
+    }
+    function pintarListaChats() {
+      const q = ($('ch-buscar') as HTMLInputElement).value.trim().toLowerCase();
+      const f = ($('ch-filtro') as HTMLSelectElement).value;
+      const v = chatsLista.filter((c) => (!f || c.pausado) && (!q || `${c.nombre ?? ''} ${c.nombre_perfil ?? ''} ${c.whatsapp}`.toLowerCase().includes(q)));
+      $('ch-lista').innerHTML = v.map((c) => `<li><button class="ch ${c.whatsapp === chatSel ? 'is-on' : ''}" data-chat="${esc(c.whatsapp)}">
+          <span class="ch__top"><b>${esc(c.nombre ?? c.nombre_perfil ?? c.whatsapp)}</b><small>${c.ultimo_en ? fHora(c.ultimo_en) : ''}</small></span>
+          <span class="ch__txt">${c.ultimo_de && c.ultimo_de !== 'contacto' ? `${quien[c.ultimo_de] ?? ''}: ` : ''}${esc(String(c.ultimo ?? '').slice(0, 80))}</span>
+          <span class="ch__tags">${c.pausado ? '<span class="tag bad">Necesita persona</span>' : '<span class="tag">Agente</span>'}${c.sin_responder ? ` <span class="tag ok">${c.sin_responder} nuevo${c.sin_responder > 1 ? 's' : ''}</span>` : ''}</span>
+        </button></li>`).join('') || '<li class="muted small">Sin chats todavía. Aparecerán aquí en cuanto se conecte Zernio.</li>';
+    }
+    async function abrirChat(wa: string, desplazar = true) {
+      chatSel = wa; pintarListaChats();
+      const c = chatsLista.find((x) => x.whatsapp === wa) ?? { whatsapp: wa };
+      const r = await api('chat', { whatsapp: wa });
+      const ventana = c.ultimo_entrante && Date.now() - +new Date(c.ultimo_entrante) < 24 * 3600_000;
+      $('ch-conv').innerHTML = `
+        <div class="conv__head">
+          <div><b>${esc(c.nombre ?? c.nombre_perfil ?? wa)}</b> ${c.calificado ? '<span class="tag ok">Calificado</span>' : ''}<div class="small muted">${esc(wa)}${c.perfil ? ' · ' + esc(c.perfil) : ''}</div></div>
+          <div class="row">${c.pausado
+            ? '<span class="tag bad">Agente en pausa</span><button class="btn btn--navy sm" id="ch-reanudar">Reanudar agente</button>'
+            : '<span class="tag">Responde el agente</span><button class="btn btn--ghost sm" id="ch-pausar">Tomar el chat</button>'}</div>
+        </div>
+        <div class="conv__msgs" id="ch-msgs">${(r.mensajes ?? []).map((m: any) => `<div class="msg-b ${m.autor === 'contacto' ? 'in' : 'out'} ${m.autor}">
+            ${m.autor !== 'contacto' ? `<small>${quien[m.autor] ?? m.autor}${m.plantilla ? ' · plantilla ' + esc(m.plantilla) : ''}</small>` : ''}
+            <span>${esc(m.texto ?? '').replace(/\n/g, '<br>')}</span>
+            <small class="t">${fHora(m.en)}${m.estado === 'fallido' ? ' · <b style="color:var(--red)">no se envió</b>' : m.estado === 'leido' ? ' · leído' : m.estado === 'entregado' ? ' · entregado' : ''}</small>
+          </div>`).join('') || '<p class="muted small">Sin mensajes.</p>'}</div>
+        <form class="conv__form" id="ch-form">
+          <textarea id="ch-texto" rows="2" placeholder="${ventana ? 'Escribe tu respuesta… (al enviar, el agente se pausa en este chat)' : 'Pasaron más de 24 h desde su último mensaje: solo se le puede escribir con una plantilla.'}" ${ventana ? '' : 'disabled'}></textarea>
+          <button class="btn btn--red" ${ventana ? '' : 'disabled'}>Enviar</button>
+        </form>
+        <p class="msg" id="ch-msg"></p>`;
+      const box = $('ch-msgs'); box.scrollTop = box.scrollHeight;
+      if (desplazar) $('ch-conv').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    $('ch-lista').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('[data-chat]') as HTMLElement | null; if (b) abrirChat(b.dataset.chat!); });
+    $('ch-buscar').addEventListener('input', pintarListaChats);
+    $('ch-filtro').addEventListener('change', pintarListaChats);
+    $('ch-conv').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest('button'); if (!b || !chatSel) return;
+      if (b.id === 'ch-reanudar') { b.disabled = true; await api('reanudar_chat', { whatsapp: chatSel }); await cargarChats(); await cargar(); }
+      if (b.id === 'ch-pausar') { b.disabled = true; await api('pausar_chat', { whatsapp: chatSel }); await cargarChats(); await cargar(); }
+    });
+    $('ch-conv').addEventListener('submit', async (e) => {
+      e.preventDefault(); if (!chatSel) return;
+      const t = $('ch-texto') as HTMLTextAreaElement; const texto = t.value.trim(); if (!texto) return;
+      t.disabled = true; $('ch-msg').textContent = 'Enviando…';
+      const r = await api('chat_enviar', { whatsapp: chatSel, texto });
+      if (!r.ok) { t.disabled = false; $('ch-msg').textContent = r.error ?? 'No se pudo enviar.'; return; }
+      await cargarChats(); await cargar();
+    });
+    // Mientras la pestaña de chats está abierta, se actualiza sola cada 15 s.
+    setInterval(() => { if (token && pestana === 'chats' && document.visibilityState === 'visible' && !($('ch-texto') as HTMLTextAreaElement | null)?.value) cargarChats(); }, 15000);
+
+    // ---- Mensajes (seguimiento de envíos)
+    const nombreTipo: Record<string, string> = {
+      confirmacion: 'Confirmación de registro', calentamiento: 'Calentamiento diario', recordatorio_dia: 'Recordatorio un día antes',
+      recordatorio_hora: 'Recordatorio una hora antes', enlace: 'Enlace 6:50 pm', invitacion: 'Invitación', gracias: 'Gracias por asistir',
+      te_la_perdiste: 'Te la perdiste', respuesta_agente: 'Respuestas del agente', respuesta_equipo: 'Respuestas del equipo',
+    };
+    async function cargarMensajes() {
+      const r = await api('mensajes');
+      $('t-msg-tipos').innerHTML = `<thead><tr><th>Mensaje</th><th>Canal</th><th>En cola</th><th>Enviados</th><th>Entregados</th><th>Leídos</th><th>Fallidos</th><th>Respondieron</th></tr></thead><tbody>${
+        (r.porTipo ?? []).map((m: any) => `<tr><td><b>${esc(nombreTipo[m.tipo] ?? m.tipo)}</b></td><td>${m.canal === 'email' ? 'Correo' : 'WhatsApp'}</td>
+          <td>${m.programados}</td><td>${m.enviados}</td><td>${m.canal === 'whatsapp' ? m.entregados : '—'}</td><td>${m.canal === 'whatsapp' ? m.leidos : '—'}</td>
+          <td>${m.fallidos ? `<b style="color:var(--red)">${m.fallidos}</b>` : 0}</td><td>${m.canal === 'whatsapp' && !m.tipo.startsWith('respuesta') ? `${m.respondieron} <small class="muted">${pct(m.respondieron, m.enviados)}</small>` : '—'}</td></tr>`).join('')
+        || '<tr><td colspan="8" class="muted">Sin envíos todavía.</td></tr>'
+      }</tbody>`;
+      $('t-msg-log').innerHTML = `<thead><tr><th>Cuándo</th><th>Para</th><th>Mensaje</th><th>Canal</th><th>Estado</th></tr></thead><tbody>${
+        (r.bitacora ?? []).map((m: any) => `<tr><td>${fHora(m.en)}</td><td><b>${esc(m.nombre ?? '')}</b><div class="small muted">${esc(m.whatsapp ?? '')}</div></td>
+          <td>${esc(nombreTipo[m.plantilla ?? (m.autor === 'persona' ? 'respuesta_equipo' : 'respuesta_agente')] ?? m.plantilla)}</td><td>${m.canal === 'email' ? 'Correo' : 'WhatsApp'}</td>
+          <td>${estadoEnvio('', m.estado).replace(': ', '')}${m.error ? `<div class="small" style="color:var(--red)">${esc(m.error).slice(0, 120)}</div>` : ''}</td></tr>`).join('')
+        || '<tr><td colspan="5" class="muted">Sin envíos todavía.</td></tr>'
+      }</tbody>`;
+    }
+
+    if (token) iniciar().then(() => { try { const t = localStorage.getItem('id-panel-tab'); if (t && t !== 'clases') abrirPestana(t); } catch {} }).catch(() => {});
   </script>
 
   <style is:global>
@@ -339,6 +475,38 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); }
     .tag.ok { background: #e3f6ea; color: #1b7a3f; }
     .tag.bad { background: var(--red-soft); color: var(--red); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px; width: fit-content; max-width: 100%; }
+    .tab { font: inherit; font-size: 14px; font-weight: 700; border: 0; background: none; color: var(--muted); padding: 9px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+    .tab.is-on { background: var(--navy); color: #fff; }
+    .badge { background: var(--red); color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 7px; }
+    .pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    tr.pasada td { color: var(--muted); }
+    td.conf { white-space: nowrap; } td.conf .tag { display: block; width: fit-content; margin-bottom: 4px; }
+    .chats { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; min-height: 560px; }
+    .chats__lista { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+    .chats__filtro { padding: 12px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; }
+    .chats__filtro input { flex: 1; min-width: 0; }
+    .chats__filtro select { flex: none; width: 128px; }
+    #ch-lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 640px; }
+    #ch-lista > li.muted { padding: 16px; }
+    .ch { all: unset; box-sizing: border-box; display: grid; gap: 4px; width: 100%; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .ch:hover, .ch.is-on { background: var(--bg); }
+    .ch__top { display: flex; justify-content: space-between; gap: 8px; } .ch__top small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .ch__txt { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chats__conv { display: grid; grid-template-rows: auto 1fr auto auto; min-width: 0; min-height: 0; }
+    .chats__vacio { padding: 24px; }
+    .conv__head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+    .conv__msgs { padding: 18px; overflow-y: auto; max-height: 520px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
+    .msg-b { max-width: 78%; padding: 9px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); font-size: 14px; display: grid; gap: 3px; }
+    .msg-b.in { align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg-b.out { align-self: flex-end; background: #e7f0fb; border-color: #d3e2f4; border-bottom-right-radius: 4px; }
+    .msg-b.persona { background: #e3f6ea; border-color: #c9ebd4; }
+    .msg-b small { font-size: 11px; color: var(--muted); font-weight: 700; } .msg-b small.t { font-weight: 500; }
+    .conv__form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+    .conv__form textarea { flex: 1; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(15,34,51,.16); resize: vertical; min-width: 0; }
+    #ch-msg { padding: 0 14px 10px; }
+    #f-meet label { width: 100%; }
+    @media (max-width: 760px) { .chats { grid-template-columns: 1fr; } .chats__lista { border-right: 0; border-bottom: 1px solid var(--line); } #ch-lista { max-height: 260px; } }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .bars li { display: grid; grid-template-columns: 140px 1fr 40px; gap: 10px; align-items: center; font-size: 14px; }

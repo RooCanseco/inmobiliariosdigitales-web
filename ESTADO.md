@@ -18,7 +18,7 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/clase-en-vivo` | Siempre la próxima clase (URL para anuncios y bio) |
 | `/clase?t=TOKEN` | Enlace personal: registra el clic y redirige a la sala de Meet (noindex) |
 | `/gracias` | Confirmación + enlace personal + calendario |
-| `/panel` | Panel interno (noindex, acceso por código al correo) |
+| `/panel` | Panel interno (noindex, acceso por código al correo). Pestañas: Clases y registros · Chats (bandeja de WhatsApp: ver y contestar, pausar/reanudar agente) · Mensajes (seguimiento de envíos) · Gasto y ajustes |
 | `/clases.json` | Lista de clases que lee el agente de WhatsApp |
 
 ## Cómo se agrega una clase
@@ -61,6 +61,8 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY` ✅, `GOOGL
 7. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
 ## Notas
+- Registro duplicado (mismo WhatsApp y misma clase): no cambia datos, no duplica eventos ni muestra el enlace; ofrece "Reenviarme mi acceso" al correo ya registrado (`id_reenviar_acceso`, máx. 1 cada 10 min). Por WhatsApp el agente sí reenvía el enlace (el número ya está verificado).
+- Embudo del panel: Registros (landing / WhatsApp) → Calificados → Abrieron su enlace (clic en /clase?t=) → Asistieron (Meet) → En la invitación → Clic en aplicar → Solicitudes (estos dos dependen de `/aplicar`).
 - Asistencia: el registro pide "Nombre y apellido" para poder emparejar con el nombre que aparece en Meet. Quien no se identifique solo se vincula en el panel → Clases → Asistencia.
 - El registro de Rodrigo (+52 771 117 5923, roocanseco@gmail.com) se queda a propósito: recibe todo lo que se manda a los registrados.
 - Admin del panel: `rodrigo@canseco.mx` (tabla `comunidad.admins`).

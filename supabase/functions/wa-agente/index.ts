@@ -140,9 +140,12 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
       whatsapp: ctx.whatsapp, fecha: clase.fecha, clase: clase.slug, titulo: clase.titulo,
       ctwa_clid: ctx.ctwaClid ?? '', utm: { utm_source: 'whatsapp' },
     })}) as r`;
-    const r = fila.r as { ok: boolean; token?: string; error?: string };
+    const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean };
     if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.' : `No se pudo registrar (${r.error}).` };
-    return { ok: true, clase: clase.titulo, fecha: `${clase.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: `${SITIO}/clase?t=${r.token}` };
+    return {
+      ok: true, clase: clase.titulo, fecha: `${clase.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: `${SITIO}/clase?t=${r.token}`,
+      ...(r.ya_registrado ? { nota: 'Ya estaba registrada en esta clase: díselo y compártele de nuevo su enlace.' } : {}),
+    };
   }
   if (nombre === 'pasar_a_persona') {
     await sql`update comunidad.conversaciones set pausado = true, actualizado_en = now() where whatsapp = ${ctx.whatsapp}`;
@@ -161,11 +164,23 @@ async function atender(whatsapp: string) {
   const [conv] = await sql`select * from comunidad.conversaciones where whatsapp = ${whatsapp}`;
   if (!conv || conv.pausado) return;
 
+  // Lo que pasó mientras el chat estuvo con una persona del equipo (en pausa), para que el agente no repita ni contradiga.
+  const enPausa = conv.agente_visto_en ? await sql`
+      select 'La persona' as quien, texto, recibido_en as en from comunidad.entrantes
+       where whatsapp = ${whatsapp} and procesado and recibido_en > ${conv.agente_visto_en}
+      union all
+      select 'El equipo', texto, enviado_en from comunidad.mensajes
+       where whatsapp = ${whatsapp} and autor = 'persona' and enviado_en > ${conv.agente_visto_en}
+      order by en` : [];
+
   // Junta todo lo que llegó y no se ha contestado.
   const pendientes = await sql`update comunidad.entrantes set procesado = true
     where whatsapp = ${whatsapp} and not procesado returning texto, recibido_en`;
   if (!pendientes.length) return;
-  const texto = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
+  const nuevos = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
+  const texto = enPausa.length
+    ? `[Mientras estabas en pausa, la conversación siguió con una persona del equipo:\n${enPausa.map((m) => `${m.quien}: ${m.texto}`).join('\n')}]\n\n${nuevos}`
+    : nuevos;
 
   const data = await clases();
   const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full', timeStyle: 'short' }).format(new Date());
@@ -213,15 +228,15 @@ ${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, f
     break;
   }
 
-  await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, actualizado_en = now() where whatsapp = ${whatsapp}`;
+  await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
   if (!respuesta || !conv.conversacion_id) return;
 
   // Control de gasto: ventana gratuita si llegó por anuncio en los últimos 7 días (Zernio); si no, servicio.
   const fep = conv.entrada_anuncio_en && Date.now() - +new Date(conv.entrada_anuncio_en) < 7 * 86400_000;
   const envio = await responder(conv.conversacion_id, respuesta);
-  await sql`insert into comunidad.mensajes (contacto_id, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en)
-    values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'whatsapp', null, 'service', ${fep ? 'fep' : 'servicio'},
-            ${fep ? 0 : 0.0085}, ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now())`;
+  await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)
+    values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), ${whatsapp}, 'whatsapp', null, 'service', ${fep ? 'fep' : 'servicio'},
+            ${fep ? 0 : 0.0085}, ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now(), ${respuesta}, 'agente')`;
 }
 
 // ---------------------------------------------------------------------------
