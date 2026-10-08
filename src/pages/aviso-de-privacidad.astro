@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import { PRIVACY } from '../data/site';
+const p = PRIVACY;
+---
+<Base title="Aviso de privacidad" description="Aviso de privacidad de inmobiliariosdigitales.com: qué datos recabamos, para qué los usamos y cómo ejercer tus derechos ARCO." noindex>
+  <section class="section">
+    <div class="wrap prose">
+      <span class="eyebrow">Legal</span>
+      <h1>Aviso de privacidad</h1>
+      <p class="upd">Última actualización: {p.updated}</p>
+
+      <h2>1. Responsable</h2>
+      <p><strong>{p.legalName}</strong>, con domicilio en {p.address} (el "Responsable"), es responsable del tratamiento de los datos personales que nos proporciones a través de inmobiliariosdigitales.com, en términos de la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
+
+      <h2>2. Datos personales que recabamos</h2>
+      <p>Cuando te registras a una clase en vivo o nos contactas, recabamos: nombre, número de WhatsApp, correo electrónico, tu perfil en el sector inmobiliario y el tamaño de tu equipo.</p>
+      <p>Al navegar el sitio también se recaba información técnica de forma automática: dirección IP, tipo de navegador y dispositivo, páginas visitadas, parámetros de campaña (como UTM) e identificadores de anuncios y cookies, según se explica en la sección 7.</p>
+      <p>No recabamos datos personales sensibles.</p>
+
+      <h2>3. Finalidades</h2>
+      <p><strong>Finalidades necesarias:</strong></p>
+      <ul>
+        <li>Registrarte a la clase en vivo y enviarte el enlace de acceso.</li>
+        <li>Enviarte recordatorios de la clase por WhatsApp y correo.</li>
+        <li>Registrar tu información en nuestro sistema de gestión de clientes (CRM).</li>
+      </ul>
+      <p><strong>Finalidades adicionales</strong>, que no son necesarias para darte acceso a la clase:</p>
+      <ul>
+        <li>Invitarte a próximas clases, eventos y contenido de la comunidad.</li>
+        <li>Ofrecerte servicios relacionados, como la instalación de agentes de IA para WhatsApp (GogoBot).</li>
+        <li>Medir el desempeño de nuestras campañas de publicidad digital.</li>
+      </ul>
+      <p>Si no deseas que tus datos se usen para las finalidades adicionales, escríbenos a <a href={`mailto:${p.email}`}>{p.email}</a>. Tu negativa no afectará tu registro a la clase.</p>
+
+      <h2>4. Con quién compartimos tus datos</h2>
+      <p>Tus datos se tratan con proveedores que nos prestan servicios, como el CRM, la plataforma de transmisión, el alojamiento del sitio y las plataformas de medición publicitaria (Google, Meta y TikTok). Estos proveedores solo pueden usarlos para prestarnos dicho servicio.</p>
+      <p>Podemos compartir tus datos con empresas relacionadas que operan bajo el mismo control (Canseco AI &amp; Sales Strategy, GogoBot y C4 Real Estate) para ofrecerte el servicio que mejor se ajuste a tu negocio. Estas empresas operan conforme a las mismas políticas de privacidad.</p>
+      <p>No vendemos tus datos personales.</p>
+
+      <h2>5. Derechos ARCO y revocación del consentimiento</h2>
+      <p>Puedes acceder a tus datos, rectificarlos, cancelarlos u oponerte a su tratamiento (derechos ARCO), así como revocar tu consentimiento, enviando una solicitud a <a href={`mailto:${p.email}`}>{p.email}</a> con tu nombre, un medio para responderte, una copia de tu identificación y la descripción del derecho que deseas ejercer. Te responderemos en un plazo máximo de 20 días hábiles.</p>
+
+      <h2>6. Limitar el uso de tus datos</h2>
+      <p>Puedes dejar de recibir mensajes en cualquier momento respondiendo "baja" a cualquiera de nuestros mensajes o escribiendo al mismo correo.</p>
+
+      <h2>7. Cookies y tecnologías de rastreo</h2>
+      <p>Este sitio puede utilizar cookies, píxeles y tecnologías similares (como Google Tag Manager, Google Analytics, Meta Pixel y TikTok Pixel) para medir visitas y los resultados de nuestra publicidad. Puedes desactivar las cookies desde la configuración de tu navegador.</p>
+
+      <h2>8. Cambios a este aviso</h2>
+      <p>Cualquier cambio a este aviso se publicará en esta misma página, con su fecha de actualización.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  .prose { max-width: 780px; display: grid; gap: 14px; }
+  h1 { font-size: clamp(36px, 5vw, 54px); }
+  .upd { color: var(--muted); margin-bottom: 12px; }
+  .prose h2 { font-size: 22px; margin-top: 18px; letter-spacing: -0.02em; }
+  .prose p, .prose li { color: #33475a; }
+  .prose ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+</style>

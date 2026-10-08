@@ -1,0 +1,159 @@
+---
+import '../styles/global.css';
+import { SITE, CLASE } from '../data/site';
+import { nextClass } from '../lib/clase';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  schema?: Record<string, unknown>[];
+  bare?: boolean; // sin navegación (páginas de registro)
+}
+const { title, description = SITE.description, noindex = false, schema = [], bare = false } = Astro.props;
+const fullTitle = title ? (title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title) : SITE.title;
+const cleanPath = Astro.url.pathname.replace(/\/index\.html$|\.html$/, '').replace(/\/$/, '') || '/';
+const canonical = new URL(cleanPath, SITE.url).href;
+const og = new URL('/og.png', SITE.url).href;
+
+const n = nextClass();
+const graph = [
+  {
+    '@type': 'Organization',
+    '@id': `${SITE.url}/#org`,
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/favicon-512.png`,
+    description: SITE.description,
+    founder: { '@type': 'Person', '@id': `${SITE.host.url}/#rodrigo-canseco`, name: SITE.host.name, url: SITE.host.url },
+    ...(Object.values(SITE.social).some(Boolean) ? { sameAs: Object.values(SITE.social).filter(Boolean) } : {}),
+  },
+  { '@type': 'WebSite', '@id': `${SITE.url}/#website`, url: SITE.url, name: SITE.name, inLanguage: 'es-MX', publisher: { '@id': `${SITE.url}/#org` } },
+  {
+    '@type': 'Event',
+    name: `Clase en vivo: ${n.tema.titulo}`,
+    description: n.tema.descripcion,
+    startDate: n.start.toISOString(),
+    endDate: n.end.toISOString(),
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    location: { '@type': 'VirtualLocation', url: `${SITE.url}/clase-en-vivo` },
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN', availability: 'https://schema.org/InStock', url: `${SITE.url}/clase-en-vivo` },
+    organizer: { '@id': `${SITE.url}/#org` },
+    performer: { '@type': 'Person', name: SITE.host.name, url: SITE.host.url },
+    image: og,
+  },
+  ...schema,
+];
+---
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#0b3550" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:locale" content="es_MX" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })} />
+    {SITE.gtmId && (
+      <script is:inline define:vars={{ id: SITE.gtmId, loader: SITE.gtmLoader }}>
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=loader+'/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',id);
+      </script>
+    )}
+  </head>
+  <body>
+    <header class="hdr">
+      <div class="wrap hdr__in">
+        <a href="/" class="brand" aria-label="Inmobiliarios Digitales, inicio">
+          <img src="/icono.png" alt="" width="34" height="34" />
+          <span>Inmobiliarios <b>Digitales</b></span>
+        </a>
+        {!bare && (
+          <nav class="nav" aria-label="Principal">
+            <a href="/#clase">Clase en vivo</a>
+            <a href="/#recibes">Comunidad</a>
+            <a href="/gogobot">GogoBot</a>
+          </nav>
+        )}
+        <a href="/clase-en-vivo" class="btn btn--red hdr__cta">Reservar mi lugar</a>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer class="ftr">
+      <div class="wrap ftr__in">
+        <div class="ftr__brand">
+          <a href="/" class="brand brand--light"><img src="/icono-claro.png" alt="" width="34" height="34" /><span>Inmobiliarios <b>Digitales</b></span></a>
+          <p>Clases en vivo de IA y ventas inmobiliarias, cada jueves a las 7:00 pm (CDMX). Gratis.</p>
+        </div>
+        <nav class="ftr__nav" aria-label="Pie de página">
+          <a href="/clase-en-vivo">Reservar mi lugar</a>
+          <a href="/gogobot">GogoBot</a>
+          <a href={SITE.host.url}>Rodrigo Canseco</a>
+          <a href="/aviso-de-privacidad" rel="nofollow">Aviso de privacidad</a>
+        </nav>
+      </div>
+      <div class="wrap ftr__base">© {new Date().getFullYear()} Inmobiliarios Digitales · Una comunidad de <a href={SITE.host.url}>Rodrigo Canseco</a></div>
+    </footer>
+    <script>
+      // Actualiza en el navegador todo lo que depende de la fecha de la próxima clase.
+      import { nextClass, labels, calendarLinks } from '../lib/clase';
+      const n = nextClass();
+      const l = labels(n.start, n.today, n.tomorrow);
+      const cal = calendarLinks(n.start, n.end, n.tema.titulo, location.origin + '/clase-en-vivo');
+      const set = (sel: string, v: string) => document.querySelectorAll<HTMLElement>(sel).forEach((e) => (e.textContent = v));
+      set('[data-c="dia"]', l.dia);
+      set('[data-c="fecha"]', l.fechaLarga);
+      set('[data-c="hora"]', l.hora);
+      set('[data-c="titulo"]', n.tema.titulo);
+      set('[data-c="desc"]', n.tema.descripcion);
+      set('[data-c="estado"]', n.live ? 'En vivo ahora' : 'Próxima clase en vivo · Gratis');
+      document.querySelectorAll<HTMLElement>('[data-c="paises"]').forEach((ul) => {
+        ul.innerHTML = l.paises.map((p) => `<li><span>${p.pais}</span><b>${p.hora}</b></li>`).join('');
+      });
+      document.querySelectorAll<HTMLAnchorElement>('[data-cal="google"]').forEach((a) => (a.href = cal.google));
+      document.querySelectorAll<HTMLAnchorElement>('[data-cal="ics"]').forEach((a) => (a.href = cal.ics));
+      if (n.live) document.querySelectorAll('.dot').forEach((d) => d.classList.add('dot--live'));
+    </script>
+  </body>
+</html>
+
+<style>
+  .hdr { position: sticky; top: 0; z-index: 50; background: rgba(243, 245, 248, .82); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
+  .hdr__in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; }
+  .brand b { font-weight: 800; color: var(--red); }
+  .brand--light { color: #fff; }
+  .nav { display: flex; gap: 6px; background: #fff; border: 1px solid var(--line); padding: 5px; border-radius: 999px; }
+  .nav a { text-decoration: none; font-size: 15px; font-weight: 600; padding: 8px 16px; border-radius: 999px; color: var(--muted); }
+  .nav a:hover { background: var(--sky); color: var(--navy); }
+  .hdr__cta { padding: 11px 20px; font-size: 15px; }
+  @media (max-width: 880px) { .nav { display: none; } }
+  @media (max-width: 480px) { .brand span { font-size: 15px; } .hdr__cta { padding: 10px 14px; font-size: 14px; } }
+  @media (max-width: 380px) { .brand span { display: none; } }
+
+  .ftr { background: var(--navy); color: rgba(255, 255, 255, .78); margin-top: 0; }
+  .ftr__in { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-block: 56px 32px; }
+  .ftr__brand { max-width: 420px; display: grid; gap: 14px; }
+  .ftr__brand p { font-size: 15px; }
+  .ftr__nav { display: grid; gap: 10px; align-content: start; }
+  .ftr__nav a { text-decoration: none; font-size: 15px; }
+  .ftr__nav a:hover { color: #fff; }
+  .ftr__base { border-top: 1px solid rgba(255, 255, 255, .12); padding-block: 20px 28px; font-size: 13px; color: rgba(255, 255, 255, .55); }
+  .ftr__base a { color: rgba(255, 255, 255, .8); }
+</style>

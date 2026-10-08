@@ -1,0 +1,125 @@
+---
+import { GHL, SITE } from '../data/site';
+const ghlReady = Boolean(GHL.formId && GHL.locationId);
+---
+<form id="registro" class="rf" novalidate data-ghl={ghlReady ? JSON.stringify(GHL) : ''} data-whatsapp={SITE.whatsapp}>
+  <div class="field"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" autocomplete="name" required placeholder="Tu nombre" /></div>
+  <div class="field"><label for="f-wa">WhatsApp</label><input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Ej. 771 123 4567" pattern="[\d\s()+\-]{10,}" /></div>
+  <div class="field"><label for="f-correo">Correo</label><input id="f-correo" name="correo" type="email" autocomplete="email" required placeholder="tu@correo.com" /></div>
+  <div class="rf__row">
+    <div class="field">
+      <label for="f-perfil">¿Qué eres?</label>
+      <select id="f-perfil" name="perfil" required>
+        <option value="">Selecciona</option>
+        <option>Asesor independiente</option>
+        <option>Broker o dueño de inmobiliaria</option>
+        <option>Asesor en una inmobiliaria</option>
+        <option>Desarrollador</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-equipo">¿Cuántos asesores son?</label>
+      <select id="f-equipo" name="equipo" required>
+        <option value="">Selecciona</option>
+        <option>Solo yo</option>
+        <option>De 2 a 5</option>
+        <option>De 6 a 15</option>
+        <option>Más de 15</option>
+      </select>
+    </div>
+  </div>
+  <input class="hp" name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <button class="btn btn--red rf__btn" type="submit">Reservar mi lugar gratis</button>
+  <p class="rf__note" role="status">Te enviamos el enlace por WhatsApp y correo. Al registrarte aceptas el <a href="/aviso-de-privacidad" rel="nofollow">aviso de privacidad</a>.</p>
+</form>
+
+{ghlReady && <script is:inline async defer src={`https://www.google.com/recaptcha/enterprise.js?render=${GHL.recaptchaKey}`}></script>}
+
+<script>
+  const form = document.getElementById('registro') as HTMLFormElement;
+  const note = form.querySelector('.rf__note') as HTMLElement;
+  const btn = form.querySelector('button') as HTMLButtonElement;
+  const params = new URLSearchParams(location.search);
+  const ghl = form.dataset.ghl ? JSON.parse(form.dataset.ghl) : null;
+  const wa = form.dataset.whatsapp;
+
+  const captchaToken = () =>
+    new Promise<string>((resolve, reject) => {
+      const g = (window as any).grecaptcha;
+      if (!g?.enterprise) return reject(new Error('reCAPTCHA no cargó'));
+      g.enterprise.ready(() => g.enterprise.execute(ghl.recaptchaKey, { action: 'submit' }).then(resolve, reject));
+    });
+
+  // Envío directo a GHL. Solo cuenta como enviado si GHL responde 2xx.
+  const sendToGHL = async (values: Record<string, string>, extra: Record<string, string>) => {
+    const payload: Record<string, string> = { formId: ghl.formId, location_id: ghl.locationId, Timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...extra };
+    for (const [field, key] of Object.entries(ghl.fields as Record<string, string>)) if (key && values[field]) payload[key] = values[field];
+    const fd = new FormData();
+    fd.append('formData', JSON.stringify(payload));
+    fd.append('locationId', ghl.locationId);
+    fd.append('formId', ghl.formId);
+    fd.append('captchaV3', await captchaToken());
+    const res = await fetch(`https://backend.leadconnectorhq.com/forms/submit?formId=${ghl.formId}&locationId=${ghl.locationId}`, { method: 'POST', body: fd });
+    if (!res.ok) console.error('[GHL] status', res.status);
+    return res.ok;
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) return form.reportValidity();
+    const data = new FormData(form);
+    if (data.get('sitio_web')) return; // honeypot
+
+    let phone = String(data.get('whatsapp') ?? '').replace(/[^\d+]/g, '');
+    if (/^\d{10}$/.test(phone)) phone = '+52' + phone;
+    else if (/^52\d{10}$/.test(phone)) phone = '+' + phone;
+    else if (/^\d{11,}$/.test(phone)) phone = '+' + phone;
+    const values = {
+      nombre: String(data.get('nombre') ?? '').trim(),
+      whatsapp: phone,
+      correo: String(data.get('correo') ?? '').trim().toLowerCase(),
+      perfil: String(data.get('perfil') ?? ''),
+      equipo: String(data.get('equipo') ?? ''),
+    };
+    const extra: Record<string, string> = {};
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach((k) => { const v = params.get(k); if (v) extra[k] = v; });
+
+    btn.disabled = true;
+    note.textContent = 'Reservando tu lugar…';
+
+    const eventId = crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2);
+    const [first, ...rest] = values.nombre.split(/\s+/);
+    const track = () => new Promise<void>((resolve) => {
+      const w = window as any;
+      if (!w.dataLayer || !w.google_tag_manager) return resolve();
+      w.dataLayer.push({
+        event: 'generate_lead', event_id: eventId, form_name: 'registro_clase', lead_type: values.perfil,
+        user_data: { email: values.correo, phone_number: phone, first_name: (first ?? '').toLowerCase(), last_name: rest.join(' ').toLowerCase() },
+        eventCallback: () => resolve(), eventTimeout: 1500,
+      });
+      setTimeout(resolve, 1600);
+    });
+
+    let sent = false;
+    if (ghl) { try { sent = await sendToGHL(values, extra); } catch (err) { console.error('[GHL]', err); } }
+    const goThanks = () => (location.href = `/gracias?n=${encodeURIComponent(first ?? '')}`);
+    if (sent) { await track(); return goThanks(); }
+    if (wa) {
+      await track();
+      const text = `Hola, quiero reservar mi lugar en la clase del jueves.\n\nNombre: ${values.nombre}\nCorreo: ${values.correo}\nPerfil: ${values.perfil}\nAsesores: ${values.equipo}`;
+      location.href = `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
+      return;
+    }
+    btn.disabled = false;
+    note.textContent = 'No pudimos registrar tu lugar. Intenta de nuevo en un momento.';
+  });
+</script>
+
+<style>
+  .rf { display: grid; gap: 14px; position: relative; }
+  .rf__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rf__btn { width: 100%; padding-block: 17px; font-size: 17px; }
+  .rf__note { font-size: 13px; color: var(--muted); text-align: center; }
+  @media (max-width: 520px) { .rf__row { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,197 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import NextClass from '../components/NextClass.astro';
+import ChatDemo from '../components/ChatDemo.astro';
+import Faq from '../components/Faq.astro';
+import { RECIBES, TOPICOS, GOGOBOT, FAQ, SITE } from '../data/site';
+import expo from '../assets/expo.jpg';
+import speaker from '../assets/speaker.jpg';
+
+const faqSchema = {
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<Base schema={[faqSchema]}>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <span class="pill"><span class="dot"></span>Cada jueves · 7:00 pm (CDMX) · Gratis</span>
+        <h1>Aprende a vender inmuebles con <span class="hl">inteligencia artificial</span>.</h1>
+        <p class="lead">Una clase en vivo cada semana para asesores, inmobiliarias y desarrolladores. Casos reales, herramientas que puedes aplicar mañana y una comunidad que avanza contigo.</p>
+        <div class="hero__ctas">
+          <a href="/clase-en-vivo" class="btn btn--red">Reservar mi lugar gratis</a>
+          <a href="#recibes" class="btn btn--ghost">Qué vas a aprender</a>
+        </div>
+        <p class="hero__by">Dirige <a href={SITE.host.url}>Rodrigo Canseco</a> · 10 años en marketing inmobiliario</p>
+      </div>
+      <NextClass />
+    </div>
+
+    <div class="wrap bento">
+      <figure class="bento__photo">
+        <Image src={expo} alt="Asistentes en una conferencia del sector inmobiliario" widths={[600, 900, 1200]} sizes="(max-width: 860px) 100vw, 55vw" loading="eager" />
+        <figcaption><span class="dot"></span>Aprende con casos reales del sector</figcaption>
+      </figure>
+      <div class="bento__topics">
+        <h2>De qué hablamos cada jueves</h2>
+        <ul>{TOPICOS.map((t) => <li>{t}<span aria-hidden="true">→</span></li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Prueba -->
+  <section class="proof">
+    <div class="wrap">
+      <p class="proof__t">Aprende de quien opera comercialización inmobiliaria todos los días</p>
+      <div class="proof__grid">
+        <div><b>10 años</b><span>en marketing inmobiliario</span></div>
+        <div><b>Top 3</b><span>en ventas de Mérida, dos años seguidos (Softec)</span></div>
+        <div><b>5 semanas</b><span>para vender dos casas de $9.2 M</span></div>
+        <div><b>9 de 10</b><span>casas de $18 M vendidas desde preventa</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Qué recibes -->
+  <section class="section" id="recibes">
+    <div class="wrap">
+      <span class="eyebrow">La comunidad</span>
+      <h2 class="h2" style="margin-top:14px;max-width:760px">Todo lo que necesitas para vender con IA. Gratis.</h2>
+      <div class="rec">
+        {RECIBES.map((r, i) => (
+          <article class:list={['rec__c', `rec__c--${i}`]}>
+            <span class="rec__n">0{i + 1}</span>
+            <h3>{r.t}</h3>
+            <p>{r.d}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Quién la dirige -->
+  <section class="section host">
+    <div class="wrap host__grid">
+      <div class="host__img">
+        <Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 800]} sizes="(max-width: 860px) 100vw, 40vw" />
+      </div>
+      <div class="host__copy">
+        <span class="eyebrow">Quién da las clases</span>
+        <h2 class="h2">Rodrigo Canseco</h2>
+        <p class="lead">Desde 2016 ayuda a desarrolladores e inmobiliarias a vender más rápido y a saber, con datos, qué estrategia produjo cada venta. Dirige Canseco AI &amp; Sales Strategy y GogoBot, es cofundador de C4 Real Estate y preside la Comisión de Vivienda de COPARMEX Hidalgo.</p>
+        <p class="lead">En cada clase comparte lo que está viendo en los datos esa semana, sin teoría de relleno.</p>
+        <a href={SITE.host.url} class="btn btn--ghost">Conoce su trayectoria</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- GogoBot -->
+  <section class="gogo">
+    <div class="wrap gogo__grid">
+      <div class="gogo__copy">
+        <span class="eyebrow eyebrow--light">Cuando quieras implementarlo</span>
+        <h2 class="h2">Lo que aprendes en clase, funcionando en tu WhatsApp.</h2>
+        <p class="lead lead--light">GogoBot es un agente de IA que atiende el WhatsApp de tu inmobiliaria las 24 horas: responde con tu inventario, agenda visitas y le pasa a tu equipo solo a los clientes que quieren avanzar.</p>
+        <ul class="gogo__list">{GOGOBOT.features.slice(0, 6).map((f) => <li><b>{f.t}</b><span>{f.d}</span></li>)}</ul>
+        <a href="/gogobot" class="btn btn--red">Conoce GogoBot</a>
+      </div>
+      <div class="gogo__demo"><ChatDemo /></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section">
+    <div class="wrap">
+      <h2 class="h2 center" style="text-align:center;margin-bottom:36px">Preguntas frecuentes</h2>
+      <Faq items={FAQ} />
+    </div>
+  </section>
+
+  <!-- Cierre -->
+  <section class="close">
+    <div class="wrap close__grid">
+      <div>
+        <h2 class="h2">Nos vemos en la próxima clase.</h2>
+        <p class="lead lead--light">Reserva tu lugar y te mandamos el enlace por WhatsApp y correo, con recordatorio antes de empezar.</p>
+        <a href="/clase-en-vivo" class="btn btn--red" style="margin-top:24px">Reservar mi lugar gratis</a>
+      </div>
+      <NextClass cta={false} dark />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-block: clamp(40px, 6vw, 72px) 24px; }
+  .hero__grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .hero__copy { display: grid; gap: 22px; justify-items: start; }
+  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.045em; line-height: .98; }
+  .hl { color: var(--red); }
+  .hero__ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+  .hero__by { font-size: 14px; color: var(--muted); }
+  .hero__by a { font-weight: 700; color: var(--navy); }
+
+  .bento { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: clamp(32px, 5vw, 56px); }
+  .bento__photo { margin: 0; position: relative; border-radius: var(--r); overflow: hidden; min-height: 320px; }
+  .bento__photo img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+  .bento__photo figcaption { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; background: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .bento__topics { background: var(--red-soft); border-radius: var(--r); padding: clamp(24px, 3vw, 36px); display: grid; gap: 18px; align-content: start; }
+  .bento__topics h2 { font-size: clamp(26px, 2.8vw, 34px); }
+  .bento__topics ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .bento__topics li { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 999px; padding: 12px 18px; font-weight: 600; font-size: 15px; }
+  .bento__topics li span { color: var(--red); }
+
+  .proof { padding-block: clamp(48px, 7vw, 80px); }
+  .proof__t { text-align: center; font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 32px; }
+  .proof__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .proof__grid div { text-align: center; padding: 8px; }
+  .proof__grid b { display: block; font-size: clamp(34px, 4.4vw, 52px); letter-spacing: -0.045em; color: var(--navy); line-height: 1; }
+  .proof__grid span { display: block; color: var(--muted); font-size: 15px; margin-top: 8px; }
+
+  .rec { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+  .rec__c { background: #fff; border-radius: var(--r); padding: 28px 24px; border: 1px solid var(--line); display: grid; gap: 12px; align-content: start; min-height: 260px; }
+  .rec__c--0 { background: var(--navy); color: #fff; border: 0; }
+  .rec__c--0 p { color: rgba(255,255,255,.75); }
+  .rec__c--2 { background: var(--sky); border: 0; }
+  .rec__n { font-weight: 800; color: var(--red); font-size: 14px; }
+  .rec__c h3 { font-size: 22px; letter-spacing: -0.025em; line-height: 1.15; }
+  .rec__c p { color: var(--muted); font-size: 15px; }
+
+  .host { padding-top: 0; }
+  .host__grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .host__img { border-radius: var(--r); overflow: hidden; aspect-ratio: 4 / 4.4; }
+  .host__img img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 20%; }
+  .host__copy { display: grid; gap: 18px; justify-items: start; }
+
+  .gogo { background: var(--navy); color: #fff; padding-block: clamp(64px, 9vw, 112px); border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; }
+  .gogo__grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .gogo__copy { display: grid; gap: 20px; justify-items: start; }
+  .eyebrow--light { color: #ff8b95; }
+  .lead--light { color: rgba(255,255,255,.75); }
+  .gogo__list { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .gogo__list li { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 14px 16px; }
+  .gogo__list b { display: block; font-size: 15px; }
+  .gogo__list span { display: block; font-size: 13px; color: rgba(255,255,255,.65); margin-top: 4px; }
+  .gogo__demo { display: grid; justify-items: center; }
+
+  .close { background: var(--navy); color: #fff; padding-block: 0 clamp(64px, 9vw, 112px); border-top: 1px solid rgba(255,255,255,.1); }
+  .section + .close { border-radius: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 48px) 0 0; padding-top: clamp(64px, 9vw, 112px); border-top: 0; }
+  .close__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+
+  @media (max-width: 960px) {
+    .rec { grid-template-columns: 1fr 1fr; }
+    .proof__grid { grid-template-columns: 1fr 1fr; row-gap: 28px; }
+  }
+  @media (max-width: 860px) {
+    .hero__grid, .bento, .host__grid, .gogo__grid, .close__grid { grid-template-columns: 1fr; }
+    .bento__photo { min-height: 260px; }
+    .host__img { aspect-ratio: 4 / 3.4; }
+  }
+  @media (max-width: 520px) {
+    .rec { grid-template-columns: 1fr; }
+    .rec__c { min-height: 0; }
+    .gogo__list { grid-template-columns: 1fr; }
+  }
+</style>
