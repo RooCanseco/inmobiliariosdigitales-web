@@ -160,7 +160,7 @@ const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
-async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctwaClid: string | null; referral?: any }) {
+async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctwaClid: string | null; referral?: any; conversacionId?: string | null }) {
   if (nombre === 'registrar_en_clase') {
     const data = await clases();
     const clase = (data.clases as any[]).find((c) => c.fecha === input.fecha);
@@ -170,7 +170,7 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
       whatsapp: ctx.whatsapp, fecha: clase.fecha, clase: clase.slug, titulo: clase.titulo,
       ctwa_clid: ctx.ctwaClid ?? '', utm: anuncioUtm(ctx.referral),
     })}) as r`;
-    const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean };
+    const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean; calificado?: boolean };
     if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.'
       : r.error === 'aun_no_abre' ? 'El registro a esa clase todavía no abre (abre el viernes anterior). Registra a la persona en la clase con registro abierto.'
       : `No se pudo registrar (${r.error}).` };
@@ -180,6 +180,9 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
                 join comunidad.registros r on r.contacto_id = c.id join comunidad.sesiones s on s.id = r.sesion_id
                where c.whatsapp = ${ctx.whatsapp} and s.fecha = ${clase.fecha}::date
                  and not exists (select 1 from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = r.sesion_id and e.tipo = 'confirmo_whatsapp')`;
+    if (!r.ya_registrado && r.calificado && (ctx.ctwaClid || ctx.referral) && ctx.conversacionId) {
+      await leadWhatsapp(ctx.whatsapp, ctx.conversacionId, clase.fecha, input.correo).catch((e) => console.error('[wa-agente] lead meta', e.message));
+    }
     await sql`update comunidad.contactos c set problema = v.problema, problema_en = now()
                 from comunidad.conversaciones v where v.whatsapp = c.whatsapp and c.whatsapp = ${ctx.whatsapp} and c.problema is null and v.problema is not null`;
     return {
@@ -203,6 +206,23 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
     return { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat.' };
   }
   return { ok: false, error: 'Herramienta desconocida' };
+}
+
+// Lead calificado que llegó de un anuncio de clic a WhatsApp → Meta (API de conversiones para mensajería, vía Zernio).
+// Zernio adjunta el ctwa_clid de la conversación (atribución directa al anuncio); va al conjunto de datos ligado a la cuenta
+// de WhatsApp (1072733798916261). Correo e ID de contacto se mandan con hash. eventId estable = sin duplicados.
+async function leadWhatsapp(whatsapp: string, conversacionId: string, fecha: string, correo: string) {
+  const [c] = await sql`select id from comunidad.contactos where whatsapp = ${whatsapp}`;
+  const eventId = `wa-lead-${c?.id}-${fecha}`;
+  const r = await fetch(`${ZERNIO}/whatsapp/conversions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accountId: Deno.env.get('ZERNIO_ACCOUNT_ID'), conversationId, eventName: 'LeadSubmitted', eventId, email: correo, externalId: c?.id }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const j = await r.json().catch(() => null);
+  await sql`insert into comunidad.eventos (contacto_id, tipo, event_id, datos)
+            values (${c?.id ?? null}, 'meta_lead_whatsapp', ${eventId}, ${sql.json({ status: r.status, recibidos: j?.eventsReceived ?? null, fallas: j?.failures ?? j?.error ?? null })})`;
 }
 
 // Atribución del registro por WhatsApp: si llegó de un anuncio de clic a WhatsApp, el anuncio (ID y título).
@@ -436,7 +456,7 @@ async function atender(whatsapp: string) {
   let respuesta = '', registroOk = false;
   try {
     ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), conNota(conv.nota_pendiente, texto), async (nombre, input) => {
-      const r: any = await ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid, referral: conv.referral });
+      const r: any = await ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid, referral: conv.referral, conversacionId: conv.conversacion_id });
       if (nombre === 'registrar_en_clase' && r?.ok) registroOk = true;
       return r;
     }));

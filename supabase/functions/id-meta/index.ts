@@ -30,6 +30,17 @@ async function todo(ruta: string, params: Record<string, string>) {
 Deno.serve(async (req) => {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
   if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
+  // Conjunto de datos de WhatsApp en Zernio (para conversiones de anuncios de clic a WhatsApp): { "zernio_dataset": true }.
+  const b = await req.json().catch(() => ({}));
+  if (b.zernio_dataset) {
+    const r = await fetch('https://zernio.com/api/v1/whatsapp/dataset', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId: Deno.env.get('ZERNIO_ACCOUNT_ID') }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    return Response.json({ status: r.status, respuesta: await r.json().catch(() => null) });
+  }
   if (!Deno.env.get('META_ADS_TOKEN')) return Response.json({ ok: false, error: 'Falta META_ADS_TOKEN' });
   const aj = Object.fromEntries((await sql`select clave, valor from comunidad.ajustes where clave in ('meta_cuenta', 'meta_filtro_campana', 'meta_desde')`).map((a) => [a.clave, a.valor]));
   const cuenta = aj.meta_cuenta || 'act_186230979';
