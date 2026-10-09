@@ -9,7 +9,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
     <label for="f-wa">WhatsApp</label>
     <div class="rf__tel">
       <select name="lada" id="f-lada" aria-label="País" data-ladas={JSON.stringify(LADAS.map((l) => ({ lada: l.lada, tz: l.tz })))}>
-        {LADAS.map((l) => <option value={l.lada} data-pais={l.pais} selected={l.lada === '52'}>{l.flag} +{l.lada}</option>)}
+        {LADAS.map((l) => <option value={l.lada} data-pais={l.pais} data-iso={[...l.flag].map((c) => String.fromCharCode(c.codePointAt(0)! - 127397)).join('').toLowerCase()} selected={l.lada === '52'}>{l.flag} +{l.lada}</option>)}
       </select>
       <input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="Tu número" minlength="7" />
     </div>
@@ -142,14 +142,17 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       return;
     }
 
-    // Medición: registro para todos; registro_calificado solo para perfiles prioritarios.
+    // Medición (GTM): `registro_completo` para todo registro nuevo (→ Meta CompleteRegistration) y `lead_calificado`
+    // solo para calificados (→ Meta Lead). Cada uno con su event_id para deduplicar con la API de conversiones.
+    // Un registro repetido sale antes (ya_registrado) y no manda nada.
     const [first, ...rest] = body.nombre.split(/\s+/);
     const phone = body.lada + body.whatsapp.replace(/\D/g, '').replace(/^0+/, '');
     const w = window as any;
     if (w.dataLayer) {
-      const user_data = { email: body.correo, phone_number: '+' + phone, first_name: (first ?? '').toLowerCase(), last_name: rest.join(' ').toLowerCase() };
-      w.dataLayer.push({ event: 'generate_lead', event_id: eventId, form_name: 'registro_clase', lead_type: body.perfil, user_data });
-      if (res.calificado) w.dataLayer.push({ event: 'registro_calificado', event_id: eventId + '-q', form_name: 'registro_clase', lead_type: body.perfil, user_data });
+      const user_data = { email: body.correo, phone_number: '+' + phone, first_name: (first ?? '').toLowerCase(), last_name: rest.join(' ').toLowerCase(), country: (form.querySelector('#f-lada option:checked') as HTMLOptionElement)?.dataset.iso ?? '' };
+      const datos = { form_name: 'registro_clase', lead_type: body.perfil, invierte: body.pauta, clase_fecha: fecha, calificado: !!res.calificado, user_data };
+      w.dataLayer.push({ event: 'registro_completo', event_id: eventId, ...datos });
+      if (res.calificado) w.dataLayer.push({ event: 'lead_calificado', event_id: eventId + '-q', ...datos });
       await new Promise((r) => setTimeout(r, 600));
     }
     location.href = `/gracias?n=${encodeURIComponent(first ?? '')}&f=${fecha}`;
