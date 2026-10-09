@@ -30,6 +30,7 @@ import { SITE } from '../data/site';
 </Base>
 
 <script>
+  import { nextClass, labels, calendarLinks, horasHTML } from '../lib/clase';
   const q = new URLSearchParams(location.search);
   const crudo = (q.get('n') ?? '').slice(0, 30);
   const n = crudo.charAt(0).toUpperCase() + crudo.slice(1);
@@ -39,6 +40,25 @@ import { SITE } from '../data/site';
   const dia = f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) : 'del jueves';
   const wa = document.getElementById('ty-wa') as HTMLAnchorElement;
   wa.href += `?text=${encodeURIComponent(`Hola, confirmo mi registro a la clase ${f ? 'del ' + dia : dia}.${n ? ` Soy ${n}.` : ''}`)}`;
+  // La tarjeta y el calendario muestran la clase en la que se registró (no siempre la próxima). Corre después del
+  // script general de Base, que llena todo con la próxima clase.
+  if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) addEventListener('load', () => {
+    let temas = {};
+    try { temas = JSON.parse(document.getElementById('temas')?.textContent || '{}'); } catch {}
+    const c = nextClass(new Date(f + 'T12:00:00-06:00'), temas);
+    if (c.key !== f) return;
+    const dia = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+    const esHoy = f === dia(new Date()), esManana = f === dia(new Date(Date.now() + 86400000));
+    const l = labels(c.start, esHoy, esManana);
+    const card = document.getElementById('clase');
+    const set = (k: string, v: string) => card?.querySelectorAll<HTMLElement>(`[data-c="${k}"]`).forEach((e) => (e.textContent = v));
+    set('dia', l.dia); set('hora', l.hora); set('titulo', c.tema.titulo); set('desc', c.tema.descripcion);
+    set('estado', esHoy ? 'Tu clase es hoy · Gratis' : 'Tu clase en vivo · Gratis');
+    card?.querySelectorAll<HTMLElement>('[data-c="paises"]').forEach((ul) => (ul.innerHTML = horasHTML(l.paises)));
+    const cal = calendarLinks(c.start, c.end, c.tema.titulo, location.origin + (c.tema.slug ? `/clases/${c.tema.slug}` : '/clase-en-vivo'));
+    document.querySelectorAll<HTMLAnchorElement>('[data-cal="google"]').forEach((a) => (a.href = cal.google));
+    document.querySelectorAll<HTMLAnchorElement>('[data-cal="ics"]').forEach((a) => (a.href = cal.ics));
+  });
   const msg = `Me registré a la clase en vivo de IA para inmobiliarios de este jueves. Es gratis: ${location.origin}/clase-en-vivo`;
   (document.getElementById('ty-share') as HTMLAnchorElement).href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
 </script>
