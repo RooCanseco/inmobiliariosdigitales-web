@@ -91,7 +91,13 @@ async function resumen() {
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.minutos is not null)::int as con_minutos,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.presente_en_invitacion)::int as en_invitacion,
           (select count(*) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'clic_aplicar')::int as clic_aplicar,
-          (select count(*) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'aplicacion')::int as solicitudes
+          (select count(*) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'aplicacion')::int as solicitudes,
+          -- Calentamiento: plantillas id_calentamiento_* entregadas para esta clase; interactuaron = nos escribieron después.
+          (select count(distinct m.contacto_id) from comunidad.mensajes m where m.sesion_id = s.id and m.plantilla like 'calentamiento%'
+              and m.estado in ('entregado', 'leido'))::int as calentados,
+          (select count(distinct m.contacto_id) from comunidad.mensajes m where m.sesion_id = s.id and m.plantilla like 'calentamiento%'
+              and m.estado in ('entregado', 'leido')
+              and exists (select 1 from comunidad.entrantes x where x.whatsapp = m.whatsapp and x.recibido_en > m.enviado_en and x.recibido_en < s.inicio))::int as interactuaron
         from comunidad.sesiones s order by s.fecha desc`,
     sql`select count(*)::int as contactos, count(*) filter (where calificado)::int as calificados,
                count(*) filter (where baja_en is not null)::int as bajas,
@@ -112,7 +118,7 @@ async function resumen() {
   // Une las clases del sitio (aunque aún no tengan registros) con las sesiones de la base.
   const porFecha = new Map(sesiones.map((s: any) => [String(s.fecha instanceof Date ? s.fecha.toISOString().slice(0, 10) : s.fecha).slice(0, 10), s]));
   for (const c of lista) {
-    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, por_landing: 0, confirmaron_wa: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0 });
+    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, por_landing: 0, confirmaron_wa: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0, calentados: 0, interactuaron: 0 });
     else { const s: any = porFecha.get(c.fecha); s.titulo ??= c.titulo; s.slug ??= c.slug; }
   }
   const todas = [...porFecha.values()].sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));

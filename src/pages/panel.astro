@@ -63,10 +63,10 @@ const API = `${DB.url}/functions/v1/id-panel`;
         <section class="card"><div class="head"><h2>Países</h2></div><ul class="bars" id="px-paises"></ul></section>
       </div>
       <div class="grid4">
-        <section class="card"><div class="head"><h2>Calidad</h2></div><div class="dona" id="px-cal"></div></section>
         <section class="card"><div class="head"><h2>Origen</h2></div><div class="dona" id="px-origen"></div></section>
         <section class="card"><div class="head"><h2>Perfil</h2></div><div class="dona" id="px-perfil"></div></section>
-        <section class="card"><div class="head"><h2>Publicidad</h2></div><div class="dona" id="px-pauta"></div></section>
+        <section class="card"><div class="head"><h2>Inversión en publicidad</h2></div><div class="dona" id="px-pauta"></div></section>
+        <section class="card"><div class="head"><h2>Calidad</h2></div><div class="dona" id="px-cal"></div></section>
       </div>
       <section class="card">
         <div class="head">
@@ -352,7 +352,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
 
       // Embudo: cada paso con su % sobre registros y contra el paso anterior. Lo que ocurre en la clase queda tenue antes de ella.
       const pasos = [
-        ['Registros', s.registros, false], ['Confirmaron por WhatsApp', s.confirmaron_wa, false], ['Abrieron su enlace', s.entraron, false],
+        ['Registros', s.registros, false], ['Confirmaron por WhatsApp', s.confirmaron_wa, false],
+        ['Recibieron calentamiento', s.calentados ?? 0, false], ['Interactuaron', s.interactuaron ?? 0, false], ['Abrieron su enlace', s.entraron, false],
         ['Asistieron', s.con_minutos, true], ['En la invitación', s.en_invitacion, true], ['Clic en aplicar', s.clic_aplicar, true], ['Solicitudes', s.solicitudes, true],
       ] as [string, number, boolean][];
       const base = Math.max(1, s.registros);
@@ -363,7 +364,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         return `<div class="fn${tenue ? ' fn--off' : ''}"><span class="fn__k">${k}</span>
           <div class="fn__bar"><i style="width:${w}%;background:${COLORES[0]};opacity:${1 - i * 0.1}"></i></div>
           <span class="fn__n"><b>${n}</b> ${i ? `${pct(n, s.registros)} <small>(${pct(n, prev!)})</small>` : ''}</span></div>`;
-      }).join('') + (dias > 0 ? '<p class="muted small">Asistencia, invitación y solicitudes se llenan el día de la clase.</p>' : '');
+      }).join('') + (dias > 0 ? '<p class="muted small">Asistencia, invitación y solicitudes se llenan el día de la clase. Calentamiento = mensajes entregados entre el registro y la clase; "Interactuaron" = nos contestaron por WhatsApp después de recibirlo.</p>' : '');
 
       // Registros por día (desde el primero hasta hoy).
       const porDia = contar(rows, (x) => new Date(x.registrado_en).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }));
@@ -521,6 +522,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const v = chatsLista.filter((c) => (!f || c.pausado) && (!q || `${c.nombre ?? ''} ${c.nombre_perfil ?? ''} ${c.whatsapp}`.toLowerCase().includes(q)));
       $('ch-lista').innerHTML = v.map((c) => `<li><button class="ch ${c.whatsapp === chatSel ? 'is-on' : ''}" data-chat="${esc(c.whatsapp)}">
           <span class="ch__top"><b>${esc(c.nombre ?? c.nombre_perfil ?? c.whatsapp)}</b><small>${c.ultimo_en ? fHora(c.ultimo_en) : ''}</small></span>
+          <span class="ch__wa">${esc(c.whatsapp)}</span>
           <span class="ch__txt">${c.ultimo_de && c.ultimo_de !== 'contacto' ? `${quien[c.ultimo_de] ?? ''}: ` : ''}${esc(String(c.ultimo ?? '').slice(0, 80))}</span>
           <span class="ch__tags">${c.pausado ? '<span class="tag bad">Necesita persona</span>' : '<span class="tag">Agente</span>'}${c.sin_responder ? ` <span class="tag ok">${c.sin_responder} nuevo${c.sin_responder > 1 ? 's' : ''}</span>` : ''}</span>
         </button></li>`).join('') || '<li class="muted small">Sin chats todavía. Aparecerán aquí en cuanto se conecte Zernio.</li>';
@@ -537,7 +539,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
             ? '<span class="tag bad">Agente en pausa</span><button class="btn btn--navy sm" id="ch-reanudar">Reanudar agente</button>'
             : '<span class="tag">Responde el agente</span><button class="btn btn--ghost sm" id="ch-pausar">Tomar el chat</button>'}</div>
         </div>
-        <div class="conv__msgs" id="ch-msgs">${(r.mensajes ?? []).map((m: any, i: number) => `<div class="msg-b ${m.autor === 'contacto' ? 'in' : 'out'} ${m.autor}">
+        <div class="conv__msgs" id="ch-msgs">${(r.mensajes ?? []).map((m: any, i: number) => `<div class="msg-b ${m.autor === 'contacto' ? 'in' : 'out'} de-${m.autor}">
             ${m.autor !== 'contacto' ? `<small>${quien[m.autor] ?? m.autor}${m.plantilla ? ' · plantilla ' + esc(m.plantilla) : ''}</small>` : ''}
             <span>${fwa(m.texto ?? '')}</span>
             <small class="t">${fHora(m.en)}${m.estado === 'fallido' ? ' · <b style="color:var(--red)">no se envió</b>' : m.estado === 'leido' ? ' · leído' : m.estado === 'entregado' ? ' · entregado' : ''}</small>
@@ -711,24 +713,28 @@ const API = `${DB.url}/functions/v1/id-panel`;
     td.prob { min-width: 220px; max-width: 320px; font-size: 13px; }
     td.conf { white-space: nowrap; } td.conf .tag { display: block; width: fit-content; margin-bottom: 4px; }
     .chats { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; min-height: 560px; }
-    .chats__lista { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+    .chats__lista { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; overflow: hidden; }
     .chats__filtro { padding: 12px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; }
-    .chats__filtro input { flex: 1; min-width: 0; }
+    .chats__filtro input { flex: 1; min-width: 0; width: 0; }
     .chats__filtro select { flex: none; width: 128px; }
     #ch-lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 640px; }
     #ch-lista > li.muted { padding: 16px; }
     .ch { all: unset; box-sizing: border-box; display: grid; gap: 4px; width: 100%; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
     .ch:hover, .ch.is-on { background: var(--bg); }
-    .ch__top { display: flex; justify-content: space-between; gap: 8px; } .ch__top small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .ch__top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+    .ch__top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ch__top small { flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .ch__wa { font-size: 12px; color: var(--muted); }
+    .ch__tags { display: flex; gap: 6px; flex-wrap: wrap; }
     .ch__txt { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .chats__conv { display: grid; grid-template-rows: auto 1fr auto auto; min-width: 0; min-height: 0; }
     .chats__vacio { padding: 24px; }
     .conv__head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
     .conv__msgs { padding: 18px; overflow-y: auto; max-height: 520px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
-    .msg-b { max-width: 78%; padding: 9px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); font-size: 14px; display: grid; gap: 3px; }
+    .msg-b { max-width: min(78%, 560px); word-break: break-word; padding: 9px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); font-size: 14px; display: grid; gap: 3px; }
     .msg-b.in { align-self: flex-start; border-bottom-left-radius: 4px; }
     .msg-b.out { align-self: flex-end; background: #e7f0fb; border-color: #d3e2f4; border-bottom-right-radius: 4px; }
-    .msg-b.persona { background: #e3f6ea; border-color: #c9ebd4; }
+    .msg-b.de-persona { background: #e3f6ea; border-color: #c9ebd4; }
     .msg-b small { font-size: 11px; color: var(--muted); font-weight: 700; } .msg-b small.t { font-weight: 500; }
     .conv__form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
     .conv__form textarea { flex: 1; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(15,34,51,.16); resize: vertical; min-width: 0; }
