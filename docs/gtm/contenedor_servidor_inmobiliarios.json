@@ -80,7 +80,7 @@
         "accountId": "6268264869",
         "containerId": "255541802",
         "tagId": "15",
-        "name": "FB",
+        "name": "FB - PageView, Registro y Lead",
         "type": "cvt_5TP8W",
         "parameter": [
           {
@@ -313,7 +313,6 @@
         "fingerprint": "1781529975694",
         "firingTriggerId": [
           "14",
-          "33",
           "34",
           "35"
         ],
@@ -329,7 +328,7 @@
         "accountId": "6268264869",
         "containerId": "255541802",
         "tagId": "31",
-        "name": "TikTok",
+        "name": "TikTok - PageView, Registro y Lead",
         "type": "cvt_K8M24",
         "parameter": [
           {
@@ -512,7 +511,6 @@
         "fingerprint": "1781530001563",
         "firingTriggerId": [
           "14",
-          "33",
           "34",
           "35"
         ],
@@ -607,58 +605,8 @@
       {
         "accountId": "6268264869",
         "containerId": "255541802",
-        "tagId": "37",
-        "name": "G Ads - Agenda",
-        "type": "sgtmadsct",
-        "parameter": [
-          {
-            "type": "BOOLEAN",
-            "key": "enableNewCustomerReporting",
-            "value": "false"
-          },
-          {
-            "type": "BOOLEAN",
-            "key": "enableConversionLinker",
-            "value": "true"
-          },
-          {
-            "type": "BOOLEAN",
-            "key": "enableProductReporting",
-            "value": "false"
-          },
-          {
-            "type": "TEMPLATE",
-            "key": "conversionId",
-            "value": "{{Const - Google Ads ID de conversión}}"
-          },
-          {
-            "type": "TEMPLATE",
-            "key": "conversionLabel",
-            "value": "S_P6CIHNibIaEObMmtYC"
-          },
-          {
-            "type": "BOOLEAN",
-            "key": "rdp",
-            "value": "false"
-          }
-        ],
-        "fingerprint": "1781531218963",
-        "firingTriggerId": [
-          "33"
-        ],
-        "tagFiringOption": "ONCE_PER_EVENT",
-        "monitoringMetadata": {
-          "type": "MAP"
-        },
-        "consentSettings": {
-          "consentStatus": "NOT_SET"
-        }
-      },
-      {
-        "accountId": "6268264869",
-        "containerId": "255541802",
         "tagId": "38",
-        "name": "G Ads - Conversiones mejoradas",
+        "name": "G Ads - Conversiones mejoradas (Registro y Lead)",
         "type": "sgtmawud",
         "parameter": [
           {
@@ -669,7 +617,6 @@
         ],
         "fingerprint": "1781531279509",
         "firingTriggerId": [
-          "33",
           "34",
           "35"
         ],
@@ -749,48 +696,6 @@
           }
         ],
         "fingerprint": "1781528818447"
-      },
-      {
-        "accountId": "6268264869",
-        "containerId": "255541802",
-        "triggerId": "33",
-        "name": "schedule",
-        "type": "CUSTOM_EVENT",
-        "customEventFilter": [
-          {
-            "type": "EQUALS",
-            "parameter": [
-              {
-                "type": "TEMPLATE",
-                "key": "arg0",
-                "value": "{{_event}}"
-              },
-              {
-                "type": "TEMPLATE",
-                "key": "arg1",
-                "value": "schedule"
-              }
-            ]
-          }
-        ],
-        "filter": [
-          {
-            "type": "EQUALS",
-            "parameter": [
-              {
-                "type": "TEMPLATE",
-                "key": "arg0",
-                "value": "{{Client Name}}"
-              },
-              {
-                "type": "TEMPLATE",
-                "key": "arg1",
-                "value": "Data Client"
-              }
-            ]
-          }
-        ],
-        "fingerprint": "1781529940548"
       },
       {
         "accountId": "6268264869",
