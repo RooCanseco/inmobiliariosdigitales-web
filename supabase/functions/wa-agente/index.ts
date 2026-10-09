@@ -354,12 +354,13 @@ async function atender(whatsapp: string) {
 
   // Tocó "Confirmar mi lugar" en la plantilla: confirmación fija (siempre igual de bien, sin "¿a qué clase?") y la pregunta
   // del reto aparte. Todo queda en el historial para que el agente sepa qué pasó cuando la persona conteste.
-  const [plantilla] = BOTON_CONFIRMAR.test(nuevos) && !enPausa.length && confirmoAhora && proximas.length
-    ? await sql`select 1 from comunidad.mensajes where whatsapp = ${whatsapp} and canal = 'whatsapp' and plantilla = 'confirmacion'
-                   and estado in ('enviado', 'entregado', 'leido') limit 1`
+  const [plantilla] = BOTON_CONFIRMAR.test(nuevos) && !enPausa.length && proximas.length
+    ? await sql`select sesion_id from comunidad.mensajes where whatsapp = ${whatsapp} and canal = 'whatsapp' and plantilla = 'confirmacion'
+                   and estado in ('enviado', 'entregado', 'leido') order by enviado_en desc limit 1`
     : [];
   if (plantilla) {
-    const c = proximas[0];
+    // La clase de la última plantilla que recibió (puede estar registrada en varias).
+    const c = proximas.find((p: any) => p.id === plantilla.sesion_id) ?? proximas[0];
     const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(c.inicio));
     const confirmacion = `¡Listo, ${String(yo.nombre).split(/\s+/)[0]}! Tu lugar está confirmado para *${c.titulo}*, ${dia}, 7:00 pm (CDMX).\n\n` +
       `Tu enlace personal para entrar: ${SITIO}/clase?t=${yo.token}\nAgrégala a tu calendario: ${SITIO}/agendar?f=${fechaDe(c)}&t=${yo.token}`;
