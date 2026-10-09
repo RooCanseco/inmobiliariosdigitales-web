@@ -128,7 +128,8 @@ async function resumen() {
 async function registros(fecha: string | null) {
   return await sql`
     select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en, c.problema,
-           r.creado_en as registrado_en, r.fuente, s.fecha, a.clic_en, a.entrada, a.minutos, a.presente_en_invitacion, a.nombre_meet,
+           r.creado_en as registrado_en, r.fuente, s.fecha, r.utm,
+           (select an.nombre from comunidad.anuncios an where an.ad_id = r.utm->>'ad_id') as anuncio, a.clic_en, a.entrada, a.minutos, a.presente_en_invitacion, a.nombre_meet,
            (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'email' order by m.actualizado_en desc limit 1) as correo_confirmacion,
            (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'whatsapp' order by m.actualizado_en desc limit 1) as wa_confirmacion,
            exists (select 1 from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = s.id and e.tipo = 'confirmo_whatsapp') as wa_confirmo
@@ -218,6 +219,23 @@ async function mensajes() {
   return { porTipo, bitacora };
 }
 
+// Anuncios de Meta (comunidad.anuncios, los llena id-meta) cruzados con los registros por ad_id.
+async function anuncios() {
+  const [lista, origen] = await Promise.all([
+    sql`select a.ad_id, a.nombre, a.conjunto, a.campana, a.estado, a.miniatura, a.gasto::float as gasto, a.impresiones, a.clics, a.moneda, a.actualizado_en,
+               coalesce(x.registros, 0)::int as registros, coalesce(x.calificados, 0)::int as calificados
+          from comunidad.anuncios a
+          left join (select r.utm->>'ad_id' as ad_id, count(*) as registros, count(*) filter (where c.calificado) as calificados
+                       from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id
+                      where r.utm ? 'ad_id' group by 1) x on x.ad_id = a.ad_id
+         order by a.gasto desc`,
+    sql`select case when r.utm ? 'ad_id' then 'anuncio' when r.fuente = 'whatsapp' then 'whatsapp_directo' else coalesce(nullif(r.utm->>'utm_source', ''), 'directo') end as origen,
+               count(*)::int as registros, count(*) filter (where c.calificado)::int as calificados
+          from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id group by 1 order by 2 desc`,
+  ]);
+  return { anuncios: lista, origen };
+}
+
 // Sandbox del agente (wa-agente con { prueba }): mismo agente, sin WhatsApp y sin registrar a nadie.
 async function probarAgente(prueba: Record<string, unknown>) {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
@@ -302,6 +320,12 @@ Deno.serve(async (req) => {
                                where id = ${b.id} returning (select fecha from comunidad.sesiones where id = sesion_id) as fecha`;
         if (!p) return json({ ok: false, error: 'participante' }, 404);
         return json(await asistencia({ fecha: String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10), forzar: true }));
+      }
+      case 'anuncios': return json({ ok: true, ...(await anuncios()) });
+      case 'sincronizar_anuncios': {
+        const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
+        const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/id-meta`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cron-secret': s.v }, body: '{}' });
+        return json(await r.json().catch(() => ({ ok: false, error: 'id-meta' })));
       }
       case 'chats': return json({ ok: true, chats: await chats() });
       case 'chat': return json({ ok: true, mensajes: await chat(String(b.whatsapp ?? '')) });

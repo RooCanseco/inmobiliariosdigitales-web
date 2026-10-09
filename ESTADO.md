@@ -49,6 +49,11 @@ Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en pu
 
 Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA_KEY`, `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY` ✅. Por venir: `STRIPE_SECRET_KEY` (clave restringida), `META_CAPI_TOKEN`. El secreto del cron (`id_cron`) vive en el Vault.
 
+## Anuncios y atribución
+- Cada registro guarda sus UTM (`registros.utm`): de la URL o, si navegó antes, los guardados al llegar (30 días). Por WhatsApp, el anuncio de clic a WhatsApp (`referral.source_id` → `ad_id`).
+- Parámetros de URL en Meta: `utm_source=meta&utm_medium=paid&utm_campaign={{campaign.name}}&utm_term={{adset.name}}&utm_content={{ad.name}}&campaign_id={{campaign.id}}&adset_id={{adset.id}}&ad_id={{ad.id}}`.
+- `id-meta` (cron cada 2 h + botón) trae gasto/impresiones/clics por anuncio de la cuenta `act_186230979` (secreto `META_ADS_TOKEN`, usuario del sistema n8n-reporting, ads_read) **solo de campañas cuyo nombre contenga "Inmobiliarios Digitales"** (ajuste `meta_filtro_campana`). Panel → Anuncios: gasto, CTR, registros, $/registro, calificados, $/calificado y ganador.
+
 ## Proveedores y costos
 - **WhatsApp: Zernio** (mismo número de la Expo, +52 55 9448 6140). México: marketing US$0.0397, utilidad/servicio US$0.0085. Desde 1-oct-2026 se cobran respuestas de servicio después de 1,000/mes por número y la utilidad dentro de la ventana. Ventana gratuita desde anuncio de clic a WhatsApp: Zernio dice "hasta 7 días", YCloud/Meta dicen 72 h → verificar con el campo de precio de cada mensaje.
 - **Correo: Resend** plan gratis (3 dominios, 3,000/mes, 100/día).

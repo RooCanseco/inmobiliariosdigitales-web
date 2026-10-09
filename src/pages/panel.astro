@@ -44,6 +44,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     <nav class="tabs" role="tablist" aria-label="Secciones del panel">
       <button class="tab is-on" role="tab" data-tab="proxima">Próxima clase</button>
       <button class="tab" role="tab" data-tab="clases">Todas las clases</button>
+      <button class="tab" role="tab" data-tab="anuncios">Anuncios</button>
       <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
       <button class="tab" role="tab" data-tab="agente">Agente</button>
       <button class="tab" role="tab" data-tab="mensajes">Mensajes</button>
@@ -119,6 +120,26 @@ const API = `${DB.url}/functions/v1/id-panel`;
         <section class="card"><div class="head"><h2>Países</h2></div><ul class="bars" id="paises"></ul></section>
         <section class="card"><div class="head"><h2>Origen</h2></div><ul class="bars" id="origen"></ul></section>
       </div>
+    </div>
+
+    <!-- Anuncios de Meta cruzados con los registros (ad_id) -->
+    <div class="pane" data-pane="anuncios" hidden>
+      <section class="card">
+        <div class="head">
+          <h2>Anuncios · Meta</h2>
+          <div class="row">
+            <div class="seg" id="an-filtro"><button class="is-on" data-f="activos">Activos</button><button data-f="todos">Todos</button></div>
+            <button class="btn btn--ghost sm" id="an-act">Actualizar</button><span class="msg" id="an-msg"></span>
+          </div>
+        </div>
+        <p class="muted small" id="an-nota"></p>
+        <div class="ads" id="an-lista"><p class="muted">Cargando…</p></div>
+        <p class="muted small center" id="an-pie"></p>
+      </section>
+      <section class="card">
+        <div class="head"><h2>¿De dónde llegan los registros?</h2></div>
+        <div class="tablewrap"><table id="an-origen"></table></div>
+      </section>
     </div>
 
     <!-- Chats -->
@@ -413,7 +434,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       return `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Confirmación</th><th>Problema que contó</th><th>Asistencia</th></tr></thead><tbody>${
         v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
           <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
-          <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
+          <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}${x.anuncio || x.utm?.utm_content || x.utm?.ad_id ? `<div class="small muted">Anuncio: ${esc(x.anuncio ?? x.utm?.utm_content ?? x.utm?.ad_id)}</div>` : x.utm?.utm_source ? `<div class="small muted">${esc(x.utm.utm_source)}</div>` : ''}</td>
           <td>${fHora(x.registrado_en)}</td><td class="conf">${estadoEnvio('Correo', x.correo_confirmacion)}${x.wa_confirmo ? estadoEnvio('WhatsApp', 'confirmo') : x.wa_confirmacion && x.wa_confirmacion !== 'omitido' ? estadoEnvio('Plantilla WhatsApp', x.wa_confirmacion) : estadoEnvio('WhatsApp', 'sin_confirmar')}</td>
           <td class="prob">${x.problema ? esc(x.problema) : '<span class="muted">—</span>'}</td>
           <td>${x.minutos != null ? `<b>${x.minutos} min</b>${x.presente_en_invitacion ? ' <span class="tag ok">En la invitación</span>' : ''}<div class="small muted">${fHora(x.entrada ?? x.clic_en)}</div>` : x.clic_en ? `Clic ${fHora(x.clic_en)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Sin registros.</td></tr>'
@@ -502,10 +523,63 @@ const API = `${DB.url}/functions/v1/id-panel`;
       document.querySelectorAll<HTMLElement>('.pane').forEach((p) => (p.hidden = p.dataset.pane !== t));
       try { localStorage.setItem('id-panel-tab', t); } catch {}
       if (t === 'chats') cargarChats();
+      if (t === 'anuncios') cargarAnuncios();
       if (t === 'mensajes') cargarMensajes();
       if (t === 'agente') cargarNotas();
     }
     document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.addEventListener('click', () => abrirPestana(b.dataset.tab!)));
+
+    // ---- Anuncios
+    let anData: any = null, anFiltro = 'activos';
+    const mxn = (n: number) => `$${Math.round(n ?? 0).toLocaleString('es-MX')}`;
+    async function cargarAnuncios() {
+      anData = await api('anuncios');
+      pintarAnuncios();
+    }
+    function pintarAnuncios() {
+      if (!anData) return;
+      const todos: any[] = anData.anuncios ?? [];
+      const activos = todos.filter((a) => a.estado === 'ACTIVE');
+      const v = anFiltro === 'activos' ? activos : todos;
+      // Ganador: menor costo por registro calificado (con al menos 1).
+      const conCal = todos.filter((a) => a.calificados > 0);
+      const ganador = conCal.length ? conCal.reduce((m, a) => (a.gasto / a.calificados < m.gasto / m.calificados ? a : m)).ad_id : null;
+      $('an-nota').textContent = todos.length ? `Gasto de por vida de cada anuncio (MXN). Se actualiza cada 2 horas · última: ${fHora(todos[0]?.actualizado_en)}.` : '';
+      $('an-lista').innerHTML = v.map((a) => {
+        const ctr = a.impresiones ? (a.clics / a.impresiones) * 100 : 0;
+        return `<article class="ad ${a.ad_id === ganador ? 'ad--win' : ''}">
+          ${a.miniatura ? `<img src="${esc(a.miniatura)}" alt="" loading="lazy" />` : '<div class="ad__ph"></div>'}
+          <div class="ad__body">
+            <div class="ad__top"><b>${esc(a.nombre)}</b><span class="row">${a.ad_id === ganador ? '<span class="tag ok">★ Ganador · costo por calificado</span>' : ''}<span class="tag ${a.estado === 'ACTIVE' ? 'ok' : ''}">${a.estado === 'ACTIVE' ? 'Activo' : 'Apagado'}</span></span></div>
+            <div class="small muted">Conjunto: ${esc(a.conjunto ?? '—')} · Campaña: ${esc(a.campana ?? '—')}</div>
+            <dl class="ad__m">
+              <div><dt>Gasto</dt><dd>${mxn(a.gasto)}</dd></div>
+              <div><dt>Impr.</dt><dd>${(a.impresiones ?? 0).toLocaleString('es-MX')}</dd></div>
+              <div><dt>CTR</dt><dd>${ctr.toFixed(2)}%</dd></div>
+              <div><dt>Registros</dt><dd>${a.registros}</dd></div>
+              <div><dt>$/registro</dt><dd class="c-or">${a.registros ? mxn(a.gasto / a.registros) : '—'}</dd></div>
+              <div><dt>Calif.</dt><dd class="c-mo">${a.calificados}</dd></div>
+              <div><dt>$/calif.</dt><dd class="${a.ad_id === ganador ? 'c-ok' : 'c-rd'}">${a.calificados ? mxn(a.gasto / a.calificados) : '—'}</dd></div>
+            </dl>
+          </div></article>`;
+      }).join('') || `<p class="muted">${todos.length ? 'No hay anuncios activos.' : 'Aún no hay anuncios. Se muestran las campañas cuyo nombre incluye "Inmobiliarios Digitales".'}</p>`;
+      const apagados = todos.length - activos.length;
+      $('an-pie').textContent = anFiltro === 'activos' && apagados ? `${apagados} anuncio${apagados > 1 ? 's' : ''} apagado${apagados > 1 ? 's' : ''} · su gasto sigue contando en "Todos"` : '';
+      const nombres: Record<string, string> = { anuncio: 'Anuncio de Meta (identificado)', whatsapp_directo: 'WhatsApp sin anuncio', directo: 'Directo / orgánico', meta: 'Meta (sin ID de anuncio)' };
+      $('an-origen').innerHTML = `<thead><tr><th>Origen</th><th>Registros</th><th>Calificados</th></tr></thead><tbody>${
+        (anData.origen ?? []).map((o: any) => `<tr><td>${esc(nombres[o.origen] ?? o.origen)}</td><td>${o.registros}</td><td>${o.calificados} <small class="muted">${pct(o.calificados, o.registros)}</small></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sin registros.</td></tr>'
+      }</tbody>`;
+    }
+    $('an-filtro').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+      anFiltro = b.dataset.f!; $('an-filtro').querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b)); pintarAnuncios();
+    });
+    $('an-act').addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement; b.disabled = true; $('an-msg').textContent = 'Actualizando…';
+      const r = await api('sincronizar_anuncios');
+      $('an-msg').textContent = r.ok ? `Listo · ${r.anuncios} anuncios` : (r.error ?? 'Error');
+      b.disabled = false; await cargarAnuncios();
+    });
 
     // ---- Chats (bandeja unificada de WhatsApp)
     let chatsLista: any[] = [], chatSel: string | null = null, chatMsgs: any[] = [];
@@ -755,6 +829,20 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .bars li { display: grid; grid-template-columns: 140px 1fr 40px; gap: 10px; align-items: center; font-size: 14px; }
     .bars i { height: 10px; border-radius: 999px; background: var(--navy); display: block; }
     .bars b { text-align: right; }
+    .seg { display: inline-flex; background: var(--bg); border-radius: 12px; padding: 4px; }
+    .seg button { font: inherit; font-size: 13px; font-weight: 700; border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 9px; cursor: pointer; }
+    .seg button.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,34,51,.12); }
+    .ads { display: grid; gap: 12px; }
+    .ad { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .ad--win { border-color: #8fd3a9; box-shadow: 0 0 0 2px #e3f6ea inset; background: #fff; }
+    .ad img, .ad__ph { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: #dfe5ec; }
+    .ad__top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .ad__m { display: grid; grid-template-columns: repeat(7, minmax(0, auto)); gap: 4px 22px; margin: 10px 0 0; justify-content: start; }
+    .ad__m dt { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .ad__m dd { margin: 0; font-weight: 800; font-family: ui-monospace, monospace; font-size: 15px; }
+    .c-or { color: #c77700; } .c-mo { color: #6b3fd1; } .c-rd { color: var(--red); } .c-ok { color: #1b7a3f; }
+    .center { text-align: center; }
+    @media (max-width: 760px) { .ad__m { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .px-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
     .px-hero h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.03em; margin: 4px 0; max-width: 760px; }
     .px-eye { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
