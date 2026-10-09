@@ -162,6 +162,12 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
     })}) as r`;
     const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean };
     if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.' : `No se pudo registrar (${r.error}).` };
+    // Quien se registra por WhatsApp ya está en WhatsApp: cuenta como confirmado.
+    await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
+              select c.id, r.sesion_id, 'confirmo_whatsapp' from comunidad.contactos c
+                join comunidad.registros r on r.contacto_id = c.id join comunidad.sesiones s on s.id = r.sesion_id
+               where c.whatsapp = ${ctx.whatsapp} and s.fecha = ${clase.fecha}::date
+                 and not exists (select 1 from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = r.sesion_id and e.tipo = 'confirmo_whatsapp')`;
     await sql`update comunidad.contactos c set problema = v.problema, problema_en = now()
                 from comunidad.conversaciones v where v.whatsapp = c.whatsapp and c.whatsapp = ${ctx.whatsapp} and c.problema is null and v.problema is not null`;
     return {

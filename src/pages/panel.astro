@@ -69,6 +69,17 @@ const API = `${DB.url}/functions/v1/id-panel`;
         <section class="card"><div class="head"><h2>Publicidad</h2></div><div class="dona" id="px-pauta"></div></section>
       </div>
       <section class="card">
+        <div class="head">
+          <h2>Registros <span id="px-reg-n" class="muted small"></span></h2>
+          <div class="row">
+            <input id="px-buscar" type="search" placeholder="Buscar nombre, correo o WhatsApp" />
+            <select id="px-filtro"><option value="">Todos</option><option value="cal">Solo calificados</option><option value="sin">No han confirmado por WhatsApp</option><option value="wa">Por WhatsApp</option><option value="landing">Por landing</option></select>
+            <button class="btn btn--ghost" id="px-csv">Exportar CSV</button>
+          </div>
+        </div>
+        <div class="tablewrap"><table id="px-reg"></table></div>
+      </section>
+      <section class="card">
         <div class="head"><h2>Retos que nos contaron</h2><span class="muted small" id="px-retos-n"></span></div>
         <ul class="retos" id="px-retos"></ul>
       </section>
@@ -306,11 +317,27 @@ const API = `${DB.url}/functions/v1/id-panel`;
       rows.forEach((x) => { const k = f(x) || 'Sin dato'; m.set(k, (m.get(k) ?? 0) + 1); });
       return [...m.entries()].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
     };
+    let pxFilas: any[] = [], pxFecha = '';
+    function pxVisibles() {
+      const q = ($('px-buscar') as HTMLInputElement).value.trim().toLowerCase();
+      const f = ($('px-filtro') as HTMLSelectElement).value;
+      return pxFilas.filter((x) => (!q || `${x.nombre} ${x.correo} ${x.whatsapp}`.toLowerCase().includes(q))
+        && (!f || (f === 'cal' && x.calificado) || (f === 'sin' && !x.wa_confirmo) || (f === 'wa' && x.fuente === 'whatsapp') || (f === 'landing' && x.fuente !== 'whatsapp')));
+    }
+    function pintarPxRegistros() {
+      const v = pxVisibles();
+      $('px-reg-n').textContent = `· ${v.length}${v.length !== pxFilas.length ? ` de ${pxFilas.length}` : ''}`;
+      $('px-reg').innerHTML = tablaRegistros(v);
+    }
+    $('px-buscar').addEventListener('input', pintarPxRegistros);
+    $('px-filtro').addEventListener('change', pintarPxRegistros);
+    $('px-csv').addEventListener('click', () => descargarCsv(pxVisibles(), pxFecha));
     async function pintarProxima(s: any, hoy: string) {
       if (!s) { $('px-hero').innerHTML = '<p class="muted">No hay clases próximas cargadas. Agrega la siguiente en el sitio.</p>'; return; }
       const f = String(s.fecha).slice(0, 10);
       const r = await api('registros', { fecha: f });
       const rows: any[] = r.filas ?? [];
+      pxFilas = rows; pxFecha = f; pintarPxRegistros();
       const dias = Math.round((+new Date(f + 'T12:00:00') - +new Date(hoy + 'T12:00:00')) / 86400000);
       $('px-hero').innerHTML = `<div><p class="px-eye">${dias === 0 ? 'Hoy · 7:00 pm' : dias === 1 ? 'Mañana · 7:00 pm' : `Faltan ${dias} días`}</p>
           <h2>${esc(s.titulo ?? '')}</h2><p class="muted">${fFecha(f)} · 7:00 pm (CDMX)</p></div>
@@ -379,9 +406,10 @@ const API = `${DB.url}/functions/v1/id-panel`;
         : e === 'fallido' ? ['bad', 'falló'] : e === 'pendiente' ? ['', 'en cola'] : e === 'omitido' ? ['', 'no se mandó'] : ['', 'sin enviar'];
       return `<span class="tag ${cls}">${canal}: ${txt}</span>`;
     };
-    function pintarRegistros() {
-      const v = visibles();
-      $('t-reg').innerHTML = `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Confirmación</th><th>Problema que contó</th><th>Asistencia</th></tr></thead><tbody>${
+    function pintarRegistros() { $('t-reg').innerHTML = tablaRegistros(visibles()); }
+    // Tabla de registros (la usan "Todas las clases" y "Próxima clase").
+    function tablaRegistros(v: any[]) {
+      return `<thead><tr><th>Nombre</th><th>Contacto</th><th>País</th><th>Perfil</th><th>Publicidad</th><th>Origen</th><th>Registro</th><th>Confirmación</th><th>Problema que contó</th><th>Asistencia</th></tr></thead><tbody>${
         v.map((x) => `<tr><td><b>${esc(x.nombre)}</b> ${x.calificado ? '<span class="tag ok">Calificado</span>' : ''}${x.baja_en ? ' <span class="tag">Baja</span>' : ''}<div class="small muted">${fFecha(String(x.fecha).slice(0, 10))}</div></td>
           <td><a href="https://wa.me/${esc(x.whatsapp.replace('+', ''))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a><div class="small muted">${esc(x.correo)}</div></td>
           <td>${esc(x.pais || '—')}</td><td>${esc(x.perfil)}</td><td>${esc(x.pauta)}</td><td>${x.fuente === 'whatsapp' ? 'WhatsApp' : 'Landing'}</td>
@@ -393,13 +421,14 @@ const API = `${DB.url}/functions/v1/id-panel`;
     $('buscar').addEventListener('input', pintarRegistros);
     $('filtro').addEventListener('change', pintarRegistros);
 
-    $('csv').addEventListener('click', () => {
+    $('csv').addEventListener('click', () => descargarCsv(visibles(), fechaSel ?? 'todas'));
+    function descargarCsv(lista: any[], nombre: string) {
       const cols = ['nombre', 'whatsapp', 'correo', 'pais', 'perfil', 'pauta', 'calificado', 'fuente', 'fecha', 'registrado_en', 'correo_confirmacion', 'wa_confirmacion', 'wa_confirmo', 'problema', 'clic_en', 'entrada', 'minutos', 'presente_en_invitacion', 'nombre_meet'];
-      const csv = [cols.join(','), ...visibles().map((x) => cols.map((c) => `"${String(x[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const csv = [cols.join(','), ...lista.map((x) => cols.map((c) => `"${String(x[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-      a.download = `registros-${fechaSel ?? 'todas'}.csv`; a.click();
-    });
+      a.download = `registros-${nombre}.csv`; a.click();
+    }
 
     document.addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
