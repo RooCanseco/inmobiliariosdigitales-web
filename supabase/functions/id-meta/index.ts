@@ -1,7 +1,8 @@
 // Anuncios de Meta (Supabase Edge Function, Deno): trae gasto, impresiones y clics por anuncio (de por vida) de las
 // campañas de la comunidad y los guarda en comunidad.anuncios; el panel los cruza con los registros por `ad_id`.
 //
-// Solo campañas cuyo nombre contenga el ajuste `meta_filtro_campana` (la cuenta tiene campañas de otros proyectos).
+// Solo campañas cuyo nombre contenga el ajuste `meta_filtro_campana` y anuncios creados desde `meta_desde` (la cuenta tiene
+// campañas viejas y de otros proyectos).
 // pg_cron cada 2 h y botón "Actualizar" del panel. Exige x-cron-secret = Vault `id_cron`. Secreto: META_ADS_TOKEN (ads_read).
 // Nunca devuelve ni guarda URLs de paginación de Meta: llevan el token.
 
@@ -30,16 +31,17 @@ Deno.serve(async (req) => {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
   if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
   if (!Deno.env.get('META_ADS_TOKEN')) return Response.json({ ok: false, error: 'Falta META_ADS_TOKEN' });
-  const aj = Object.fromEntries((await sql`select clave, valor from comunidad.ajustes where clave in ('meta_cuenta', 'meta_filtro_campana')`).map((a) => [a.clave, a.valor]));
+  const aj = Object.fromEntries((await sql`select clave, valor from comunidad.ajustes where clave in ('meta_cuenta', 'meta_filtro_campana', 'meta_desde')`).map((a) => [a.clave, a.valor]));
   const cuenta = aj.meta_cuenta || 'act_186230979';
   const filtro = JSON.stringify([{ field: 'campaign.name', operator: 'CONTAIN', value: aj.meta_filtro_campana || 'Inmobiliarios' }]);
   try {
     const [ads, insights] = await Promise.all([
-      todo(`${cuenta}/ads`, { fields: 'id,name,effective_status,adset{id,name},campaign{id,name},creative{thumbnail_url}', filtering: filtro }),
+      todo(`${cuenta}/ads`, { fields: 'id,name,created_time,effective_status,adset{id,name},campaign{id,name},creative{thumbnail_url}', filtering: filtro }),
       todo(`${cuenta}/insights`, { level: 'ad', date_preset: 'maximum', fields: 'ad_id,spend,impressions,clicks', filtering: filtro }),
     ]);
     const m = new Map(insights.map((x) => [x.ad_id, x]));
-    for (const a of ads) {
+    const desde = aj.meta_desde ? new Date(aj.meta_desde + 'T00:00:00-06:00') : null;
+    for (const a of ads.filter((x) => !desde || new Date(x.created_time) >= desde)) {
       const i = m.get(a.id) ?? {};
       await sql`insert into comunidad.anuncios (ad_id, nombre, conjunto, conjunto_id, campana, campana_id, estado, miniatura, gasto, impresiones, clics, actualizado_en)
         values (${a.id}, ${a.name}, ${a.adset?.name ?? null}, ${a.adset?.id ?? null}, ${a.campaign?.name ?? null}, ${a.campaign?.id ?? null},
@@ -48,7 +50,7 @@ Deno.serve(async (req) => {
           campana = excluded.campana, campana_id = excluded.campana_id, estado = excluded.estado, miniatura = excluded.miniatura,
           gasto = excluded.gasto, impresiones = excluded.impresiones, clics = excluded.clics, actualizado_en = now(), sincronizado_error = null`;
     }
-    return Response.json({ ok: true, anuncios: ads.length });
+    return Response.json({ ok: true, anuncios: ads.filter((x) => !desde || new Date(x.created_time) >= desde).length });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message });
   }
