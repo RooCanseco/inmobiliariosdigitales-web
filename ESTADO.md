@@ -19,7 +19,7 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/clase?t=TOKEN` | Enlace personal: registra el clic y redirige a la sala de Meet (noindex) |
 | `/gracias` | Último paso: confirmar por WhatsApp (botón con mensaje prellenado) + calendario |
 | `/agendar?f=&t=` | Agregar la clase a Google Calendar o Apple/Outlook con el enlace personal (lo manda el agente; noindex) |
-| `/panel` | Panel interno (noindex, acceso por código al correo). Pestañas: Clases y registros · Chats (bandeja de WhatsApp: ver y contestar, pausar/reanudar agente, comentar respuestas) · Agente (prueba sin WhatsApp + indicaciones del equipo) · Mensajes (seguimiento de envíos) · Gasto y ajustes |
+| `/panel` | Panel interno (noindex, acceso por código al correo). Pestañas: Próxima clase (solo el webinar que viene: embudo, registros por día, países y gráficas de calidad, origen, perfil y publicidad, retos que contaron) · Todas las clases (tabla, asistencia, registros) · Chats (bandeja de WhatsApp: ver y contestar, pausar/reanudar agente, comentar respuestas) · Agente (prueba sin WhatsApp + indicaciones del equipo) · Mensajes (seguimiento de envíos) · Gasto y ajustes |
 | `/clases.json` | Lista de clases que lee el agente de WhatsApp |
 
 ## Cómo se agrega una clase

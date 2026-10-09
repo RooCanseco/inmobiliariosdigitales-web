@@ -42,15 +42,40 @@ const API = `${DB.url}/functions/v1/id-panel`;
   <!-- Panel -->
   <main class="wrap dash" id="dash" hidden>
     <nav class="tabs" role="tablist" aria-label="Secciones del panel">
-      <button class="tab is-on" role="tab" data-tab="clases">Clases y registros</button>
+      <button class="tab is-on" role="tab" data-tab="proxima">Próxima clase</button>
+      <button class="tab" role="tab" data-tab="clases">Todas las clases</button>
       <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
       <button class="tab" role="tab" data-tab="agente">Agente</button>
       <button class="tab" role="tab" data-tab="mensajes">Mensajes</button>
       <button class="tab" role="tab" data-tab="gasto">Gasto y ajustes</button>
     </nav>
 
-    <!-- Clases y registros -->
-    <div class="pane" data-pane="clases">
+    <!-- Próxima clase: solo el webinar que viene, en gráficas -->
+    <div class="pane" data-pane="proxima">
+      <section class="card px-hero" id="px-hero"><p class="muted">Cargando datos…</p></section>
+      <div class="kpis" id="px-kpis"></div>
+      <section class="card">
+        <div class="head"><h2>Embudo</h2><span class="muted small">Porcentaje sobre los registros · entre paréntesis, contra el paso anterior</span></div>
+        <div class="funnel" id="px-embudo"></div>
+      </section>
+      <div class="grid2">
+        <section class="card"><div class="head"><h2>Registros por día</h2></div><div class="cols" id="px-dias"></div></section>
+        <section class="card"><div class="head"><h2>Países</h2></div><ul class="bars" id="px-paises"></ul></section>
+      </div>
+      <div class="grid4">
+        <section class="card"><div class="head"><h2>Calidad</h2></div><div class="dona" id="px-cal"></div></section>
+        <section class="card"><div class="head"><h2>Origen</h2></div><div class="dona" id="px-origen"></div></section>
+        <section class="card"><div class="head"><h2>Perfil</h2></div><div class="dona" id="px-perfil"></div></section>
+        <section class="card"><div class="head"><h2>Publicidad</h2></div><div class="dona" id="px-pauta"></div></section>
+      </div>
+      <section class="card">
+        <div class="head"><h2>Retos que nos contaron</h2><span class="muted small" id="px-retos-n"></span></div>
+        <ul class="retos" id="px-retos"></ul>
+      </section>
+    </div>
+
+    <!-- Todas las clases y registros -->
+    <div class="pane" data-pane="clases" hidden>
       <div class="kpis" id="kpis"><p class="muted">Cargando datos…</p></div>
 
       <section class="card">
@@ -263,6 +288,77 @@ const API = `${DB.url}/functions/v1/id-panel`;
       }</tbody>`;
 
       await cargarRegistros(fechaSel);
+      await pintarProxima(proxima ? datos.sesiones.find((s: any) => fechaDe(s) === proxima) : null, hoy);
+    }
+
+    // ---- Próxima clase (gráficas)
+    const COLORES = ['#0b3550', '#e42939', '#5b8fb9', '#f2a541', '#8fa3b5', '#2e9e6a'];
+    function dona(lista: { k: string; n: number }[]) {
+      const total = lista.reduce((a, x) => a + x.n, 0);
+      if (!total) return '<p class="muted small">Sin datos todavía.</p>';
+      let acc = 0;
+      const tramos = lista.map((x, i) => { const de = acc; acc += (x.n / total) * 100; return `${COLORES[i % COLORES.length]} ${de}% ${acc}%`; }).join(', ');
+      return `<div class="dona__g" style="background:conic-gradient(${tramos})"><span><b>${total}</b>total</span></div>
+        <ul class="dona__l">${lista.map((x, i) => `<li><i style="background:${COLORES[i % COLORES.length]}"></i>${esc(x.k)}<b>${x.n}</b><small>${pct(x.n, total)}</small></li>`).join('')}</ul>`;
+    }
+    const contar = (rows: any[], f: (x: any) => string) => {
+      const m = new Map<string, number>();
+      rows.forEach((x) => { const k = f(x) || 'Sin dato'; m.set(k, (m.get(k) ?? 0) + 1); });
+      return [...m.entries()].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
+    };
+    async function pintarProxima(s: any, hoy: string) {
+      if (!s) { $('px-hero').innerHTML = '<p class="muted">No hay clases próximas cargadas. Agrega la siguiente en el sitio.</p>'; return; }
+      const f = String(s.fecha).slice(0, 10);
+      const r = await api('registros', { fecha: f });
+      const rows: any[] = r.filas ?? [];
+      const dias = Math.round((+new Date(f + 'T12:00:00') - +new Date(hoy + 'T12:00:00')) / 86400000);
+      $('px-hero').innerHTML = `<div><p class="px-eye">${dias === 0 ? 'Hoy · 7:00 pm' : dias === 1 ? 'Mañana · 7:00 pm' : `Faltan ${dias} días`}</p>
+          <h2>${esc(s.titulo ?? '')}</h2><p class="muted">${fFecha(f)} · 7:00 pm (CDMX)</p></div>
+        <div class="row">${s.meet_url ? `<a class="btn btn--ghost sm" href="${esc(s.meet_url)}" target="_blank" rel="noopener">Abrir sala de Meet</a>` : '<span class="tag bad">Sala pendiente</span>'}
+          <button class="btn btn--ghost sm" data-ver-todas="${f}">Ver registros</button>
+          ${s.invitacion_activada_en ? `<span class="tag ok">Invitación ${fHora(s.invitacion_activada_en)}</span>` : dias === 0 ? `<button class="btn btn--red sm" data-inv="${f}" data-slug="${esc(s.slug ?? '')}" data-titulo="${esc(s.titulo ?? '')}">Activar invitación</button>` : ''}</div>`;
+      const h24 = rows.filter((x) => Date.now() - +new Date(x.registrado_en) < 86400000).length;
+      $('px-kpis').innerHTML = [
+        ['Registros', s.registros, ''], ['Calificados', s.calificados, pct(s.calificados, s.registros)],
+        ['Confirmaron por WhatsApp', s.confirmaron_wa, pct(s.confirmaron_wa, s.registros)], ['Últimas 24 h', h24, ''],
+      ].map(([k, v, p]) => `<div class="kpi"><span>${k}</span><b>${v} ${p ? `<small>${p}</small>` : ''}</b></div>`).join('');
+
+      // Embudo: cada paso con su % sobre registros y contra el paso anterior. Lo que ocurre en la clase queda tenue antes de ella.
+      const pasos = [
+        ['Registros', s.registros, false], ['Confirmaron por WhatsApp', s.confirmaron_wa, false], ['Abrieron su enlace', s.entraron, false],
+        ['Asistieron', s.con_minutos, true], ['En la invitación', s.en_invitacion, true], ['Clic en aplicar', s.clic_aplicar, true], ['Solicitudes', s.solicitudes, true],
+      ] as [string, number, boolean][];
+      const base = Math.max(1, s.registros);
+      $('px-embudo').innerHTML = pasos.map(([k, n, enClase], i) => {
+        const w = Math.max(n ? 6 : 0, (n / base) * 100);
+        const prev = i ? pasos[i - 1][1] : null;
+        const tenue = enClase && dias > 0;
+        return `<div class="fn${tenue ? ' fn--off' : ''}"><span class="fn__k">${k}</span>
+          <div class="fn__bar"><i style="width:${w}%;background:${COLORES[0]};opacity:${1 - i * 0.1}"></i></div>
+          <span class="fn__n"><b>${n}</b> ${i ? `${pct(n, s.registros)} <small>(${pct(n, prev!)})</small>` : ''}</span></div>`;
+      }).join('') + (dias > 0 ? '<p class="muted small">Asistencia, invitación y solicitudes se llenan el día de la clase.</p>' : '');
+
+      // Registros por día (desde el primero hasta hoy).
+      const porDia = contar(rows, (x) => new Date(x.registrado_en).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }));
+      const mapa = new Map(porDia.map((x) => [x.k, x.n]));
+      const inicio = porDia.length ? porDia.map((x) => x.k).sort()[0] : hoy;
+      const serie: { k: string; n: number }[] = [];
+      for (let d = new Date(inicio + 'T12:00:00'); d.toLocaleDateString('en-CA') <= hoy && serie.length < 30; d.setDate(d.getDate() + 1)) {
+        const k = d.toLocaleDateString('en-CA'); serie.push({ k, n: mapa.get(k) ?? 0 });
+      }
+      const max = Math.max(1, ...serie.map((x) => x.n));
+      $('px-dias').innerHTML = rows.length ? serie.map((x) => `<div class="col" title="${fFecha(x.k)}: ${x.n}"><b>${x.n || ''}</b><i style="height:${(x.n / max) * 100}%"></i><small>${new Date(x.k + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</small></div>`).join('') : '<p class="muted small">Sin registros todavía.</p>';
+
+      const barras = (lista: { k: string; n: number }[]) => { const m = Math.max(1, ...lista.map((x) => x.n)); return lista.map((x) => `<li><span>${esc(x.k)}</span><i style="width:${(x.n / m) * 100}%"></i><b>${x.n}</b></li>`).join('') || '<li class="muted">Sin datos</li>'; };
+      $('px-paises').innerHTML = barras(contar(rows, (x) => x.pais).slice(0, 8));
+      $('px-cal').innerHTML = dona([{ k: 'Calificados', n: rows.filter((x) => x.calificado).length }, { k: 'No calificados', n: rows.filter((x) => !x.calificado).length }]);
+      $('px-origen').innerHTML = dona([{ k: 'Landing', n: rows.filter((x) => x.fuente !== 'whatsapp').length }, { k: 'WhatsApp', n: rows.filter((x) => x.fuente === 'whatsapp').length }]);
+      $('px-perfil').innerHTML = dona(contar(rows, (x) => x.perfil));
+      $('px-pauta').innerHTML = dona(contar(rows, (x) => x.pauta));
+      const retos = rows.filter((x) => x.problema);
+      $('px-retos-n').textContent = rows.length ? `${retos.length} de ${rows.length} registrados` : '';
+      $('px-retos').innerHTML = retos.slice(0, 12).map((x) => `<li><p>${esc(x.problema)}</p><small>${esc(x.nombre)} · ${esc(x.perfil || '')}${x.calificado ? ' · <span class="tag ok">Calificado</span>' : ''}</small></li>`).join('')
+        || '<li class="muted small">Aún nadie ha contado su reto. Llegan cuando confirman por WhatsApp.</li>';
     }
 
     async function cargarRegistros(fecha: string | null) {
@@ -308,6 +404,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     document.addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
       if (!b) return;
+      if (b.dataset.verTodas) { abrirPestana('clases'); await cargarRegistros(b.dataset.verTodas); $('t-reg').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       if (b.dataset.asis) { await cargarAsistencia(b.dataset.asis); $('asis').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       if (b.dataset.ver) { await cargarRegistros(b.dataset.ver); $('t-reg').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       if (b.dataset.inv && confirm('¿Activar la invitación para esta clase? Queda registrada la hora exacta.')) {
@@ -368,7 +465,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     });
 
     // ---- Pestañas
-    let pestana = 'clases';
+    let pestana = 'proxima';
     function abrirPestana(t: string) {
       pestana = t;
       document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === t));
@@ -529,7 +626,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       }</tbody>`;
     }
 
-    if (token) iniciar().then(() => { try { const t = localStorage.getItem('id-panel-tab'); if (t && t !== 'clases') abrirPestana(t); } catch {} }).catch(() => {});
+    if (token) iniciar().then(() => { try { const t = localStorage.getItem('id-panel-tab'); if (t && t !== 'proxima') abrirPestana(t); } catch {} }).catch(() => {});
   </script>
 
   <style is:global>
@@ -623,6 +720,34 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .bars li { display: grid; grid-template-columns: 140px 1fr 40px; gap: 10px; align-items: center; font-size: 14px; }
     .bars i { height: 10px; border-radius: 999px; background: var(--navy); display: block; }
     .bars b { text-align: right; }
+    .px-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .px-hero h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.03em; margin: 4px 0; max-width: 760px; }
+    .px-eye { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+    .funnel { display: grid; gap: 10px; }
+    .fn { display: grid; grid-template-columns: 190px 1fr 130px; gap: 12px; align-items: center; font-size: 14px; }
+    .fn__k { font-weight: 600; }
+    .fn__bar { display: flex; justify-content: center; background: var(--bg); border-radius: 10px; height: 34px; overflow: hidden; }
+    .fn__bar i { display: block; height: 100%; border-radius: 10px; transition: width .4s; }
+    .fn__n b { font-size: 18px; } .fn__n small { color: var(--muted); }
+    .fn--off { opacity: .45; }
+    .cols { display: flex; align-items: flex-end; gap: 6px; height: 200px; padding-top: 10px; overflow-x: auto; }
+    .col { flex: 1 0 26px; max-width: 56px; display: grid; grid-template-rows: auto 1fr auto; height: 100%; text-align: center; gap: 4px; }
+    .col i { align-self: end; display: block; background: var(--navy); border-radius: 6px 6px 0 0; min-height: 2px; }
+    .col b { font-size: 12px; } .col small { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .dona { display: grid; gap: 14px; justify-items: center; }
+    .dona__g { width: 150px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; }
+    .dona__g span { width: 62%; aspect-ratio: 1; border-radius: 50%; background: #fff; display: grid; place-content: center; text-align: center; font-size: 12px; color: var(--muted); }
+    .dona__g b { font-size: 24px; color: var(--ink); }
+    .dona__l { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; font-size: 13px; }
+    .dona__l li { display: grid; grid-template-columns: 12px 1fr auto 40px; gap: 8px; align-items: center; }
+    .dona__l i { width: 12px; height: 12px; border-radius: 3px; } .dona__l small { color: var(--muted); text-align: right; }
+    .retos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .retos li:not(.muted) { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; }
+    .retos p { margin: 0; font-size: 14px; } .retos small { color: var(--muted); font-size: 12px; }
+    @media (max-width: 560px) { #who-mail { display: none; } }
+    @media (max-width: 1100px) { .grid4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid4 { grid-template-columns: 1fr; } .fn { grid-template-columns: 1fr auto; } .fn__bar { grid-column: 1 / -1; grid-row: 2; } }
     @media (max-width: 760px) { .kpis, .grid2 { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
   </style>
 </body>
