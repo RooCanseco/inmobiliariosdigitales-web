@@ -165,6 +165,13 @@ Deno.serve(async (req) => {
     return Response.json({ status: r.status, respuesta: await r.json().catch(() => null) });
   }
 
+  // Diagnóstico de solo lectura en Zernio (estado de mensajes y plantillas): { "consulta": "/inbox/conversations/…/messages" }.
+  if (typeof cuerpo.consulta === 'string' && /^\/(inbox|whatsapp)\/[\w\/?=&.-]+$/.test(cuerpo.consulta)) {
+    const sep = cuerpo.consulta.includes('?') ? '&' : '?';
+    const r = await fetch(`${ZERNIO}${cuerpo.consulta}${sep}accountId=${Deno.env.get('ZERNIO_ACCOUNT_ID')}`, { headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}` } });
+    return Response.json({ status: r.status, respuesta: await r.json().catch(() => null) });
+  }
+
   // Toma un lote y lo marca para que otra ejecución no lo repita.
   const lote = await sql`
     update comunidad.mensajes set estado = 'enviando', actualizado_en = now()
@@ -183,5 +190,32 @@ Deno.serve(async (req) => {
               costo_supuesto_usd = ${r.omitido ? 0 : m.costo_supuesto_usd},
               error = ${r.error ?? null}, enviado_en = ${r.ok ? new Date() : null}, actualizado_en = now() where id = ${m.id}`;
   }
-  return Response.json({ procesados: lote.length, ok, fallidos });
+  const revisados = await revisarEntregas();
+  return Response.json({ procesados: lote.length, ok, fallidos, revisados });
 });
+
+// Zernio acepta la plantilla aunque Meta la rechace después (p. ej. pago pendiente): revisa la entrega real de las
+// plantillas enviadas en las últimas 2 h y actualiza estado y error (lo que ve el panel).
+async function revisarEntregas() {
+  const pend = await sql`
+    select m.id, m.proveedor_id, v.conversacion_id from comunidad.mensajes m
+      join comunidad.conversaciones v on v.whatsapp = m.whatsapp
+     where m.canal = 'whatsapp' and m.plantilla is not null and m.estado in ('enviado', 'entregado')
+       and m.enviado_en > now() - interval '2 hours' and m.proveedor_id is not null and v.conversacion_id is not null
+     limit 20`;
+  let n = 0;
+  for (const m of pend) {
+    const r = await fetch(`${ZERNIO}/inbox/conversations/${m.conversacion_id}/messages?accountId=${Deno.env.get('ZERNIO_ACCOUNT_ID')}`,
+      { headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}` }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    const msg = (j?.messages ?? []).find((x: any) => x.id === m.proveedor_id);
+    if (!msg?.deliveryStatus) continue;
+    const estado = ({ delivered: 'entregado', read: 'leido', failed: 'fallido' } as Record<string, string>)[msg.deliveryStatus];
+    if (!estado) continue;
+    const error = msg.deliveryError ? `${msg.deliveryError.code ?? ''} ${msg.deliveryError.title ?? msg.deliveryError.message ?? ''}`.trim() : null;
+    await sql`update comunidad.mensajes set estado = ${estado}, error = ${error}, costo_supuesto_usd = ${estado === 'fallido' ? 0 : sql`costo_supuesto_usd`},
+              actualizado_en = now() where id = ${m.id}`;
+    n++;
+  }
+  return n;
+}
