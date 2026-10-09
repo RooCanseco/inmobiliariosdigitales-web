@@ -41,37 +41,6 @@
       {
         "accountId": "6268264869",
         "containerId": "255515747",
-        "tagId": "3",
-        "name": "Listener GoHighLevel",
-        "type": "html",
-        "parameter": [
-          {
-            "type": "TEMPLATE",
-            "key": "html",
-            "value": "<script>\n(function() {\n  var inputData = {};\n  window.addEventListener('message', function (event) {\n    if(Object.prototype.toString.call(event.data) === '[object Array]') {\n        var inputJSON = event.data[2];\n\n        if(inputJSON && inputJSON.includes('full_address') && inputJSON.includes('customer_id') && inputJSON.includes('full_name') && inputJSON.includes('email')) {\n            var inputObject = JSON.parse(inputJSON);\n            inputData = inputObject\n            dataLayer.push({\n                event: 'generate_lead',\n                inputs: inputObject\n            });\n        }\n\n        if(event.data[0] === 'msgsndr-booking-complete') {\n            dataLayer.push({\n                event: 'schedule',\n                inputs: inputData\n            });\n        }\n    }\n  });\n})();\n</script>"
-          },
-          {
-            "type": "BOOLEAN",
-            "key": "supportDocumentWrite",
-            "value": "false"
-          }
-        ],
-        "fingerprint": "1781524941218",
-        "firingTriggerId": [
-          "2147479553"
-        ],
-        "tagFiringOption": "ONCE_PER_EVENT",
-        "monitoringMetadata": {
-          "type": "MAP"
-        },
-        "consentSettings": {
-          "consentStatus": "NOT_SET"
-        },
-        "paused": true
-      },
-      {
-        "accountId": "6268264869",
-        "containerId": "255515747",
         "tagId": "11",
         "name": "GA4 - Etiqueta de configuración",
         "type": "googtag",
@@ -419,7 +388,7 @@
         "accountId": "6268264869",
         "containerId": "255515747",
         "tagId": "21",
-        "name": "FB - Lead y Agenda",
+        "name": "FB - Registro y Lead",
         "type": "cvt_KFNBV",
         "parameter": [
           {
@@ -511,7 +480,6 @@
         "fingerprint": "1781530860868",
         "firingTriggerId": [
           "19",
-          "20",
           "21"
         ],
         "tagFiringOption": "ONCE_PER_EVENT",
@@ -526,7 +494,7 @@
         "accountId": "6268264869",
         "containerId": "255515747",
         "tagId": "22",
-        "name": "TikTok - Lead",
+        "name": "TikTok - Registro y Lead",
         "type": "cvt_KF8K9",
         "parameter": [
           {
@@ -607,7 +575,6 @@
         ],
         "fingerprint": "1781529561810",
         "firingTriggerId": [
-          "20",
           "19",
           "21"
         ],
@@ -623,7 +590,7 @@
         "accountId": "6268264869",
         "containerId": "255515747",
         "tagId": "27",
-        "name": "Data Tag - Lead y Agenda",
+        "name": "Data Tag - Registro y Lead",
         "type": "cvt_MBTSV",
         "parameter": [
           {
@@ -847,7 +814,6 @@
         "fingerprint": "1781530848661",
         "firingTriggerId": [
           "19",
-          "20",
           "21"
         ],
         "tagFiringOption": "ONCE_PER_EVENT",
@@ -862,7 +828,7 @@
         "accountId": "6268264869",
         "containerId": "255515747",
         "tagId": "28",
-        "name": "GA4 - Lead y Agenda",
+        "name": "GA4 - Registro y Lead",
         "type": "gaawe",
         "parameter": [
           {
@@ -888,7 +854,6 @@
         ],
         "fingerprint": "1781530833551",
         "firingTriggerId": [
-          "20",
           "19",
           "21"
         ],
@@ -926,31 +891,6 @@
           }
         ],
         "fingerprint": "1781529471728"
-      },
-      {
-        "accountId": "6268264869",
-        "containerId": "255515747",
-        "triggerId": "20",
-        "name": "schedule",
-        "type": "CUSTOM_EVENT",
-        "customEventFilter": [
-          {
-            "type": "EQUALS",
-            "parameter": [
-              {
-                "type": "TEMPLATE",
-                "key": "arg0",
-                "value": "{{_event}}"
-              },
-              {
-                "type": "TEMPLATE",
-                "key": "arg1",
-                "value": "schedule"
-              }
-            ]
-          }
-        ],
-        "fingerprint": "1781529487349"
       },
       {
         "accountId": "6268264869",
