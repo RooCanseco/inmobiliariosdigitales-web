@@ -142,18 +142,21 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       return;
     }
 
-    // Medición (GTM): `registro_completo` para todo registro nuevo (→ Meta CompleteRegistration) y `lead_calificado`
-    // solo para calificados (→ Meta Lead). Cada uno con su event_id para deduplicar con la API de conversiones.
+    // Medición (GTM con el contenedor de Stape, docs/gtm): `sign_up` para todo registro nuevo (→ Meta CompleteRegistration)
+    // y `generate_lead` solo para calificados (→ Meta Lead). El contenedor pone su propio ID de evento (píxel y servidor
+    // deduplican); los datos de la persona van en `inputs` (lo lee el Data Tag) y en `user_data` (formato GA4).
     // Un registro repetido sale antes (ya_registrado) y no manda nada.
     const [first, ...rest] = body.nombre.split(/\s+/);
     const phone = body.lada + body.whatsapp.replace(/\D/g, '').replace(/^0+/, '');
     const w = window as any;
     if (w.dataLayer) {
-      const user_data = { email: body.correo, phone_number: '+' + phone, first_name: (first ?? '').toLowerCase(), last_name: rest.join(' ').toLowerCase(), country: (form.querySelector('#f-lada option:checked') as HTMLOptionElement)?.dataset.iso ?? '' };
-      const datos = { form_name: 'registro_clase', lead_type: body.perfil, invierte: body.pauta, clase_fecha: fecha, calificado: !!res.calificado, user_data };
-      w.dataLayer.push({ event: 'registro_completo', event_id: eventId, ...datos });
-      if (res.calificado) w.dataLayer.push({ event: 'lead_calificado', event_id: eventId + '-q', ...datos });
-      await new Promise((r) => setTimeout(r, 600));
+      const iso = (form.querySelector('#f-lada option:checked') as HTMLOptionElement)?.dataset.iso ?? '';
+      const inputs = { email: body.correo, phone: '+' + phone, first_name: (first ?? '').toLowerCase(), last_name: rest.join(' ').toLowerCase(), country: iso };
+      const user_data = { email_address: inputs.email, phone_number: inputs.phone, address: { first_name: inputs.first_name, last_name: inputs.last_name, country: iso } };
+      const datos = { inputs, user_data, form_name: 'registro_clase', lead_type: body.perfil, invierte: body.pauta, clase_fecha: fecha, calificado: !!res.calificado, registro_id: eventId };
+      w.dataLayer.push({ event: 'sign_up', method: 'landing', ...datos });
+      if (res.calificado) w.dataLayer.push({ event: 'generate_lead', ...datos });
+      await new Promise((r) => setTimeout(r, 900)); // deja salir el píxel y el Data Tag antes de cambiar de página
     }
     location.href = `/gracias?n=${encodeURIComponent(first ?? '')}&f=${fecha}`;
   });
