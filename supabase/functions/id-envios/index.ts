@@ -51,7 +51,7 @@ function ics(inicio: Date, fin: Date, titulo: string, url: string) {
 }
 
 // Correo = confirmación del registro completo (enlace personal + calendario). La confirmación por WhatsApp la empuja
-// la página de gracias y, si no escribe, la plantilla a los 5 min; los recordatorios van por WhatsApp.
+// la página de gracias y, si no escribe, la plantilla a los 3 min; los recordatorios van por WhatsApp.
 function correoConfirmacion(p: { nombre: string; titulo: string; inicio: Date; fin: Date; enlace: string; slug: string | null }) {
   const nombre = p.nombre.split(/\s+/)[0];
   const dia = fmt(p.inicio, 'America/Mexico_City', { weekday: 'long', day: 'numeric', month: 'long' });
