@@ -161,7 +161,9 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
       ctwa_clid: ctx.ctwaClid ?? '', utm: { utm_source: 'whatsapp' },
     })}) as r`;
     const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean };
-    if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.' : `No se pudo registrar (${r.error}).` };
+    if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.'
+      : r.error === 'aun_no_abre' ? 'El registro a esa clase todavía no abre (abre el viernes anterior). Registra a la persona en la clase con registro abierto.'
+      : `No se pudo registrar (${r.error}).` };
     // Quien se registra por WhatsApp ya está en WhatsApp: cuenta como confirmado.
     await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
               select c.id, r.sesion_id, 'confirmo_whatsapp' from comunidad.contactos c
@@ -216,6 +218,13 @@ async function indicaciones() {
     : '';
 }
 
+// El registro a una clase abre el viernes anterior a las 00:00 (CDMX); lo valida también id_registrar.
+function registroAbierto(fecha: string) {
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+  const abre = new Date(fecha + 'T12:00:00Z'); abre.setUTCDate(abre.getUTCDate() - 6);
+  return abre.toISOString().slice(0, 10) <= hoy ? 'abierto' : `abre el ${abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
+}
+
 async function armarContexto(nombrePerfil: string | null, registrada: string) {
   const data = await clases();
   const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full', timeStyle: 'short' }).format(new Date());
@@ -225,7 +234,8 @@ ${registrada}
 ${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
 
 Clases (usa solo esta información):
-${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url })), null, 1)}${await indicaciones()}`;
+${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url, registro: registroAbierto(fecha) })), null, 1)}
+Solo se registra en la clase con "registro": "abierto" (la de esta semana). Si preguntan por otra, cuéntales de qué trata y que su registro abre el viernes indicado.${await indicaciones()}`;
 }
 
 // Un turno del agente. El historial solo crece (Sonnet/Haiku 5.5 rechazan turnos anteriores modificados): el contexto que

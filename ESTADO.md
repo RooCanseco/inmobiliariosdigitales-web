@@ -22,6 +22,9 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/panel` | Panel interno (noindex, acceso por código al correo). Pestañas: Próxima clase (solo el webinar que viene: embudo, registros por día, países y gráficas de calidad, origen, perfil y publicidad, retos que contaron) · Todas las clases (tabla, asistencia, registros) · Chats (bandeja de WhatsApp: ver y contestar, pausar/reanudar agente, comentar respuestas) · Agente (prueba sin WhatsApp + indicaciones del equipo) · Mensajes (seguimiento de envíos) · Gasto y ajustes |
 | `/clases.json` | Lista de clases que lee el agente de WhatsApp |
 
+## Ventana de registro
+Solo se puede registrar a la clase de esta semana: el registro a cada clase **abre el viernes anterior a las 00:00 (CDMX)**. Lo valida `id_registrar` (error `aun_no_abre`, aplica a landing y agente); la página de una clase que aún no abre muestra "El registro abre el viernes …" en lugar del formulario, y el agente ofrece la clase abierta.
+
 ## Cómo se agrega una clase
 Archivo `src/content/clases/AAAA-MM-DD-slug.md` (ver los existentes). **Mantener siempre 2 clases futuras cargadas**; si no, `/clase-en-vivo` muestra una clase pasada. Después: push + Deploy.
 Serie actual "Del anuncio a la venta": 1) 15 oct agente de IA en WhatsApp; 2) 22 oct más leads no es más ventas. Propuestas: 29 oct anuncios de la competencia; 5 nov seguimiento y CRM; 12 nov atribución.

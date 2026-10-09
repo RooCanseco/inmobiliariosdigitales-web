@@ -65,14 +65,21 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
 
       <aside class="cl__side">
         {!clase.pasada ? (
-          <div class="box" id="reservar">
+          <div class="box" id="reservar" data-fecha={d.fecha}>
             <div class="when">
               <span class="cal"><small>{mes}</small><b>{dia}</b></span>
               <div><b>{l.fechaLarga}</b><span>{l.hora} (CDMX) · {CLASE.plataforma.replace('En vivo por ', '')}</span></div>
             </div>
-            <h2>Reserva tu lugar</h2>
-            <p class="muted small">Gratis. Confirmas por WhatsApp y ahí recibes tu enlace.</p>
-            <RegisterForm clase={clase.slug} fecha={d.fecha} titulo={d.titulo} />
+            <div class="abierto">
+              <h2>Reserva tu lugar</h2>
+              <p class="muted small">Gratis. Confirmas por WhatsApp y ahí recibes tu enlace.</p>
+              <RegisterForm clase={clase.slug} fecha={d.fecha} titulo={d.titulo} />
+            </div>
+            <div class="cerrado" hidden>
+              <h2>El registro abre pronto</h2>
+              <p class="muted small">Abre el <b data-abre></b> a las 00:00 (CDMX). Mientras, te esperamos en la clase de esta semana.</p>
+              <a class="btn btn--red full" href="/clase-en-vivo">Ver la clase de esta semana</a>
+            </div>
             <div class="tz"><p>La hora en tu país</p><ul class="horas" set:html={horasHTML(l.paises)} /></div>
           </div>
         ) : (
@@ -102,6 +109,19 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
 </section>
 
 <script>
+  // El registro a una clase abre el viernes anterior a las 00:00 (CDMX): antes, se muestra cuándo abre (el servidor también lo valida).
+  const caja = document.querySelector<HTMLElement>('#reservar[data-fecha]');
+  if (caja) {
+    const fecha = caja.dataset.fecha!;
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+    const abre = new Date(fecha + 'T12:00:00Z'); abre.setUTCDate(abre.getUTCDate() - 6);
+    if (abre.toISOString().slice(0, 10) > hoy) {
+      caja.querySelector<HTMLElement>('.abierto')!.hidden = true;
+      caja.querySelector<HTMLElement>('.cerrado')!.hidden = false;
+      caja.querySelector<HTMLElement>('[data-abre]')!.textContent = abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+      document.querySelector('.stick')?.remove();
+    }
+  }
   // Botón fijo en celular: aparece al bajar y se oculta cuando el formulario está a la vista.
   const stick = document.querySelector<HTMLElement>('.stick');
   const box = document.getElementById('reservar');
