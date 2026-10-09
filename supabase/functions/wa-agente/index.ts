@@ -41,6 +41,15 @@ function hurgar(obj: unknown, claves: string[]): string | null {
   return null;
 }
 
+/** Devuelve el primer objeto bajo la clave indicada, en cualquier nivel (p. ej. `referral` del anuncio de clic a WhatsApp). */
+function hurgarObjeto(obj: unknown, clave: string): Record<string, unknown> | null {
+  if (!obj || typeof obj !== 'object') return null;
+  const o = obj as Record<string, unknown>;
+  if (o[clave] && typeof o[clave] === 'object') return o[clave] as Record<string, unknown>;
+  for (const v of Object.values(o)) { const h = hurgarObjeto(v, clave); if (h) return h; }
+  return null;
+}
+
 async function firmaValida(crudo: string, firma: string) {
   const secreto = Deno.env.get('ZERNIO_WEBHOOK_SECRET');
   if (!secreto || !firma) return false;
@@ -150,7 +159,7 @@ const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
-async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctwaClid: string | null }) {
+async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctwaClid: string | null; referral?: any }) {
   if (nombre === 'registrar_en_clase') {
     const data = await clases();
     const clase = (data.clases as any[]).find((c) => c.fecha === input.fecha);
@@ -158,7 +167,7 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
     const [fila] = await sql`select public.id_wa_registrar(${sql.json({
       nombre: input.nombre, correo: input.correo, perfil: input.perfil, pauta: input.pauta,
       whatsapp: ctx.whatsapp, fecha: clase.fecha, clase: clase.slug, titulo: clase.titulo,
-      ctwa_clid: ctx.ctwaClid ?? '', utm: { utm_source: 'whatsapp' },
+      ctwa_clid: ctx.ctwaClid ?? '', utm: anuncioUtm(ctx.referral),
     })}) as r`;
     const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean };
     if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.'
@@ -193,6 +202,18 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
     return { ok: true, nota: 'Listo. Dile a la persona que alguien del equipo le responderá por este mismo chat.' };
   }
   return { ok: false, error: 'Herramienta desconocida' };
+}
+
+// Atribución del registro por WhatsApp: si llegó de un anuncio de clic a WhatsApp, el anuncio (ID y título).
+function anuncioUtm(ref: any) {
+  const u: Record<string, string> = { utm_source: 'whatsapp' };
+  if (ref?.source_id ?? ref?.sourceId) {
+    u.utm_source = 'meta'; u.utm_medium = 'clic_a_whatsapp';
+    u.ad_id = String(ref.source_id ?? ref.sourceId);
+    if (ref.headline) u.utm_content = String(ref.headline).slice(0, 200);
+    if (ref.source_url ?? ref.sourceUrl) u.ad_url = String(ref.source_url ?? ref.sourceUrl).slice(0, 300);
+  }
+  return u;
 }
 
 // ---------------------------------------------------------------------------
@@ -392,7 +413,7 @@ async function atender(whatsapp: string) {
   let respuesta = '', registroOk = false;
   try {
     ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), conNota(conv.nota_pendiente, texto), async (nombre, input) => {
-      const r: any = await ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid });
+      const r: any = await ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid, referral: conv.referral });
       if (nombre === 'registrar_en_clase' && r?.ok) registroOk = true;
       return r;
     }));
@@ -467,17 +488,19 @@ Deno.serve(async (req) => {
   const conversacionId = hurgar(cuerpo, ['conversationId']);
   const nombre = hurgar(cuerpo, ['participantName', 'pushName', 'name']);
   const ctwaClid = hurgar(cuerpo, ['ctwa_clid', 'ctwaClid']);
+  const referral = hurgarObjeto(cuerpo, 'referral'); // anuncio de clic a WhatsApp (source_id = ID del anuncio)
   const waId = hurgar(cuerpo.message as unknown, ['id']) ?? hurgar(cuerpo, ['messageId', 'id']);
   let texto = hurgar(cuerpo.message as unknown, ['text', 'body', 'caption']) ?? (typeof cuerpo.message === 'string' ? cuerpo.message : '');
   if (!texto) texto = '[La persona envió un audio, imagen o archivo. Pídele amablemente que lo escriba en texto.]';
 
-  await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, nombre_perfil, ctwa_clid, entrada_anuncio_en)
-    values (${whatsapp}, ${conversacionId}, ${nombre}, ${ctwaClid}, ${ctwaClid ? new Date() : null})
+  await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, nombre_perfil, ctwa_clid, entrada_anuncio_en, referral)
+    values (${whatsapp}, ${conversacionId}, ${nombre}, ${ctwaClid}, ${ctwaClid ? new Date() : null}, ${referral ? sql.json(referral) : null})
     on conflict (whatsapp) do update set
       conversacion_id = coalesce(excluded.conversacion_id, comunidad.conversaciones.conversacion_id),
       nombre_perfil = coalesce(excluded.nombre_perfil, comunidad.conversaciones.nombre_perfil),
       ctwa_clid = coalesce(excluded.ctwa_clid, comunidad.conversaciones.ctwa_clid),
       entrada_anuncio_en = case when excluded.ctwa_clid is not null then now() else comunidad.conversaciones.entrada_anuncio_en end,
+      referral = coalesce(excluded.referral, comunidad.conversaciones.referral),
       actualizado_en = now()`;
   const ins = await sql`insert into comunidad.entrantes (whatsapp, texto, wa_id) values (${whatsapp}, ${texto}, ${waId})
     on conflict (wa_id) do nothing returning id, recibido_en`;

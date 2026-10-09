@@ -115,11 +115,20 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
     const fecha = caja.dataset.fecha!;
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
     const abre = new Date(fecha + 'T12:00:00Z'); abre.setUTCDate(abre.getUTCDate() - 6);
-    if (abre.toISOString().slice(0, 10) > hoy) {
+    const cerrar = (titulo?: string, texto?: string) => {
       caja.querySelector<HTMLElement>('.abierto')!.hidden = true;
-      caja.querySelector<HTMLElement>('.cerrado')!.hidden = false;
-      caja.querySelector<HTMLElement>('[data-abre]')!.textContent = abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+      const c = caja.querySelector<HTMLElement>('.cerrado')!;
+      c.hidden = false;
+      if (titulo) { c.querySelector('h2')!.textContent = titulo; c.querySelector('p')!.textContent = texto!; }
       document.querySelector('.stick')?.remove();
+    };
+    // La página se genera al publicar: si la clase ya terminó (jueves desde las 9 pm CDMX), ya no se registra.
+    const horaCdmx = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', hour: 'numeric', hour12: false }));
+    if (fecha < hoy || (fecha === hoy && horaCdmx >= 21)) {
+      cerrar('Esta clase ya pasó', 'Cada jueves hay una clase nueva en vivo y gratis. Reserva tu lugar en la de esta semana.');
+    } else if (abre.toISOString().slice(0, 10) > hoy) {
+      caja.querySelector<HTMLElement>('[data-abre]')!.textContent = abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+      cerrar();
     }
   }
   // Botón fijo en celular: aparece al bajar y se oculta cuando el formulario está a la vista.

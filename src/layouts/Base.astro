@@ -12,8 +12,9 @@ interface Props {
   bare?: boolean; // sin navegación (páginas de registro)
   canonicalPath?: string;
   evento?: boolean; // agrega el evento de la próxima clase (solo en el inicio; cada clase trae el suyo)
+  claseFecha?: string; // fecha de la clase que muestra la página (para que /clase-en-vivo lleve a la vigente)
 }
-const { title, description = SITE.description, noindex = false, schema = [], bare = false, canonicalPath, evento = false } = Astro.props;
+const { title, description = SITE.description, noindex = false, schema = [], bare = false, canonicalPath, evento = false, claseFecha } = Astro.props;
 const fullTitle = title ? (title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title) : SITE.title;
 const cleanPath = Astro.url.pathname.replace(/\/index\.html$|\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(canonicalPath ?? cleanPath, SITE.url).href;
@@ -99,7 +100,7 @@ const graph = [
       </script>
     )}
   </head>
-  <body>
+  <body data-clase={claseFecha}>
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://load.srv.inmobiliariosdigitales.com/ns.html?id=GTM-MV6HBD9" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
@@ -152,9 +153,21 @@ const graph = [
     <script>
       // Actualiza en el navegador todo lo que depende de la fecha de la próxima clase.
       import { nextClass, labels, calendarLinks, horasHTML } from '../lib/clase';
+      // Atribución: guarda los parámetros del anuncio con los que llegó (30 días), para el registro aunque navegue por el sitio.
+      try {
+        const q = new URLSearchParams(location.search);
+        const claves = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'campaign_id', 'adset_id', 'ad_id', 'fbclid', 'gclid'];
+        const u: Record<string, string> = {};
+        claves.forEach((k) => { const v = q.get(k); if (v) u[k] = v.slice(0, 200); });
+        if (Object.keys(u).length) localStorage.setItem('id_utm', JSON.stringify({ u, t: Date.now(), landing: location.pathname }));
+      } catch {}
       let temas = {};
       try { temas = JSON.parse(document.getElementById('temas')?.textContent || '{}'); } catch {}
       const n = nextClass(new Date(), temas);
+      // /clase-en-vivo se genera al publicar: si ya cambió la clase de la semana, lleva a la vigente (con sus parámetros).
+      if (location.pathname.replace(/\/$/, '') === '/clase-en-vivo' && n.tema.slug && document.body.dataset.clase && document.body.dataset.clase !== n.key) {
+        location.replace(`/clases/${n.tema.slug}${location.search}`);
+      }
       const l = labels(n.start, n.today, n.tomorrow);
       const cal = calendarLinks(n.start, n.end, n.tema.titulo, location.origin + '/clase-en-vivo');
       const set = (sel: string, v: string) => document.querySelectorAll<HTMLElement>(sel).forEach((e) => (e.textContent = v));

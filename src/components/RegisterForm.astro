@@ -88,7 +88,14 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       fecha = n.key; clase = n.tema.slug ?? ''; titulo = n.tema.titulo;
     }
     const utm: Record<string, string> = {};
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach((k) => { const v = params.get(k); if (v) utm[k] = v; });
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'campaign_id', 'adset_id', 'ad_id', 'fbclid', 'gclid'].forEach((k) => { const v = params.get(k); if (v) utm[k] = v; });
+    if (!Object.keys(utm).length) {
+      try {
+        const g = JSON.parse(localStorage.getItem('id_utm') || 'null');
+        if (g?.u && Date.now() - g.t < 30 * 86400000) Object.assign(utm, g.u);
+      } catch {}
+    }
+    utm.landing = location.pathname;
     const eventId = crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2);
     const body = {
       nombre: String(data.get('nombre') ?? '').trim(),
