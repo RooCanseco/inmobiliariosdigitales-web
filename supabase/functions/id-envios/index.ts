@@ -13,7 +13,6 @@ import postgres from 'npm:postgres@3';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
 const SITIO = 'https://inmobiliariosdigitales.com';
-const WHATSAPP = '525594486140'; // número de la comunidad (Zernio)
 const REMITENTE = 'Inmobiliarios Digitales <clases@inmobiliariosdigitales.com>';
 const RESPONDER_A = 'contacto@canseco.mx';
 const ZERNIO = 'https://zernio.com/api/v1';
@@ -51,10 +50,11 @@ function ics(inicio: Date, fin: Date, titulo: string, url: string) {
   ].join('\r\n');
 }
 
-function correoConfirmacion(p: { nombre: string; titulo: string; inicio: Date; fin: Date; enlace: string; slug: string | null; wa?: string }) {
+// Correo = confirmación del registro completo (enlace personal + calendario). La confirmación por WhatsApp la empuja
+// la página de gracias y, si no escribe, la plantilla a los 5 min; los recordatorios van por WhatsApp.
+function correoConfirmacion(p: { nombre: string; titulo: string; inicio: Date; fin: Date; enlace: string; slug: string | null }) {
   const nombre = p.nombre.split(/\s+/)[0];
   const dia = fmt(p.inicio, 'America/Mexico_City', { weekday: 'long', day: 'numeric', month: 'long' });
-  p.wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola, confirmo mi registro a la clase del ${dia}. Soy ${nombre}.`)}`;
   const horas = [
     ['México y Centroamérica', 'America/Mexico_City'],
     ['Colombia · Perú · Ecuador', 'America/Bogota'],
@@ -73,15 +73,15 @@ function correoConfirmacion(p: { nombre: string; titulo: string; inicio: Date; f
 <p style="margin:0 0 6px;font-size:19px;font-weight:700;line-height:1.3">${esc(p.titulo)}</p>
 <p style="margin:0 0 18px;font-size:15px;color:#33475a;text-transform:capitalize">${esc(dia)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-top:1px solid #e6eaef;border-bottom:1px solid #e6eaef;margin-bottom:22px">${horas}</table>
-<p style="margin:0 0 10px;font-size:15px;line-height:1.5"><b>Confirma tu registro por WhatsApp</b> y ahí te entregamos tu acceso y lo que necesitas para la clase.</p>
-<p style="margin:0 0 18px"><a href="${p.wa}" style="display:inline-block;background:#1fae5b;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:999px">Confirmar por WhatsApp</a></p>
-<p style="margin:0 0 22px;font-size:14px;color:#5b6b7a">Tu enlace personal para entrar: <a href="${p.enlace}" style="color:#0b3550;font-weight:700">${p.enlace.replace('https://', '')}</a></p>
-<p style="margin:0 0 6px;font-size:14px;color:#5b6b7a">Agrégala a tu calendario: <a href="${google}" style="color:#0b3550;font-weight:700">Google Calendar</a> · o abre el archivo adjunto (Apple u Outlook).</p>
+<p style="margin:0 0 10px;font-size:15px;line-height:1.5">Este es tu <b>enlace personal</b> para entrar a la clase. Guárdalo: es solo tuyo.</p>
+<p style="margin:0 0 8px"><a href="${p.enlace}" style="display:inline-block;background:#e42939;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:999px">Entrar a la clase</a></p>
+<p style="margin:0 0 22px;font-size:13px;color:#7a8896">${p.enlace.replace('https://', '')}</p>
+<p style="margin:0 0 6px;font-size:14px;color:#33475a"><b>Agrégala a tu calendario:</b> <a href="${google}" style="color:#0b3550;font-weight:700">Google Calendar</a> · Apple u Outlook: abre el archivo adjunto.</p>
 ${p.slug ? `<p style="margin:14px 0 0;font-size:14px;color:#5b6b7a">Detalles de la clase: <a href="${SITIO}/clases/${p.slug}" style="color:#0b3550">${SITIO.replace('https://', '')}/clases/${p.slug}</a></p>` : ''}
 </td></tr>
 <tr><td style="padding:18px 28px;background:#f8f9fb;font-size:12px;color:#7a8896;line-height:1.5">Recibes este correo porque te registraste en una clase de Inmobiliarios Digitales, comunidad educativa del sector inmobiliario. Si no quieres recibir más avisos, responde a este correo con la palabra "baja". <a href="${SITIO}/aviso-de-privacidad" style="color:#7a8896">Aviso de privacidad</a>.</td></tr>
 </table></td></tr></table></body></html>`;
-  const texto = `${nombre}, tu lugar está reservado.\n\nClase en vivo y gratuita: ${p.titulo}\n${dia}, 7:00 pm (hora del centro de México)\n\nConfirma tu registro por WhatsApp: ${p.wa}\n\nTu enlace personal para entrar: ${p.enlace}\n\nInmobiliarios Digitales`;
+  const texto = `${nombre}, tu lugar está reservado.\n\nClase en vivo y gratuita: ${p.titulo}\n${dia}, 7:00 pm (hora del centro de México)\n\nTu enlace personal para entrar: ${p.enlace}\nAgrégala a tu calendario (Google): ${google}\n\nInmobiliarios Digitales`;
   return { asunto: `Tu lugar está confirmado: ${p.titulo}`, html, texto };
 }
 
