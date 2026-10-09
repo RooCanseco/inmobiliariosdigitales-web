@@ -249,6 +249,8 @@ const conNota = (nota: string | null, texto: string) => (nota ? `${nota}\n\n${te
 
 // Botón de respuesta rápida de la plantilla de confirmación (id-envios). Se contesta con un mensaje fijo, sin Claude.
 const BOTON_CONFIRMAR = /^\W*confirmar mi lugar\W*$/i;
+// Botón "Ahí estaré" del recordatorio del jueves 10 am (id-envios): respuesta fija y evento `confirmo_asistencia`.
+const BOTON_AHI_ESTARE = /^\W*(ah[ií] estar[eé]|ahi_estare)\W*$/i;
 
 const partes = (texto: string) => texto.split(/\n\s*-{3,}\s*\n/).map((t) => t.trim()).filter(Boolean);
 
@@ -453,6 +455,26 @@ async function atender(whatsapp: string) {
     return;
   }
 
+  // Tocó "Ahí estaré": respuesta fija, sin Claude.
+  if (BOTON_AHI_ESTARE.test(nuevos) && !enPausa.length && proximas.length) {
+    const c = proximas[0];
+    await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
+              select ${yo.id}, ${c.id}, 'confirmo_asistencia'
+               where not exists (select 1 from comunidad.eventos where contacto_id = ${yo.id} and sesion_id = ${c.id} and tipo = 'confirmo_asistencia')`;
+    const tz = { timeZone: 'America/Mexico_City' };
+    const esHoy = new Date(c.inicio).toLocaleDateString('en-CA', tz) === new Date().toLocaleDateString('en-CA', tz);
+    const cuando = esHoy ? 'hoy' : `el ${new Intl.DateTimeFormat('es-MX', { ...tz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(c.inicio))}`;
+    const respuestaFija = `¡Va, ${String(yo.nombre).split(/\s+/)[0]}! Te espero ${cuando} a las 7:00 pm (CDMX). Un ratito antes te mando por aquí el enlace para entrar.`;
+    historial.push({ role: 'user', content: conNota(conv.nota_pendiente, texto) }, { role: 'assistant', content: respuestaFija });
+    await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, nota_pendiente = null,
+              agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
+    if (!conv.conversacion_id) return;
+    const envio = await responder(conv.conversacion_id, respuestaFija);
+    await sql`insert into comunidad.mensajes (contacto_id, sesion_id, whatsapp, canal, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, error, enviado_en, texto, autor)
+      values (${yo.id}, ${c.id}, ${whatsapp}, 'whatsapp', 'service', 'servicio', 0.0085, ${envio.id}, ${envio.ok ? 'enviado' : 'fallido'}, ${envio.detalle}, now(), ${respuestaFija}, 'sistema')`;
+    return;
+  }
+
   let respuesta = '', registroOk = false;
   try {
     ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), conNota(conv.nota_pendiente, texto), async (nombre, input) => {
@@ -535,6 +557,8 @@ Deno.serve(async (req) => {
   const referral = hurgarObjeto(cuerpo, 'referral'); // anuncio de clic a WhatsApp (source_id = ID del anuncio)
   const waId = hurgar(cuerpo.message as unknown, ['id']) ?? hurgar(cuerpo, ['messageId', 'id']);
   let texto = hurgar(cuerpo.message as unknown, ['text', 'body', 'caption']) ?? (typeof cuerpo.message === 'string' ? cuerpo.message : '');
+  // Botón de un mensaje interactivo (p. ej. "Ahí estaré"): llega como título o como su id.
+  if (!texto) texto = hurgar(cuerpo.message as unknown, ['title', 'interactiveTitle', 'interactiveId', 'payload']) ?? '';
   if (!texto) texto = '[La persona envió un audio, imagen o archivo. Pídele amablemente que lo escriba en texto.]';
 
   await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, nombre_perfil, ctwa_clid, entrada_anuncio_en, referral)

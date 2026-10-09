@@ -5,13 +5,16 @@
 // - Plantilla de WhatsApp de confirmación por Zernio, unos minutos después del registro en la landing, solo si la persona
 //   no nos escribió (ajustes `plantilla_confirmacion` = nombre aprobado en Meta, vacío = apagado; `plantilla_confirmacion_minutos`).
 //   Su botón de respuesta rápida "Confirmar mi lugar" lo contesta wa-agente con un mensaje fijo.
+// - Secuencia de la semana (ajuste `secuencia_activa` = 'si'): martes 10 am adelanto (foto/video), miércoles 7 pm "mañana",
+//   jueves 10 am "hoy" (botón "Ahí estaré"), 6 pm "falta una hora" (foto/video) y en vivo 7:00, 7:10 y 7:25 solo a quien
+//   no ha entrado con su enlace. Si la persona nos escribió en las últimas 23 h va como mensaje normal; si no, plantilla.
 //
 // Seguridad: solo responde si trae el encabezado x-cron-secret igual al secreto `id_cron` del Vault.
 // Secretos: RESEND_API_KEY, ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID (Supabase → Edge Functions → Secrets).
 
 import postgres from 'npm:postgres@3';
 
-const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 4 });
 const SITIO = 'https://inmobiliariosdigitales.com';
 const REMITENTE = 'Inmobiliarios Digitales <clases@inmobiliariosdigitales.com>';
 const RESPONDER_A = 'contacto@canseco.mx';
@@ -35,6 +38,60 @@ const PLANTILLA_CONFIRMACION = {
     { type: 'buttons', buttons: [{ type: 'quick_reply', text: 'Confirmar mi lugar' }] },
   ],
 };
+
+// Secuencia de la semana. `desde` = minutos respecto al inicio de la clase (jueves 7 pm CDMX). Los textos son los de
+// docs/plantillas-whatsapp.md; `{{n}}` se llena con `vars`. `boton: 'url'` = botón "Entrar a la clase" con su enlace personal.
+type Paso = {
+  paso: string; desde: number; categoria: 'MARKETING' | 'UTILITY'; plantilla: string; texto: string;
+  media?: 'martes' | 'jueves'; boton?: 'url' | 'ahi_estare'; soloSinEntrar?: boolean;
+  vars: (d: { nombre: string; titulo: string; adelanto: string }) => string[];
+};
+const SECUENCIA: Paso[] = [
+  { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_martes', media: 'martes',
+    texto: 'Hola {{1}}, por aquí andamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {{2}}.\n\nYa tengo anotado lo que me contaste en tu registro para tomarlo en cuenta. Nos vemos el jueves a las 7:00 pm (CDMX).',
+    vars: (d) => [d.nombre, d.adelanto] },
+  { paso: 'recordatorio_manana', desde: -24 * 60, categoria: 'UTILITY', plantilla: 'id_manana', boton: 'url',
+    texto: 'Hola {{1}}, ya está todo listo para mañana 💪\n\nNos vemos el jueves a las 7:00 pm (CDMX) para ver *{{2}}*.\n\nCon el botón de abajo entras directo. Guarda este mensaje para tenerlo a la mano.',
+    vars: (d) => [d.nombre, d.titulo] },
+  { paso: 'recordatorio_hoy', desde: -9 * 60, categoria: 'UTILITY', plantilla: 'id_hoy', boton: 'ahi_estare',
+    texto: '¡Buen día, {{1}}! Hoy nos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.\n\nUn ratito antes te mando por aquí el enlace para entrar.',
+    vars: (d) => [d.nombre, d.titulo] },
+  { paso: 'recordatorio_1h', desde: -60, categoria: 'UTILITY', plantilla: 'id_falta_hora', media: 'jueves',
+    texto: 'Hola {{1}}, falta una hora ⏰ Ya estoy armando todo.\n\nBusca un lugar tranquilo y algo para anotar. En un rato te mando el enlace.',
+    vars: (d) => [d.nombre] },
+  { paso: 'en_vivo_inicio', desde: 0, categoria: 'UTILITY', plantilla: 'id_empezamos', boton: 'url', soloSinEntrar: true,
+    texto: '🔴 Ya empezamos, {{1}}. Te esperamos adentro, entra con el botón de abajo:',
+    vars: (d) => [d.nombre] },
+  { paso: 'en_vivo_10', desde: 10, categoria: 'UTILITY', plantilla: 'id_en_vivo', boton: 'url', soloSinEntrar: true,
+    texto: 'Ya estamos en vivo, {{1}}, y hay varios adentro. Todavía llegas a lo bueno, entra con el botón de abajo:',
+    vars: (d) => [d.nombre] },
+  { paso: 'en_vivo_25', desde: 25, categoria: 'UTILITY', plantilla: 'id_lo_importante', boton: 'url', soloSinEntrar: true,
+    texto: 'Hola {{1}}, ahorita viene la parte más importante de la clase. Si todavía no entras, es el momento:',
+    vars: (d) => [d.nombre] },
+];
+const MEDIA_FIJA = { url: `${SITIO}/whatsapp/rodrigo.jpg`, tipo: 'image' as const }; // si el equipo no sube nada esa semana
+const MUESTRA_VIDEO = `${SITIO}/whatsapp/muestra.mp4`; // solo para que Meta apruebe las plantillas con video
+const llenar = (t: string, v: string[]) => t.replace(/\{\{(\d)\}\}/g, (_, n) => v[Number(n) - 1] ?? '');
+
+// Definiciones para Meta: una por paso; los de foto/video llevan dos (`_foto` y `_video`), porque Meta fija el tipo de
+// encabezado al aprobar (el archivo sí cambia en cada envío).
+function plantillasSecuencia() {
+  const ej = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor' };
+  const defs: any[] = [];
+  for (const p of SECUENCIA) {
+    const cuerpo = { type: 'body', text: p.texto, example: { body_text: [p.vars(ej)] } };
+    const botones = p.boton === 'url'
+      ? [{ type: 'buttons', buttons: [{ type: 'url', text: 'Entrar a la clase', url: `${SITIO}/clase?t={{1}}`, example: ['5f3a9c1e7b2d4a60'] }] }]
+      : p.boton === 'ahi_estare' ? [{ type: 'buttons', buttons: [{ type: 'quick_reply', text: 'Ahí estaré' }] }] : [];
+    const base = { category: p.categoria, language: 'es_MX' };
+    if (p.media) {
+      for (const [suf, format, muestra] of [['foto', 'image', MEDIA_FIJA.url], ['video', 'video', MUESTRA_VIDEO]]) {
+        defs.push({ ...base, name: `${p.plantilla}_${suf}`, components: [{ type: 'header', format, example: { header_handle: [muestra] } }, cuerpo, ...botones] });
+      }
+    } else defs.push({ ...base, name: p.plantilla, components: [cuerpo, ...botones] });
+  }
+  return defs;
+}
 
 const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const fmt = (d: Date, tz: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-MX', { timeZone: tz, ...o }).format(d);
@@ -150,6 +207,90 @@ async function enviarPlantilla(m: any): Promise<{ ok: boolean; id?: string; erro
   return { ok: true, id: j.data?.messageId ?? null, texto };
 }
 
+// Programa la secuencia: cuando llega la hora de un paso (y hasta 15 min después), crea un mensaje pendiente por
+// persona registrada antes de esa hora. No repite (uno por persona, clase y paso).
+async function programarSecuencia() {
+  const [a] = await sql`select valor from comunidad.ajustes where clave = 'secuencia_activa'`;
+  if (a?.valor !== 'si') return 0;
+  const sesiones = await sql`select id, inicio from comunidad.sesiones where inicio between now() - interval '1 hour' and now() + interval '3 days'`;
+  let n = 0;
+  for (const s of sesiones) {
+    for (const p of SECUENCIA) {
+      const t = new Date(+new Date(s.inicio) + p.desde * 60_000);
+      if (Date.now() < +t || Date.now() > +t + 15 * 60_000) continue;
+      const costo = p.categoria === 'MARKETING' ? 0.0397 : 0.0085;
+      const r = await sql`
+        insert into comunidad.mensajes (contacto_id, sesion_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, estado, enviar_en, autor)
+        select c.id, ${s.id}, c.whatsapp, 'whatsapp', ${p.paso}, ${p.categoria.toLowerCase()}, 'plantilla', ${costo}, 'pendiente', now(), 'sistema'
+          from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id
+         where r.sesion_id = ${s.id} and r.creado_en < ${t} and c.whatsapp is not null and c.baja_en is null
+           and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = ${p.paso})
+           and (${!p.soloSinEntrar} or not exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = ${s.id} and x.clic_en is not null))
+        returning id`;
+      n += r.length;
+    }
+  }
+  return n;
+}
+
+async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean }> {
+  const [d] = await sql`
+    select c.nombre, c.whatsapp, c.baja_en, c.token, s.titulo, s.inicio, s.adelanto, s.media, v.conversacion_id,
+           (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = c.whatsapp) as ultimo_entrante,
+           exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = s.id and x.clic_en is not null) as entro
+      from comunidad.contactos c join comunidad.sesiones s on s.id = ${m.sesion_id}
+      left join comunidad.conversaciones v on v.whatsapp = c.whatsapp
+     where c.id = ${m.contacto_id}`;
+  if (!d?.whatsapp || d.baja_en) return { ok: false, omitido: true, error: 'sin_whatsapp_o_baja' };
+  if (p.soloSinEntrar && d.entro) return { ok: false, omitido: true, error: 'ya_entro' };
+  if (Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
+  if (p.paso === 'calentamiento_martes' && !d.adelanto) return { ok: false, omitido: true, error: 'sin_adelanto' };
+
+  const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '' });
+  const enlace = `${SITIO}/clase?t=${d.token}`;
+  const media = p.media ? (d.media?.[p.media]?.url ? d.media[p.media] : MEDIA_FIJA) : null;
+  const cuerpo = llenar(p.texto, vars);
+  const cab = { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': `id-${m.id}` };
+  const cuenta = Deno.env.get('ZERNIO_ACCOUNT_ID');
+  // Ventana abierta (nos escribió hace menos de 23 h): mensaje normal, más barato y sin plantilla.
+  const ventana = !!d.conversacion_id && !!d.ultimo_entrante && Date.now() - +new Date(d.ultimo_entrante) < 23 * 3600_000;
+  let r: Response, texto: string;
+  if (ventana) {
+    texto = p.boton === 'url' ? `${cuerpo}\n${enlace}` : cuerpo;
+    r = await fetch(`${ZERNIO}/inbox/conversations/${encodeURIComponent(d.conversacion_id)}/messages`, {
+      method: 'POST', headers: cab, signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({
+        accountId: cuenta, message: texto,
+        ...(media ? { attachmentUrl: media.url, attachmentType: media.tipo } : {}),
+        ...(p.boton === 'ahi_estare' ? { buttons: [{ type: 'postback', title: 'Ahí estaré', payload: 'ahi_estare' }] } : {}),
+      }),
+    });
+  } else {
+    texto = cuerpo + (p.boton === 'url' ? '\n\n[Botón: Entrar a la clase]' : p.boton === 'ahi_estare' ? '\n\n[Botón: Ahí estaré]' : '');
+    r = await fetch(`${ZERNIO}/inbox/conversations`, {
+      method: 'POST', headers: cab, signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({
+        accountId: cuenta, participantId: d.whatsapp.replace(/\D/g, ''),
+        templateName: media ? `${p.plantilla}_${media.tipo === 'video' ? 'video' : 'foto'}` : p.plantilla,
+        templateLanguage: 'es_MX',
+        templateParams: [...vars, ...(p.boton === 'url' ? [d.token] : [])],
+        ...(media ? { headerMedia: { type: media.tipo, link: media.url } } : {}),
+      }),
+    });
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, error: `zernio_${r.status}: ${JSON.stringify(j).slice(0, 200)}` };
+
+  // Contexto para el agente: si contesta, sabe qué le mandamos (se acumula hasta que escriba).
+  const nota = `[Nota del sistema: el ${new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date())} se le envió este mensaje automático de WhatsApp:\n"${texto}"]`;
+  await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, nota_pendiente)
+            values (${d.whatsapp}, ${j.data?.conversationId ?? null}, ${nota})
+            on conflict (whatsapp) do update set
+              conversacion_id = coalesce(excluded.conversacion_id, comunidad.conversaciones.conversacion_id),
+              nota_pendiente = coalesce(comunidad.conversaciones.nota_pendiente || E'\n\n', '') || excluded.nota_pendiente, actualizado_en = now()`;
+  return { ok: true, id: j.data?.messageId ?? j.data?.id ?? j.messageId ?? j.id ?? null, texto, ventana };
+}
+
 Deno.serve(async (req) => {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
   if (!s?.v || req.headers.get('x-cron-secret') !== s.v) return new Response('no', { status: 401 });
@@ -165,6 +306,23 @@ Deno.serve(async (req) => {
     return Response.json({ status: r.status, respuesta: await r.json().catch(() => null) });
   }
 
+  // Alta y estado de las plantillas de la secuencia: { "secuencia": "crear" | "estado" }.
+  if (cuerpo.secuencia === 'crear' || cuerpo.secuencia === 'estado') {
+    const cab = { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json' };
+    const cuenta = Deno.env.get('ZERNIO_ACCOUNT_ID')!;
+    const res: Record<string, unknown> = {};
+    for (const def of plantillasSecuencia()) {
+      if (cuerpo.solo && !cuerpo.solo.includes(def.name)) continue;
+      const r = cuerpo.secuencia === 'crear'
+        ? await fetch(`${ZERNIO}/whatsapp/templates`, { method: 'POST', headers: cab, body: JSON.stringify({ accountId: cuenta, ...def }) })
+        : await fetch(`${ZERNIO}/whatsapp/templates?accountId=${cuenta}&name=${def.name}`, { headers: cab });
+      const j = await r.json().catch(() => null);
+      res[def.name] = cuerpo.secuencia === 'crear' ? { status: r.status, respuesta: j }
+        : { status: r.status, estado: (j?.templates ?? j?.data ?? [])?.[0]?.status ?? j, categoria: (j?.templates ?? j?.data ?? [])?.[0]?.category };
+    }
+    return Response.json(res);
+  }
+
   // Diagnóstico de solo lectura en Zernio (estado de mensajes y plantillas): { "consulta": "/inbox/conversations/…/messages" }.
   if (typeof cuerpo.consulta === 'string' && /^\/(inbox|whatsapp)\/[\w\/?=&.-]+$/.test(cuerpo.consulta)) {
     const sep = cuerpo.consulta.includes('?') ? '&' : '?';
@@ -172,26 +330,35 @@ Deno.serve(async (req) => {
     return Response.json({ status: r.status, respuesta: await r.json().catch(() => null) });
   }
 
+  const programados = await programarSecuencia();
+
   // Toma un lote y lo marca para que otra ejecución no lo repita.
   const lote = await sql`
     update comunidad.mensajes set estado = 'enviando', actualizado_en = now()
      where id in (select id from comunidad.mensajes
                    where estado = 'pendiente' and enviar_en <= now() and canal in ('email', 'whatsapp')
-                   order by enviar_en limit 40 for update skip locked)
+                   order by enviar_en limit 120 for update skip locked)
     returning *`;
 
+  // De 8 en 8: los mensajes en vivo (7:00, 7:10, 7:25) tienen que salir en un par de minutos aunque haya cientos.
   let ok = 0, fallidos = 0;
-  for (const m of lote) {
-    let r: { ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string };
-    try { r = m.canal === 'whatsapp' ? await enviarPlantilla(m) : await enviarCorreo(m); } catch (e) { r = { ok: false, error: (e as Error).message }; }
+  const cola = [...lote];
+  await Promise.all(Array.from({ length: 8 }, async () => { for (let m = cola.shift(); m; m = cola.shift()) await procesar(m); }));
+  async function procesar(m: any) {
+    let r: { ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean };
+    const paso = SECUENCIA.find((p) => p.paso === m.plantilla);
+    try {
+      r = m.canal !== 'whatsapp' ? await enviarCorreo(m) : paso ? await enviarPaso(m, paso) : await enviarPlantilla(m);
+    } catch (e) { r = { ok: false, error: (e as Error).message }; }
     if (r.ok) ok++; else if (!r.omitido) fallidos++;
     const estado = r.ok ? 'enviado' : r.omitido ? 'omitido' : 'fallido';
     await sql`update comunidad.mensajes set estado = ${estado}, proveedor_id = ${r.id ?? null}, texto = coalesce(${r.texto ?? null}, texto),
-              costo_supuesto_usd = ${r.omitido ? 0 : m.costo_supuesto_usd},
+              costo_supuesto_usd = ${r.omitido ? 0 : r.ventana ? 0.0085 : m.costo_supuesto_usd},
+              categoria_supuesta = ${r.ventana ? 'service' : m.categoria_supuesta}, ventana_supuesta = ${r.ventana ? 'servicio' : m.ventana_supuesta},
               error = ${r.error ?? null}, enviado_en = ${r.ok ? new Date() : null}, actualizado_en = now() where id = ${m.id}`;
   }
   const revisados = await revisarEntregas();
-  return Response.json({ procesados: lote.length, ok, fallidos, revisados });
+  return Response.json({ programados, procesados: lote.length, ok, fallidos, revisados });
 });
 
 // Zernio acepta la plantilla aunque Meta la rechace después (p. ej. pago pendiente): revisa la entrega real de las

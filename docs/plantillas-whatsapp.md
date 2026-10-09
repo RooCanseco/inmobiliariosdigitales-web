@@ -25,59 +25,56 @@ Para dar de alta en Zernio (WhatsApp Cloud API) con el número de la Expo. Idiom
 - **Qué pasa al tocar el botón** (`wa-agente`): mensaje fijo, sin IA: "¡Listo, {nombre}! Tu lugar está confirmado para *{clase}*, {día}, 7:00 pm (CDMX)" + enlace personal + enlace para el calendario; aparte, la pregunta del reto (si aún no la conocemos). Queda el evento `confirmo_whatsapp` y todo se guarda en la conversación, así que cuando conteste su reto el agente sigue con contexto. Si en vez del botón escribe otra cosa, contesta el agente sabiendo qué plantilla recibió.
 - **Cómo se activa:** cuando Meta la apruebe, poner el nombre en `comunidad.ajustes` → `plantilla_confirmacion` = `id_confirmacion` (vacío = apagado). Espera en `plantilla_confirmacion_minutos` (3). Si alguien escribe antes, no se manda (queda "omitido" en Mensajes).
 
-## 2. `id_calentamiento_pregunta` · Marketing · día 1 a las 10 am
+## Secuencia de la semana (7 mensajes, la manda `id-envios`)
 
-> {{1}}, antes de la clase del jueves, una pregunta rápida:
+Encendido: `comunidad.ajustes` → `secuencia_activa` = `si` (vacío = apagado). Todo lo que sale queda en Panel → Próxima clase → "Mensajes de la semana".
+Si la persona nos escribió en las últimas 23 h, el mensaje va **normal** (sin plantilla, con la misma foto/video y el enlace en el texto); si no, va como **plantilla**.
+`{{1}}` = nombre. El botón "Entrar a la clase" abre `https://inmobiliariosdigitales.com/clase?t={{1}}` (su enlace personal: así sabemos quién entró).
+Los de foto/video tienen dos plantillas (`_foto` y `_video`) porque Meta fija el tipo de encabezado al aprobar; el archivo se cambia en cada envío (lo sube el equipo en el panel; si no sube nada va `/whatsapp/rodrigo.jpg`).
+
+### 2. `id_martes_foto` / `id_martes_video` · Marketing · martes 10:00 am · todos
+> Hola {{1}}, por aquí andamos preparando la clase del jueves 🙌
 >
-> ¿Qué te cuesta más hoy en tu inmobiliaria?
-
-- **Botones de respuesta rápida:** "Conseguir prospectos" · "Contestar a tiempo" · "Seguimiento y cierre"
-- Por qué: si responde, se abre la ventana de 24 h (los siguientes mensajes cuestan menos) y nos dice dónde está su dolor.
-
-## 3. `id_calentamiento_dato` · Marketing · día 2
-
-> {{1}}, un dato real antes del jueves:
+> Te adelanto lo que vamos a ver: {{2}}.
 >
-> En un mismo desarrollo, con casi el mismo gasto, un anuncio trajo **95 leads y solo 1 calificado**. Otro trajo **28 leads y 10 citas**.
+> Ya tengo anotado lo que me contaste en tu registro para tomarlo en cuenta. Nos vemos el jueves a las 7:00 pm (CDMX).
+
+- `{{2}}` = adelanto de la clase (`sesiones.adelanto`, se edita en el panel). Sin adelanto no se manda.
+
+### 3. `id_manana` · Utilidad · miércoles 7:00 pm · todos
+> Hola {{1}}, ya está todo listo para mañana 💪
 >
-> El jueves vemos por qué pasa y cómo detectarlo a tiempo.
-
-- **Botón URL:** "Ver la clase" → `https://inmobiliariosdigitales.com/clase-en-vivo`
-
-## 4. `id_calentamiento_adelanto` · Marketing · día 3
-
-> {{1}}, adelanto de la clase del jueves:
+> Nos vemos el jueves a las 7:00 pm (CDMX) para ver *{{2}}*.
 >
-> Vamos a ver en vivo cómo un agente de IA contesta un WhatsApp a las 11 de la noche, entiende un audio, agenda la visita y avisa al asesor.
+> Con el botón de abajo entras directo. Guarda este mensaje para tenerlo a la mano.
+
+- Botón URL "Entrar a la clase". `{{2}}` = título.
+
+### 4. `id_hoy` · Utilidad · jueves 10:00 am · todos
+> ¡Buen día, {{1}}! Hoy nos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.
 >
-> Trae una pregunta de tu inmobiliaria: al final abrimos preguntas en vivo.
+> Un ratito antes te mando por aquí el enlace para entrar.
 
-## 5. `id_recordatorio_manana` · Utilidad · miércoles 7 pm
+- Respuesta rápida "Ahí estaré": `wa-agente` contesta fijo ("¡Va, …! Te espero hoy…") y guarda el evento `confirmo_asistencia`. Abre la ventana de 24 h: lo de la tarde le llega como mensaje normal.
 
-> Hola {{1}}, mañana es tu clase en vivo:
+### 5. `id_falta_hora_foto` / `id_falta_hora_video` · Utilidad · jueves 6:00 pm · todos
+> Hola {{1}}, falta una hora ⏰ Ya estoy armando todo.
 >
-> **{{2}}**
-> Jueves, 7:00 pm (hora del centro de México)
->
-> Entra con tu enlace personal.
+> Busca un lugar tranquilo y algo para anotar. En un rato te mando el enlace.
 
-- **Botón URL:** "Mi enlace a la clase" → `https://inmobiliariosdigitales.com/clase?t={{1}}`
+### 6. `id_empezamos` · Utilidad · jueves 7:00 pm · solo quien no ha entrado
+> 🔴 Ya empezamos, {{1}}. Te esperamos adentro, entra con el botón de abajo:
 
-## 6. `id_hoy` · Utilidad · jueves 10 am
+### 7. `id_en_vivo` · Utilidad · jueves 7:10 pm · solo quien no ha entrado
+> Ya estamos en vivo, {{1}}, y hay varios adentro. Todavía llegas a lo bueno, entra con el botón de abajo:
 
-> {{1}}, hoy es la clase: **{{2}}**, a las 7:00 pm (hora del centro de México).
->
-> Te mandamos el acceso unos minutos antes.
+### 8. `id_lo_importante` · Utilidad · jueves 7:25 pm · solo quien no ha entrado
+> Hola {{1}}, ahorita viene la parte más importante de la clase. Si todavía no entras, es el momento:
 
-## 7. `id_empieza` · Utilidad · jueves 6:50 pm
+- 6, 7 y 8 llevan el botón URL "Entrar a la clase". "Entró" = abrió su enlace personal (`asistencias.clic_en`).
+- Quien se registra después de la hora de un mensaje no lo recibe (p. ej. registro el miércoles en la noche: no le llega el de "mañana").
 
-> {{1}}, estamos por empezar 🎙️
->
-> Entra aquí con tu enlace personal:
-
-- **Botón URL:** "Entrar a la clase" → `https://inmobiliariosdigitales.com/clase?t={{1}}`
-
-## 8. `id_invitacion` · Marketing · cuando actives la invitación en el panel
+## 9. `id_invitacion` · Marketing · cuando actives la invitación en el panel
 
 > {{1}}, como lo platicamos en la clase:
 >
@@ -86,7 +83,7 @@ Para dar de alta en Zernio (WhatsApp Cloud API) con el número de la Expo. Idiom
 - **Botón URL:** "Quiero mi agente" → `https://inmobiliariosdigitales.com/aplicar?t={{1}}`
 - Solo a quienes entraron a la clase. Tono de invitación, sin presión.
 
-## 9. `id_gracias` · Marketing · viernes 10 am (asistió)
+## 10. `id_gracias` · Marketing · viernes 10 am (asistió)
 
 > Gracias por estar en la clase, {{1}} 🙌
 >
@@ -94,7 +91,7 @@ Para dar de alta en Zernio (WhatsApp Cloud API) con el número de la Expo. Idiom
 
 - **Botón URL:** "Ver la grabación" → `https://inmobiliariosdigitales.com/clases/{{1}}`
 
-## 10. `id_te_la_perdiste` · Marketing · viernes 10 am (no entró)
+## 11. `id_te_la_perdiste` · Marketing · viernes 10 am (no entró)
 
 > {{1}}, te extrañamos ayer en la clase.
 >
@@ -104,16 +101,15 @@ Para dar de alta en Zernio (WhatsApp Cloud API) con el número de la Expo. Idiom
 
 ---
 
-## Calendario por persona (registro a mitad de semana)
+## Calendario por persona
 
-| Momento | Plantilla |
+| Momento | Mensaje |
 |---|---|
-| Al registrarse | 1 · confirmación |
-| Días siguientes, 10 am (hasta el miércoles) | 2 → 3 → 4, en ese orden, una por día |
-| Miércoles 7 pm | 5 · recordatorio |
-| Jueves 10 am | 6 · hoy |
-| Jueves 6:50 pm | 7 · empieza |
-| En vivo | 8 · invitación (al activarla) |
-| Viernes 10 am | 9 o 10 |
-
-Si alguien se registra el miércoles o el jueves, se saltan los calentamientos que ya no caben.
+| Al registrarse (landing, 3 min, si no escribió) | 1 · confirmación |
+| Martes 10:00 am | 2 · lo que estamos preparando (foto/video) |
+| Miércoles 7:00 pm | 3 · nos vemos mañana |
+| Jueves 10:00 am | 4 · hoy (botón "Ahí estaré") |
+| Jueves 6:00 pm | 5 · falta una hora (foto/video) |
+| Jueves 7:00 / 7:10 / 7:25 pm | 6, 7, 8 · solo a quien no ha entrado |
+| En vivo | 9 · invitación (al activarla) |
+| Viernes 10 am | 10 o 11 |

@@ -236,6 +236,40 @@ async function anuncios() {
   return { anuncios: lista, origen };
 }
 
+// Mensajes de la semana (id-envios los manda): adelanto, foto/video de martes y jueves y cómo va cada paso.
+async function secuencia(fecha: string) {
+  const [s] = await sql`select id, inicio, adelanto, media from comunidad.sesiones where fecha = ${fecha}::date`;
+  const [a] = await sql`select valor from comunidad.ajustes where clave = 'secuencia_activa'`;
+  if (!s) return { activa: a?.valor === 'si', sesion: null, pasos: [] };
+  const pasos = await sql`
+    select m.plantilla as paso, count(*)::int as total,
+           count(*) filter (where m.estado in ('enviado', 'entregado', 'leido'))::int as enviados,
+           count(*) filter (where m.estado in ('entregado', 'leido'))::int as entregados,
+           count(*) filter (where m.estado = 'leido')::int as leidos,
+           count(*) filter (where m.estado = 'omitido')::int as omitidos,
+           count(*) filter (where m.estado = 'fallido')::int as fallidos,
+           count(*) filter (where m.estado in ('pendiente', 'enviando'))::int as pendientes
+      from comunidad.mensajes m where m.sesion_id = ${s.id} and m.canal = 'whatsapp' and m.autor = 'sistema' and m.plantilla is not null
+     group by 1`;
+  const [{ n }] = await sql`select count(distinct contacto_id)::int as n from comunidad.eventos where sesion_id = ${s.id} and tipo = 'confirmo_asistencia'`;
+  return { activa: a?.valor === 'si', sesion: { inicio: s.inicio, adelanto: s.adelanto, media: s.media ?? {} }, pasos, ahi_estare: n };
+}
+
+// URL firmada para subir directo al almacenamiento (el archivo no pasa por esta función). WhatsApp: foto ≤ 5 MB, video MP4 ≤ 16 MB.
+async function subidaMedia(fecha: string, cual: string, tipo: string, tamano: number) {
+  const video = tipo === 'video/mp4' || tipo === 'video/quicktime';
+  if (!['image/jpeg', 'image/png'].includes(tipo) && !video) return { ok: false, error: 'Sube una foto JPG o PNG, o un video MP4.' };
+  if (tamano > (video ? 16 : 5) * 1024 * 1024) return { ok: false, error: video ? 'El video pesa más de 16 MB: grábalo más corto o en menor calidad.' : 'La foto pesa más de 5 MB.' };
+  const ruta = `${fecha}/${cual}-${aleatorio(6)}.${video ? 'mp4' : tipo === 'image/png' ? 'png' : 'jpg'}`;
+  const base = Deno.env.get('SUPABASE_URL');
+  const r = await fetch(`${base}/storage/v1/object/upload/sign/id-media/${ruta}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'Content-Type': 'application/json' }, body: '{}',
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.url) return { ok: false, error: 'No se pudo preparar la subida.' };
+  return { ok: true, subir: `${base}/storage/v1${j.url}`, publica: `${base}/storage/v1/object/public/id-media/${ruta}`, contentType: video ? 'video/mp4' : tipo };
+}
+
 // Sandbox del agente (wa-agente con { prueba }): mismo agente, sin WhatsApp y sin registrar a nadie.
 async function probarAgente(prueba: Record<string, unknown>) {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
@@ -320,6 +354,25 @@ Deno.serve(async (req) => {
                                where id = ${b.id} returning (select fecha from comunidad.sesiones where id = sesion_id) as fecha`;
         if (!p) return json({ ok: false, error: 'participante' }, 404);
         return json(await asistencia({ fecha: String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10), forzar: true }));
+      }
+      case 'secuencia': return json({ ok: true, ...(await secuencia(String(b.fecha))) });
+      case 'guardar_adelanto': {
+        const adelanto = String(b.adelanto ?? '').trim().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').slice(0, 300);
+        await sql`update comunidad.sesiones set adelanto = ${adelanto || null} where fecha = ${b.fecha}::date`;
+        return json({ ok: true });
+      }
+      case 'subida_media': {
+        if (!['martes', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
+        return json(await subidaMedia(String(b.fecha), b.cual, String(b.tipo ?? ''), Number(b.tamano ?? 0)));
+      }
+      case 'guardar_media': {
+        if (!['martes', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
+        const url = String(b.url ?? '');
+        if (url && !url.startsWith(`${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/id-media/`)) return json({ ok: false, error: 'url' }, 400);
+        const valor = url ? { url, tipo: b.tipo === 'video' ? 'video' : 'image', subido_en: new Date().toISOString(), por: admin } : null;
+        await sql`update comunidad.sesiones set media = case when ${valor === null} then media - ${b.cual}::text
+                    else jsonb_set(media, array[${b.cual}::text], ${sql.json(valor ?? {})}) end where fecha = ${b.fecha}::date`;
+        return json({ ok: true });
       }
       case 'anuncios': return json({ ok: true, ...(await anuncios()) });
       case 'sincronizar_anuncios': {

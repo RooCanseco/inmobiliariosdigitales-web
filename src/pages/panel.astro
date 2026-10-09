@@ -59,6 +59,10 @@ const API = `${DB.url}/functions/v1/id-panel`;
         <div class="head"><h2>Embudo</h2><span class="muted small">Porcentaje sobre los registros · entre paréntesis, contra el paso anterior</span></div>
         <div class="funnel" id="px-embudo"></div>
       </section>
+      <section class="card">
+        <div class="head"><h2>Mensajes de la semana</h2><span id="px-sec-estado"></span></div>
+        <div id="px-sec"><p class="muted small">Cargando…</p></div>
+      </section>
       <div class="grid2">
         <section class="card"><div class="head"><h2>Registros por día</h2></div><div class="cols" id="px-dias"></div></section>
         <section class="card"><div class="head"><h2>Países</h2></div><ul class="bars" id="px-paises"></ul></section>
@@ -359,6 +363,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const r = await api('registros', { fecha: f });
       const rows: any[] = r.filas ?? [];
       pxFilas = rows; pxFecha = f; pintarPxRegistros();
+      pintarSecuencia(f);
       const dias = Math.round((+new Date(f + 'T12:00:00') - +new Date(hoy + 'T12:00:00')) / 86400000);
       $('px-hero').innerHTML = `<div><p class="px-eye">${dias === 0 ? 'Hoy · 7:00 pm' : dias === 1 ? 'Mañana · 7:00 pm' : `Faltan ${dias} días`}</p>
           <h2>${esc(s.titulo ?? '')}</h2><p class="muted">${fFecha(f)} · 7:00 pm (CDMX)</p></div>
@@ -409,6 +414,77 @@ const API = `${DB.url}/functions/v1/id-panel`;
       $('px-retos').innerHTML = retos.slice(0, 12).map((x) => `<li><p>${esc(x.problema)}</p><small>${esc(x.nombre)} · ${esc(x.perfil || '')}${x.calificado ? ' · <span class="tag ok">Calificado</span>' : ''}</small></li>`).join('')
         || '<li class="muted small">Aún nadie ha contado su reto. Llegan cuando confirman por WhatsApp.</li>';
     }
+
+    // ---- Mensajes de la semana (los manda id-envios; aquí: foto/video, adelanto y cómo va cada uno)
+    const PASOS_SEMANA = [
+      { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, nombre: 'Martes 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados' },
+      { paso: 'recordatorio_manana', desde: -24 * 60, nombre: 'Miércoles 7:00 pm · Nos vemos mañana', quien: 'Todos, con su enlace' },
+      { paso: 'recordatorio_hoy', desde: -9 * 60, nombre: 'Jueves 10:00 am · Hoy nos vemos', quien: 'Todos, botón "Ahí estaré"' },
+      { paso: 'recordatorio_1h', desde: -60, nombre: 'Jueves 6:00 pm · Falta una hora', media: 'jueves', quien: 'Todos los registrados' },
+      { paso: 'en_vivo_inicio', desde: 0, nombre: 'Jueves 7:00 pm · Ya empezamos', quien: 'Solo quien no ha entrado' },
+      { paso: 'en_vivo_10', desde: 10, nombre: 'Jueves 7:10 pm · Todavía llegas', quien: 'Solo quien no ha entrado' },
+      { paso: 'en_vivo_25', desde: 25, nombre: 'Jueves 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado' },
+    ];
+    let secFecha = '';
+    async function pintarSecuencia(f: string) {
+      secFecha = f;
+      const r = await api('secuencia', { fecha: f });
+      if (!r.ok) { $('px-sec').innerHTML = '<p class="muted small">No se pudo cargar.</p>'; return; }
+      $('px-sec-estado').innerHTML = r.activa ? '<span class="tag ok">Envíos activos</span>' : '<span class="tag bad">Apagados · esperando aprobación de Meta</span>';
+      if (!r.sesion) { $('px-sec').innerHTML = '<p class="muted small">La clase aún no está en la base: aparece con el primer registro.</p>'; return; }
+      const inicio = +new Date(r.sesion.inicio);
+      const media = r.sesion.media ?? {};
+      const porPaso = new Map((r.pasos as any[]).map((x) => [x.paso, x]));
+      const slot = (cual: 'martes' | 'jueves') => {
+        const m = media[cual];
+        const vista = m?.url
+          ? (m.tipo === 'video' ? `<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="" />`)
+          : '<div class="sec__fija"><img src="/whatsapp/rodrigo.jpg" alt="" /><span>Foto fija (si no subes nada)</span></div>';
+        return `<div class="sec__media">${vista}
+          <label class="btn btn--ghost sm">${m?.url ? 'Cambiar' : 'Subir foto o video'}<input type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" data-subir="${cual}" hidden /></label>
+          ${m?.url ? `<button class="btn btn--ghost sm" data-quitar="${cual}">Quitar</button>` : ''}
+          <p class="msg small" id="sec-msg-${cual}"></p></div>`;
+      };
+      $('px-sec').innerHTML = `<ol class="sec">${PASOS_SEMANA.map((p) => {
+        const t = inicio + p.desde * 60000;
+        const x: any = porPaso.get(p.paso);
+        const estado = x
+          ? `${x.pendientes ? `<span class="tag">${x.pendientes} enviando</span> ` : ''}<b>${x.enviados}</b> enviados · ${x.entregados} entregados · ${x.leidos} leídos${x.omitidos ? ` · ${x.omitidos} no aplicaba` : ''}${x.fallidos ? ` · <b style="color:var(--red)">${x.fallidos} fallidos</b>` : ''}${p.paso === 'recordatorio_hoy' ? ` · <b>${r.ahi_estare}</b> tocaron "Ahí estaré"` : ''}`
+          : Date.now() < t ? `<span class="muted">Programado · ${fHora(new Date(t).toISOString())}</span>` : '<span class="muted">No se mandó</span>';
+        return `<li class="${Date.now() >= t ? 'sec--hecho' : ''}"><div><b>${p.nombre}</b><div class="small muted">${p.quien}</div><div class="small">${estado}</div>
+          ${p.paso === 'calentamiento_martes' ? `<form class="sec__adelanto" id="f-adelanto"><label class="small muted">Adelanto (completa: "Te adelanto lo que vamos a ver: …")</label>
+            <textarea id="adelanto" rows="2" maxlength="300">${esc(r.sesion.adelanto ?? '')}</textarea><button class="btn btn--ghost sm">Guardar adelanto</button> <span class="msg small" id="adelanto-msg"></span></form>` : ''}
+          </div>${p.media ? slot(p.media as 'martes' | 'jueves') : ''}</li>`;
+      }).join('')}</ol>
+      <p class="muted small">Foto JPG/PNG hasta 5 MB o video MP4 hasta 16 MB (15–20 s desde el cel caben). En iPhone graba en Ajustes → Cámara → Formatos → <b>Más compatible</b>, si no WhatsApp puede rechazar el video. Si la persona nos escribió en las últimas 23 h le llega como mensaje normal; si no, como plantilla aprobada.</p>`;
+      $('f-adelanto')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('adelanto-msg').textContent = 'Guardando…';
+        const g = await api('guardar_adelanto', { fecha: f, adelanto: ($('adelanto') as HTMLTextAreaElement).value });
+        $('adelanto-msg').textContent = g.ok ? 'Guardado.' : 'No se pudo guardar.';
+      });
+    }
+    $('px-sec').addEventListener('change', async (e) => {
+      const input = e.target as HTMLInputElement;
+      const cual = input.dataset.subir; const file = input.files?.[0];
+      if (!cual || !file) return;
+      const msg = $(`sec-msg-${cual}`);
+      msg.textContent = 'Preparando…';
+      const tipo = file.type || (file.name.toLowerCase().endsWith('.mov') ? 'video/quicktime' : '');
+      const s = await api('subida_media', { fecha: secFecha, cual, tipo, tamano: file.size });
+      if (!s.ok) { msg.textContent = s.error ?? 'No se pudo subir.'; return; }
+      msg.textContent = `Subiendo ${(file.size / 1048576).toFixed(1)} MB…`;
+      const up = await fetch(s.subir, { method: 'PUT', headers: { 'Content-Type': s.contentType }, body: file }).catch(() => null);
+      if (!up?.ok) { msg.textContent = 'Falló la subida. Intenta de nuevo.'; return; }
+      await api('guardar_media', { fecha: secFecha, cual, url: s.publica, tipo: tipo.startsWith('video') ? 'video' : 'image' });
+      await pintarSecuencia(secFecha);
+    });
+    $('px-sec').addEventListener('click', async (e) => {
+      const cual = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]')?.dataset.quitar;
+      if (!cual || !confirm('¿Quitar este archivo? Se usará la foto fija.')) return;
+      await api('guardar_media', { fecha: secFecha, cual, url: '' });
+      await pintarSecuencia(secFecha);
+    });
 
     async function cargarRegistros(fecha: string | null) {
       fechaSel = fecha;
@@ -843,6 +919,17 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .c-or { color: #c77700; } .c-mo { color: #6b3fd1; } .c-rd { color: var(--red); } .c-ok { color: #1b7a3f; }
     .center { text-align: center; }
     @media (max-width: 760px) { .ad__m { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .sec { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
+    .sec > li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 1px solid var(--line, #e6eaef); border-radius: 14px; flex-wrap: wrap; }
+    .sec > li > div:first-child { flex: 1 1 280px; min-width: 0; }
+    .sec > li.sec--hecho { background: #f8f9fb; }
+    .sec__media { width: 220px; max-width: 100%; display: grid; gap: 6px; justify-items: start; }
+    .sec__media img, .sec__media video { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; background: #000; }
+    .sec__fija { position: relative; width: 100%; }
+    .sec__fija img { opacity: .55; background: #fff; }
+    .sec__fija span { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 700; background: #fff; padding: 2px 8px; border-radius: 999px; }
+    .sec__adelanto { margin-top: 8px; display: grid; gap: 6px; justify-items: start; }
+    .sec__adelanto textarea { width: 100%; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #d5dce3); }
     .px-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
     .px-hero h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.03em; margin: 4px 0; max-width: 760px; }
     .px-eye { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
