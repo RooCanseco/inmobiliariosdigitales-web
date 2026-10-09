@@ -115,7 +115,8 @@ Límites:
 - Usa pasar_a_persona solo si la persona lo pide, tiene una queja o pregunta algo que no puedes resolver. No lo uses por dudas sobre el sistema.
 - Si preguntan por la Guía Inmobiliaria de COPARMEX Hidalgo, comparte https://expocoparmexhgo.com/guia-inmobiliaria.
 - No inventes datos de las clases: usa solo la información de "Clases" que tienes abajo.
-- Si la persona pide no recibir mensajes, confírmalo y usa pasar_a_persona con el motivo "baja".`;
+- Si la persona pide no recibir mensajes, confírmalo y usa pasar_a_persona con el motivo "baja".
+- Si alguien que ya está registrado o con quien ya platicaste manda solo un saludo, agradecimiento, felicitación, cadena o algo sin relación con la comunidad, y no hace ninguna pregunta, no contestes: responde exactamente [SIN_RESPUESTA]. A una persona nueva que saluda por primera vez sí contéstale.`;
 
 const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
   {
@@ -360,6 +361,28 @@ async function atender(whatsapp: string) {
     return;
   }
   const nuevos = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
+
+  // Candado: el número también es el de la Expo Bienes Raíces (COPARMEX Hidalgo). No contestar automáticamente a
+  // contactos de la Expo que no tienen que ver con la comunidad (saludos, cadenas, imágenes), ni a imágenes/audios sueltos
+  // fuera de una plática activa. El chat queda en el panel para que una persona decida.
+  const soloMedia = pendientes.every((p) => String(p.texto).startsWith('[La persona envió'));
+  const ultimos10 = whatsapp.replace(/\D/g, '').slice(-10);
+  const [quien] = await sql`select
+      exists (select 1 from comunidad.contactos where whatsapp = ${whatsapp}) as en_comunidad,
+      (exists (select 1 from public.registros where right(regexp_replace(whatsapp, '[^0-9]', '', 'g'), 10) = ${ultimos10})
+        or exists (select 1 from public.guia_leads where right(regexp_replace(whatsapp, '[^0-9]', '', 'g'), 10) = ${ultimos10})) as de_expo,
+      exists (select 1 from comunidad.mensajes where whatsapp = ${whatsapp} and autor in ('agente', 'sistema', 'persona')
+                 and enviado_en > now() - interval '24 hours') as charla_activa`;
+  const temaComunidad = /clase|comunidad|regist|inscrib|webinar|inmobiliarios digitales|agente de ia|curso|taller|enlace|link|confirm/i.test(nuevos);
+  const silencio = soloMedia && !quien.charla_activa ? 'solo_imagen_o_audio'
+    : quien.de_expo && !quien.en_comunidad && !conv.ctwa_clid && !conv.referral && !temaComunidad && !(conv.historial ?? []).length ? 'contacto_expo'
+    : null;
+  if (silencio) {
+    await sql`update comunidad.conversaciones set agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
+    await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
+              values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'silencio_agente', ${sql.json({ whatsapp, motivo: silencio })})`;
+    return;
+  }
   const texto = enPausa.length
     ? `[Mientras estabas en pausa, la conversación siguió con una persona del equipo:\n${enPausa.map((m) => `${m.quien}: ${m.texto}`).join('\n')}]\n\n${nuevos}`
     : nuevos;
@@ -428,6 +451,7 @@ async function atender(whatsapp: string) {
 
   // Tras confirmar un registro, la pregunta sobre su reto va aparte (solo si todavía no lo conocemos).
   const [ya] = await sql`select coalesce(c.problema, v.problema) as p from comunidad.conversaciones v left join comunidad.contactos c on c.whatsapp = v.whatsapp where v.whatsapp = ${whatsapp}`;
+  if (respuesta.includes('[SIN_RESPUESTA]')) respuesta = ''; // saludo o cadena sin pregunta: no se contesta
   const pregunta = respuesta && (registroOk || confirmoAhora) && !ya?.p;
 
   await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, nota_pendiente = ${pregunta ? NOTA_PREGUNTA : null},
