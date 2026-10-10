@@ -6,8 +6,8 @@
 //   __IMG:<escena>__    → foto generada con generar.mjs (tools/imagenes/salida/<escena>-4x5.jpg; en 9:16 usa -9x16 si existe)
 //   <!--ad:nombre--> … <!--/ad-->  marca cada creativo que se exporta
 // Deja:  docs/anuncios/<nombre de la plantilla sin .tpl>.html (página de revisión; se publica como artifact)
-//        docs/anuncios/png/<creativo>-<landing|whatsapp>-4x5.png y -9x16.png (1080 × 1350 y 1080 × 1920, listos para Meta).
-//        La versión WhatsApp cambia el botón de la imagen a "Escríbenos".
+//        docs/anuncios/png/<creativo>-<landing|whatsapp>-1x1.png y -9x16.png (1080 × 1080 y 1080 × 1920, listos para Meta).
+//        La versión WhatsApp cambia el botón de la imagen a "Regístrate por WhatsApp".
 // Requiere Google Chrome instalado (se usa en modo headless) y sips (macOS) para reducir fotos.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -33,7 +33,7 @@ let html = readFileSync(plantilla, 'utf8');
 const foto = dataUri(join(RAIZ, 'src/assets/speaker.jpg'));
 const escenas = (formato) => (_, escena) => {
   const preferida = join(AQUI, 'salida', `${escena}-${formato}.jpg`);
-  const base = join(AQUI, 'salida', `${escena}-4x5.jpg`);
+  const base = [`${escena}-1x1.jpg`, `${escena}-4x5.jpg`].map((f) => join(AQUI, 'salida', f)).find((f) => existsSync(f)) ?? join(AQUI, 'salida', `${escena}-4x5.jpg`);
   const ruta = existsSync(preferida) ? preferida : base;
   if (!existsSync(ruta)) throw new Error(`Falta la imagen de la escena "${escena}": corre node tools/imagenes/generar.mjs ${escena}`);
   return dataUri(ruta);
@@ -42,7 +42,7 @@ const conFotos = (h, formato) => h.replaceAll('__FOTO__', foto).replace(/__IMG:(
 
 // 1) Página de revisión.
 const pagina = plantilla.replace(/\.tpl\.html$/, '.html');
-writeFileSync(pagina, conFotos(html, '4x5'));
+writeFileSync(pagina, conFotos(html, '1x1'));
 console.log(`Página de revisión → ${pagina}`);
 
 // 2) PNG de cada creativo en 4:5 y 9:16.
@@ -51,17 +51,27 @@ const fuentes = html.match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)
 const creativos = [...html.matchAll(/<!--ad:([\w-]+)-->([\s\S]*?)<!--\/ad-->/g)];
 const dirPng = join(dirname(plantilla), 'png');
 mkdirSync(dirPng, { recursive: true });
-const VERSIONES = { landing: (h) => h, whatsapp: (h) => h.replace(/(<span class="ad__cta">)[^<]*(<\/span>)/g, '$1Escríbenos$2') };
+const VERSIONES = { landing: (h) => h, whatsapp: (h) => h.replace(/(<span class="ad__cta">)[^<]*(<\/span>)/g, '$1Regístrate por WhatsApp$2') };
 for (const [, nombre, adBase] of creativos) for (const [version, aplicar] of Object.entries(VERSIONES)) {
   const ad = aplicar(adBase);
-  for (const [formato, alto] of [['4x5', 1350], ['9x16', 1920]]) {
+  for (const [formato, alto] of [['1x1', 1080], ['9x16', 1920]]) {
     const doc = `<!doctype html><html><head><meta charset="utf-8">${fuentes}<style>${css}
       html, body { margin: 0; background: #fff; }
       .ad { width: 1080px !important; max-width: none !important; height: ${alto}px !important; aspect-ratio: auto !important; border-radius: 0 !important; box-shadow: none !important; }
       ${formato === '9x16' ? `/* Historias y reels: contenido centrado y fuera de las zonas que tapa la interfaz (arriba ~14 %, abajo ~20 %). */
-      .ad__in { justify-content: center; padding-top: 22cqw; padding-bottom: 34cqw; gap: 4.5cqw; }
-      .ad__pie { margin-top: 5cqw; }
-      .ad__velo { background: linear-gradient(180deg, rgba(11,53,80,.7) 0%, rgba(11,53,80,.25) 16%, rgba(11,53,80,.6) 32%, rgba(11,53,80,.93) 46%, rgba(11,53,80,.97) 100%) !important; }` : ''}
+      .ad__in { padding-top: 24cqw; padding-bottom: 36cqw; gap: 4.5cqw; }
+      .ad__velo { background: linear-gradient(180deg, rgba(11,53,80,.7) 0%, rgba(11,53,80,.5) 15%, rgba(11,53,80,0) 28%, rgba(11,53,80,.1) 34%, rgba(11,53,80,.85) 52%, rgba(11,53,80,.95) 100%) !important; }
+      .ad:not(.ad--foto) .ad__in { justify-content: center; gap: 5cqw; }
+      .ad:not(.ad--foto) .ad__marca { font-size: 3.6cqw; } .ad:not(.ad--foto) .ad__marca i { width: 4.4cqw; height: 4.4cqw; }
+      .ad:not(.ad--foto) .ad__h { font-size: 7.6cqw; }
+      .ad:not(.ad--foto) .chip { font-size: 3.3cqw; padding: 1.4cqw 3cqw; }
+      .ad:not(.ad--foto) .chat { font-size: 3.3cqw; gap: 2cqw; padding: 3.2cqw; }
+      .ad:not(.ad--foto) .burb--mal::after { font-size: 2.7cqw; top: -2.8cqw; }
+      .ad:not(.ad--foto) .espera { font-size: 2.9cqw; }
+      .ad:not(.ad--foto) .resultado { grid-template-columns: auto auto; gap: 5cqw 9cqw; } .ad:not(.ad--foto) .resultado__total { grid-column: 1 / -1; } .ad:not(.ad--foto) .resultado__total b { font-size: 14cqw; } .ad:not(.ad--foto) .resultado b { font-size: 9.6cqw; } .ad:not(.ad--foto) .resultado span { font-size: 3.3cqw; white-space: normal; }
+      .ad:not(.ad--foto) .ad__fecha { font-size: 3.3cqw; } .ad:not(.ad--foto) .ad__fecha b { font-size: 3.9cqw; }
+      .ad:not(.ad--foto) .ad__cta { font-size: 3.6cqw; padding: 2.4cqw 4.4cqw; }
+      .ad:not(.ad--foto) .ad__pie, .ad:not(.ad--foto) .resultado { margin-top: 6cqw; }` : ''}
     </style></head><body>${conFotos(ad, formato)}</body></html>`;
     const archivo = join(tmp, `${nombre}-${version}-${formato}.html`);
     writeFileSync(archivo, doc);
