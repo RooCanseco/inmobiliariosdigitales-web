@@ -71,6 +71,7 @@ for (const [, nombre, adBase] of creativos) for (const [version, aplicar] of Obj
       .ad:not(.ad--foto) .resultado { grid-template-columns: auto auto; gap: 5cqw 9cqw; } .ad:not(.ad--foto) .resultado__total { grid-column: 1 / -1; } .ad:not(.ad--foto) .resultado__total b { font-size: 14cqw; } .ad:not(.ad--foto) .resultado b { font-size: 9.6cqw; } .ad:not(.ad--foto) .resultado span { font-size: 3.3cqw; white-space: normal; }
       .ad:not(.ad--foto) .ad__fecha { font-size: 3.3cqw; } .ad:not(.ad--foto) .ad__fecha b { font-size: 3.9cqw; }
       .ad:not(.ad--foto) .ad__cta { font-size: 3.6cqw; padding: 2.4cqw 4.4cqw; }
+      .ad__fecha .horas { font-size: 3.7cqw; }
       .ad:not(.ad--foto) .ad__pie, .ad:not(.ad--foto) .resultado { margin-top: 6cqw; }` : ''}
     </style></head><body>${conFotos(ad, formato)}</body></html>`;
     const archivo = join(tmp, `${nombre}-${version}-${formato}.html`);

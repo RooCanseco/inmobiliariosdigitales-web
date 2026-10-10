@@ -138,7 +138,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
               <label class="small" for="ad-chip"><b>Etiqueta</b></label><input id="ad-chip" maxlength="40" />
               <label class="small" for="ad-titulo"><b>Título</b> <span class="muted">· lo que va entre *asteriscos* sale en rojo</span></label><textarea id="ad-titulo" rows="2" maxlength="90"></textarea>
               <label class="small" for="ad-texto"><b>Texto</b></label><textarea id="ad-texto" rows="3" maxlength="160"></textarea>
-              <label class="small" for="ad-pie1"><b>Pie</b></label><input id="ad-pie1" maxlength="40" /><input id="ad-pie2" maxlength="50" />
+              <label class="small" for="ad-pie1"><b>Pie</b></label><input id="ad-pie1" maxlength="50" /><input id="ad-pie2" maxlength="80" />
               <fieldset class="im-formatos"><legend class="small"><b>Campaña</b></legend>
                 <label><input type="radio" name="ad-version" value="landing" checked /> Landing · "Regístrate"</label>
                 <label><input type="radio" name="ad-version" value="whatsapp" /> WhatsApp · "Regístrate por WhatsApp"</label>
@@ -848,8 +848,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
       adImagen = img;
       llenarAngulo();
       const f = pxFecha ? new Date(pxFecha + 'T12:00:00') : null;
-      ($('ad-pie1') as HTMLInputElement).value = 'Clase gratis en vivo';
-      ($('ad-pie2') as HTMLInputElement).value = f ? `${f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase()).replace('.', '')} · 7 pm CDMX` : 'Jueves · 7 pm CDMX';
+            // La clase es para toda LATAM: horas agrupadas con banderas (México primero, hora centro).
+      ($('ad-pie1') as HTMLInputElement).value = f ? `Clase gratis en vivo · ${f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase()).replace('.', '')}` : 'Clase gratis en vivo';
+      ($('ad-pie2') as HTMLInputElement).value = '🇲🇽 7 pm · 🇨🇴🇵🇪 8 pm · 🇩🇴🇻🇪 9 pm · 🇦🇷🇨🇱 10 pm';
       $('ad-msg').textContent = '';
       $('im-modal').hidden = false;
       pintarAnuncio();
