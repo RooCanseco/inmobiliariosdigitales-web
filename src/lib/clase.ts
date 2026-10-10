@@ -46,15 +46,16 @@ export function labels(start: Date, today = false, tomorrow = false) {
     new Intl.DateTimeFormat('es-MX', { timeZone: z, hour: 'numeric', minute: '2-digit', hour12: true }).format(start).replace(/\s?a\.?\s?m\.?/i, ' am').replace(/\s?p\.?\s?m\.?/i, ' pm');
   const dia = today ? 'Hoy' : tomorrow ? 'Mañana' : fecha;
   // Agrupa los países por la hora local de la clase: [{ hora: '8:00 pm', paises: [{ code, pais }] }]
-  const grupos: { hora: string; paises: { code: string; pais: string }[] }[] = [];
+  const grupos: { hora: string; orden: number; paises: { code: string; pais: string }[] }[] = [];
   for (const p of PAISES) {
     const d = new Intl.DateTimeFormat('es-MX', { timeZone: p.tz, weekday: 'short' }).format(start).replace('.', '');
     const sameDay = new Intl.DateTimeFormat('en-CA', { timeZone: p.tz }).format(start) === new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(start);
     const h = hora(p.tz) + (sameDay ? '' : ` (${d})`);
     const g = grupos.find((x) => x.hora === h);
-    if (g) g.paises.push({ code: p.code, pais: p.pais }); else grupos.push({ hora: h, paises: [{ code: p.code, pais: p.pais }] });
+    if (g) g.paises.push({ code: p.code, pais: p.pais }); else grupos.push({ hora: h, orden: offsetMin(p.tz, start), paises: [{ code: p.code, pais: p.pais }] });
   }
-  const paises = grupos;
+  // De la hora más temprana a la más tardía (EE. UU. Pacífico primero, Chile y Argentina al final).
+  const paises = grupos.sort((a, b) => a.orden - b.orden).map(({ hora, paises }) => ({ hora, paises }));
   return { dia, fecha, fechaLarga, hora: hora(tz), paises };
 }
 
