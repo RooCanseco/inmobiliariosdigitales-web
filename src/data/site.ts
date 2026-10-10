@@ -65,9 +65,12 @@ export const PAISES = [
   { code: 'ar', pais: 'Argentina', tz: 'America/Argentina/Buenos_Aires' },
   { code: 'uy', pais: 'Uruguay', tz: 'America/Montevideo' },
   { code: 'py', pais: 'Paraguay', tz: 'America/Asuncion' },
+  { code: 'us', pais: 'EE. UU. (Pacífico: Los Ángeles)', tz: 'America/Los_Angeles' },
+  { code: 'us', pais: 'EE. UU. (Centro: Texas, Chicago)', tz: 'America/Chicago' },
+  { code: 'us', pais: 'EE. UU. (Este: Nueva York, Miami)', tz: 'America/New_York' },
 ];
 
-// Ladas permitidas en el registro (solo Latinoamérica). tz = zonas que preseleccionan ese país.
+// Ladas permitidas en el registro (Latinoamérica y Estados Unidos). tz = zonas que preseleccionan ese país.
 export const LADAS = [
   { pais: 'México', lada: '52', flag: '🇲🇽', tz: ['America/Mexico_City', 'America/Monterrey', 'America/Cancun', 'America/Tijuana', 'America/Hermosillo', 'America/Mazatlan', 'America/Chihuahua', 'America/Merida', 'America/Matamoros', 'America/Bahia_Banderas'] },
   { pais: 'Argentina', lada: '54', flag: '🇦🇷', tz: ['America/Argentina/Buenos_Aires', 'America/Argentina/Cordoba', 'America/Argentina/Mendoza'] },
@@ -76,6 +79,7 @@ export const LADAS = [
   { pais: 'Colombia', lada: '57', flag: '🇨🇴', tz: ['America/Bogota'] },
   { pais: 'Costa Rica', lada: '506', flag: '🇨🇷', tz: ['America/Costa_Rica'] },
   { pais: 'Ecuador', lada: '593', flag: '🇪🇨', tz: ['America/Guayaquil'] },
+  { pais: 'Estados Unidos', lada: '1', flag: '🇺🇸', tz: ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Detroit', 'America/Indiana/Indianapolis', 'America/Anchorage', 'Pacific/Honolulu'] },
   { pais: 'El Salvador', lada: '503', flag: '🇸🇻', tz: ['America/El_Salvador'] },
   { pais: 'Guatemala', lada: '502', flag: '🇬🇹', tz: ['America/Guatemala'] },
   { pais: 'Honduras', lada: '504', flag: '🇭🇳', tz: ['America/Tegucigalpa'] },

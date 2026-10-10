@@ -8,7 +8,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   <div class="field">
     <label for="f-wa">WhatsApp</label>
     <div class="rf__tel">
-      <select name="lada" id="f-lada" aria-label="País" data-ladas={JSON.stringify(LADAS.map((l) => ({ lada: l.lada, tz: l.tz })))}>
+      <select name="lada" id="f-lada" aria-label="País" data-ladas={JSON.stringify(LADAS.map((l) => ({ pais: l.pais, tz: l.tz })))}>
         {LADAS.map((l) => <option value={l.lada} data-pais={l.pais} data-iso={[...l.flag].map((c) => String.fromCharCode(c.codePointAt(0)! - 127397)).join('').toLowerCase()} selected={l.lada === '52'}>{l.flag} +{l.lada}</option>)}
       </select>
       <input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="Tu número" minlength="7" />
@@ -69,8 +69,10 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   const ladaSel = form.querySelector('#f-lada') as HTMLSelectElement;
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const hit = (JSON.parse(ladaSel.dataset.ladas || '[]') as { lada: string; tz: string[] }[]).find((l) => l.tz.includes(tz));
-    if (hit) ladaSel.value = hit.lada;
+    // Por país y no por lada: Estados Unidos y Rep. Dominicana comparten la +1.
+    const hit = (JSON.parse(ladaSel.dataset.ladas || '[]') as { pais: string; tz: string[] }[]).find((l) => l.tz.includes(tz));
+    const opcion = hit ? [...ladaSel.options].find((o) => o.dataset.pais === hit.pais) : null;
+    if (opcion) opcion.selected = true;
   } catch {}
 
   form.addEventListener('submit', async (e) => {

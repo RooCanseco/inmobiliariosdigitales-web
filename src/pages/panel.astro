@@ -850,7 +850,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const f = pxFecha ? new Date(pxFecha + 'T12:00:00') : null;
             // La clase es para toda LATAM: horas agrupadas con banderas (México primero, hora centro).
       ($('ad-pie1') as HTMLInputElement).value = f ? `Clase gratis en vivo · ${f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase()).replace('.', '')}` : 'Clase gratis en vivo';
-      ($('ad-pie2') as HTMLInputElement).value = '🇲🇽 7 pm · 🇨🇴🇵🇪 8 pm · 🇩🇴🇻🇪 9 pm · 🇦🇷🇨🇱 10 pm';
+      ($('ad-pie2') as HTMLInputElement).value = '🇲🇽 7 pm · 🇨🇴🇵🇪 8 pm · 🇩🇴🇵🇷 9 pm · 🇦🇷🇨🇱 10 pm · 🇺🇸 desde 6 pm';
       $('ad-msg').textContent = '';
       $('im-modal').hidden = false;
       pintarAnuncio();

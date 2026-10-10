@@ -54,7 +54,7 @@ p { margin: 0; }
    mucho aire, sin cajas pesadas. Claro (ángulos 2 y 3) y foto con velo solo abajo (1 y 4). ---- */
 .ad { width: 300px; max-width: 100%; aspect-ratio: 1 / 1; container-type: inline-size; border-radius: 14px; overflow: hidden; position: relative;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #0f2233; background: #f5f7fa; box-shadow: 0 10px 30px rgba(11, 53, 80, .14); }
-.ad__in { position: absolute; inset: 0; padding: 6.5cqw; display: flex; flex-direction: column; gap: 3cqw; }
+.ad__in { position: absolute; inset: 0; padding: 6.5cqw; display: flex; flex-direction: column; gap: 2.2cqw; }
 .ad__marca { display: flex; align-items: center; gap: 1.6cqw; font-size: 3cqw; font-weight: 700; letter-spacing: -0.01em; }
 .ad__marca i { width: 3.6cqw; height: 3.6cqw; border-radius: 50%; background: #e42939; display: inline-block; }
 .ad__marca span { color: #e42939; }
@@ -62,11 +62,11 @@ p { margin: 0; }
 .ad__h em { font-style: normal; color: #e42939; }
 .ad__p { font-size: 3.4cqw; line-height: 1.4; font-weight: 500; color: #4a5d6e; }
 .ad__bloque { margin-top: auto; display: grid; gap: 3cqw; }
-.ad__pie { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2cqw 3cqw; padding-top: 3cqw; border-top: 1px solid rgba(15, 34, 51, .12); }
+.ad__pie { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.6cqw 3cqw; padding-top: 2.2cqw; border-top: 1px solid rgba(15, 34, 51, .12); }
 .ad__bloque ~ .ad__pie { margin-top: 0; }
 .ad__fecha { font-size: 2.9cqw; line-height: 1.35; font-weight: 500; color: #4a5d6e; white-space: nowrap; }
 .ad__fecha b { display: block; font-size: 3.4cqw; font-weight: 700; color: #0f2233; }
-.ad__fecha .horas { display: block; margin-top: .4cqw; font-size: 3.1cqw; font-weight: 600; }
+.ad__fecha .horas { display: block; margin-top: .2cqw; font-size: 3cqw; font-weight: 600; }
 .ad__fecha .horas i { font-style: normal; font-size: 1.35em; letter-spacing: .1em; vertical-align: -.08em; }
 /* Color sólido: con el gris semitransparente del pie, las banderas también se veían apagadas */
 .ad__fecha .horas { color: #0f2233; }
@@ -92,8 +92,8 @@ p { margin: 0; }
 .datos-ad span { font-size: 3.1cqw; line-height: 1.35; font-weight: 500; color: rgba(255,255,255,.9); }
 
 /* Ángulo 2: chat claro */
-.chat { background: #fff; border: 1px solid rgba(15,34,51,.08); border-radius: 3cqw; padding: 2.4cqw 2.8cqw; display: grid; gap: 1.4cqw; font-size: 2.7cqw; line-height: 1.32; }
-.burb { max-width: 86%; padding: 1.5cqw 2.4cqw; border-radius: 2.2cqw; background: #f1f3f6; color: #1f2d3a; position: relative; }
+.chat { background: #fff; border: 1px solid rgba(15,34,51,.08); border-radius: 3cqw; padding: 2cqw 2.6cqw; display: grid; gap: 1.1cqw; font-size: 2.5cqw; line-height: 1.32; }
+.burb { max-width: 90%; padding: 1.2cqw 2.2cqw; border-radius: 2.2cqw; background: #f1f3f6; color: #1f2d3a; position: relative; }
 .burb small { display: block; text-align: right; font-size: 2.2cqw; color: #8a96a3; margin-top: .2cqw; }
 .burb--yo, .burb--mal { justify-self: end; background: #e3f6dc; }
 .burb--mal { box-shadow: 0 0 0 .45cqw rgba(228,41,57,.55); }
@@ -191,7 +191,7 @@ p { margin: 0; }
                 <div><b>7×</b><span>más conversaciones calificadas si contestas en la primera hora</span></div>
               </div>
             </div>
-            <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇻🇪</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span></div><span class="ad__cta">Regístrate</span></div>
+            <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇵🇷</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span><span class="horas"><i>🇺🇸</i> 6 pm LA · 8 pm Texas · 9 pm NY y Miami</span></div><span class="ad__cta">Regístrate</span></div>
           </div></div><!--/ad-->
           <span class="leyenda">1:1 (también se exporta 9:16)</span>
         </div>
@@ -211,6 +211,7 @@ Clase en vivo y gratuita · Jueves 15 de octubre
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Regístrate y aparta tu lugar.</div>
             <dl class="campos"><dt>Título</dt><dd>Contesta en 5 minutos, no en 5 horas</dd><dt>Descripción</dt><dd>Clase gratis · jueves 15 oct</dd></dl>
@@ -228,6 +229,7 @@ Jueves 15 de octubre, en vivo por Google Meet
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Escríbenos y te registramos en un minuto.</div>
             <dl class="campos"><dt>Título</dt><dd>Aparta tu lugar por WhatsApp</dd><dt>Mensaje</dt><dd>Hola, quiero mi lugar en la clase del jueves</dd></dl>
@@ -264,7 +266,7 @@ Escríbenos y te registramos en un minuto.</div>
               <div class="burb burb--mal" data-marca="Se nota que es IA">¡Excelente pregunta! 😊 ¿Te queda mejor a las 10:00 AM o a las 12:00 PM?</div>
               <div class="espera">El prospecto dejó de responder</div>
             </div>
-            <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇻🇪</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span></div><span class="ad__cta">Regístrate</span></div>
+            <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇵🇷</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span><span class="horas"><i>🇺🇸</i> 6 pm LA · 8 pm Texas · 9 pm NY y Miami</span></div><span class="ad__cta">Regístrate</span></div>
           </div></div><!--/ad-->
           <span class="leyenda">1:1 (también se exporta 9:16)</span>
         </div>
@@ -284,6 +286,7 @@ Clase en vivo y gratuita · Jueves 15 de octubre
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Regístrate y aparta tu lugar.</div>
             <dl class="campos"><dt>Título</dt><dd>Tu agente puede contestar todo. No debería.</dd><dt>Descripción</dt><dd>Clase gratis · jueves 15 oct</dd></dl>
@@ -301,6 +304,7 @@ Jueves 15 de octubre, en vivo por Google Meet
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Escríbenos y te registramos en un minuto.</div>
             <dl class="campos"><dt>Título</dt><dd>Aparta tu lugar por WhatsApp</dd><dt>Mensaje</dt><dd>Hola, quiero mi lugar en la clase del jueves</dd></dl>
@@ -343,7 +347,7 @@ Escríbenos y te registramos en un minuto.</div>
               <div><b>2</b><span>casas vendidas</span></div>
               <div class="resultado__total"><b>$18.4M</b><span>en 5 semanas</span></div>
             </div>
-            <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇻🇪</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span></div><span class="ad__cta">Regístrate</span></div>
+            <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇵🇷</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span><span class="horas"><i>🇺🇸</i> 6 pm LA · 8 pm Texas · 9 pm NY y Miami</span></div><span class="ad__cta">Regístrate</span></div>
           </div></div><!--/ad-->
           <span class="leyenda">1:1 (también se exporta 9:16)</span>
         </div>
@@ -363,6 +367,7 @@ Clase en vivo y gratuita · Jueves 15 de octubre
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Regístrate y aparta tu lugar.</div>
             <dl class="campos"><dt>Título</dt><dd>9 citas, 2 cierres, $18.4 M</dd><dt>Descripción</dt><dd>Clase gratis · jueves 15 oct</dd></dl>
@@ -380,6 +385,7 @@ Jueves 15 de octubre, en vivo por Google Meet
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Escríbenos y te registramos en un minuto.</div>
             <dl class="campos"><dt>Título</dt><dd>Aparta tu lugar por WhatsApp</dd><dt>Mensaje</dt><dd>Hola, quiero mi lugar en la clase del jueves</dd></dl>
@@ -413,7 +419,7 @@ Escríbenos y te registramos en un minuto.</div>
               <div class="ad__h">Un agente de IA en tu WhatsApp</div>
               <div class="ad__p">Qué contesta, qué no y cuándo pasa a un asesor. Para asesores, inmobiliarias y desarrolladores.</div>
             </div>
-            <div class="ad__pie"><div class="ad__fecha"><b>En vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇻🇪</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span></div><span class="ad__cta">Regístrate</span></div>
+            <div class="ad__pie"><div class="ad__fecha"><b>En vivo · Jueves 15 oct</b><span class="horas"><i>🇲🇽</i> 7 pm · <i>🇨🇴🇵🇪</i> 8 pm · <i>🇩🇴🇵🇷</i> 9 pm · <i>🇦🇷🇨🇱</i> 10 pm</span><span class="horas"><i>🇺🇸</i> 6 pm LA · 8 pm Texas · 9 pm NY y Miami</span></div><span class="ad__cta">Regístrate</span></div>
           </div></div><!--/ad-->
           <span class="leyenda">1:1 (también se exporta 9:16)</span>
         </div>
@@ -431,6 +437,7 @@ Para asesores, inmobiliarias y desarrolladores · Jueves 15 de octubre por Googl
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Regístrate y aparta tu lugar.</div>
             <dl class="campos"><dt>Título</dt><dd>Clase gratis: un agente de IA en tu WhatsApp</dd><dt>Descripción</dt><dd>Clase gratis · jueves 15 oct</dd></dl>
@@ -446,6 +453,7 @@ Jueves 15 de octubre por Google Meet
 🇨🇴🇵🇪🇪🇨🇵🇦 8:00 pm
 🇻🇪🇧🇴🇩🇴🇵🇷 9:00 pm
 🇨🇱🇦🇷🇺🇾 10:00 pm
+🇺🇸 6:00 pm Los Ángeles · 8:00 pm Texas y Chicago · 9:00 pm Nueva York y Miami
 
 Escríbenos y te registramos en un minuto.</div>
             <dl class="campos"><dt>Título</dt><dd>Aparta tu lugar por WhatsApp</dd><dt>Mensaje</dt><dd>Hola, quiero mi lugar en la clase del jueves</dd></dl>
