@@ -78,6 +78,12 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 8. **Primera campaña (plan):** $7,000 MXN ($1,000/día) optimizando a `CompleteRegistration`, luego a `Lead`. Recomendado México + LATAM (sin España). Las plantillas de recordatorio por WhatsApp pesan mucho en la asistencia.
 9. **"Mi cuenta"** sin contraseña (después, en proyecto Supabase propio).
 
+## Imágenes con la persona de Rodrigo (10 oct)
+- Panel → pestaña **Imágenes** (función `id-imagenes`, secreto `KIE_API_KEY`): Rodrigo sube de 4 a 8 fotos de referencia (bucket privado `id-persona`), describe la escena en español (o elige una guardada en `comunidad.escenas`) y elige formato (4:5, 9:16, 1:1). KIE (Nano Banana Pro, 2K) genera; el panel revisa cada 6 s y la imagen queda en `id-media/generadas/` y en `comunidad.imagenes`.
+- Desde la galería: **Descargar**, **Usar en mensaje** (martes, miércoles o jueves 6 pm de la próxima clase → `sesiones.media`) y **Usar en anuncio** (los 4 ángulos con textos editables; exporta PNG 1080 × 1350 y 1080 × 1920 en el navegador con html-to-image; versión landing "Regístrate" o WhatsApp "Escríbenos").
+- La IA escribe mal el texto de las pantallas: las escenas piden la pantalla de espaldas; el chat va en el diseño.
+- `tools/imagenes/` (en la computadora) queda para armar la página de revisión de anuncios y sus PNG desde `docs/anuncios/*.tpl.html` (`componer.mjs`).
+
 ## Antes de prender anuncios (checklist al 10 oct)
 - [x] Medición: GTM + Stape, conjunto de datos unificado 1072733798916261, CompleteRegistration/Lead deduplicados (EMQ 9.3); LeadSubmitted de clic a WhatsApp vía Zernio.
 - [x] Panel → Anuncios (gasto × registros por `ad_id`) desde la cuenta CTA act_1670387349646048, campañas con "Inmobiliarios Digitales" en el nombre, creadas desde el 9 oct.

@@ -44,6 +44,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     <nav class="tabs" role="tablist" aria-label="Secciones del panel">
       <button class="tab is-on" role="tab" data-tab="proxima">Próxima clase</button>
       <button class="tab" role="tab" data-tab="semana">Mensajes de la semana</button>
+      <button class="tab" role="tab" data-tab="imagenes">Imágenes</button>
       <button class="tab" role="tab" data-tab="clases">Todas las clases</button>
       <button class="tab" role="tab" data-tab="anuncios">Anuncios</button>
       <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
@@ -94,6 +95,59 @@ const API = `${DB.url}/functions/v1/id-panel`;
         <div class="head"><h2>Mensajes de la semana <span class="muted small" id="px-sec-clase"></span></h2><span id="px-sec-estado"></span></div>
         <div id="px-sec"><p class="muted small">Cargando…</p></div>
       </section>
+    </div>
+
+    <!-- Imágenes: Rodrigo en distintas escenas (KIE) a partir de sus fotos de referencia -->
+    <div class="pane" data-pane="imagenes" hidden>
+      <section class="card">
+        <div class="head"><h2>Tus fotos de referencia</h2><span class="muted small" id="im-creditos"></span></div>
+        <p class="muted small">De 4 a 8 fotos tuyas: cara visible, buena luz y distintos ángulos (frente, tres cuartos, medio cuerpo). Son privadas: solo se usan para generar.</p>
+        <div class="im-persona" id="im-persona"><p class="muted small">Cargando…</p></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Generar</h2></div>
+        <form class="im-gen" id="f-generar">
+          <label class="small" for="im-escena"><b>Escena</b></label>
+          <div class="row">
+            <select id="im-escena"><option value="">Escribir una nueva…</option></select>
+            <button type="button" class="boton2 boton2--suave" id="im-guardar-escena">Guardar como escena</button>
+            <button type="button" class="boton2 boton2--suave" id="im-borrar-escena" hidden>Borrar escena</button>
+          </div>
+          <label class="small" for="im-desc"><b>Qué estás haciendo y dónde</b> <span class="muted">· en español, como se lo contarías a un fotógrafo</span></label>
+          <textarea id="im-desc" rows="4" maxlength="1500" placeholder="Estoy en una cafetería revisando WhatsApp en mi celular, con luz de mañana y una taza de café en la mesa."></textarea>
+          <fieldset class="im-formatos"><legend class="small"><b>Formatos</b></legend>
+            <label><input type="checkbox" value="4:5" checked /> 4:5 · feed y mensajes</label>
+            <label><input type="checkbox" value="9:16" /> 9:16 · historias y reels</label>
+            <label><input type="checkbox" value="1:1" /> 1:1 · cuadrada</label>
+          </fieldset>
+          <div class="row"><button class="btn btn--red">Generar</button><span class="msg small" id="im-msg"></span></div>
+        </form>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Galería</h2><span class="muted small">Tarda de 1 a 2 minutos por imagen</span></div>
+        <div class="im-galeria" id="im-galeria"><p class="muted small">Cargando…</p></div>
+      </section>
+      <div class="im-modal" id="im-modal" hidden>
+        <div class="im-modal__caja card" role="dialog" aria-modal="true" aria-labelledby="im-modal-t">
+          <div class="head"><h2 id="im-modal-t">Usar en anuncio</h2><button type="button" class="boton2 boton2--suave" id="im-cerrar">Cerrar</button></div>
+          <div class="im-anuncio">
+            <div class="im-anuncio__form">
+              <label class="small" for="ad-angulo"><b>Ángulo</b></label>
+              <select id="ad-angulo"></select>
+              <label class="small" for="ad-chip"><b>Etiqueta</b></label><input id="ad-chip" maxlength="40" />
+              <label class="small" for="ad-titulo"><b>Título</b> <span class="muted">· lo que va entre *asteriscos* sale en rojo</span></label><textarea id="ad-titulo" rows="2" maxlength="90"></textarea>
+              <label class="small" for="ad-texto"><b>Texto</b></label><textarea id="ad-texto" rows="3" maxlength="160"></textarea>
+              <label class="small" for="ad-pie1"><b>Pie</b></label><input id="ad-pie1" maxlength="40" /><input id="ad-pie2" maxlength="50" />
+              <fieldset class="im-formatos"><legend class="small"><b>Campaña</b></legend>
+                <label><input type="radio" name="ad-version" value="landing" checked /> Landing · "Regístrate"</label>
+                <label><input type="radio" name="ad-version" value="whatsapp" /> WhatsApp · "Escríbenos"</label>
+              </fieldset>
+              <div class="row"><button type="button" class="btn btn--red" id="ad-descargar">Descargar PNG 4:5 y 9:16</button><span class="msg small" id="ad-msg"></span></div>
+            </div>
+            <div class="im-anuncio__vista"><div class="ad ad--foto" id="ad-vista"></div></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="pane" data-pane="clases" hidden>
@@ -476,8 +530,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const accionesMedia = (cual: string) => {
         const m = media[cual];
         return `<div class="sec__acciones">
-          <label class="lnk">${m?.url ? 'Cambiar foto o video' : 'Subir foto o video'}<input type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" data-subir="${cual}" hidden /></label>
-          ${m?.url ? `<button type="button" class="lnk lnk--quitar" data-quitar="${cual}">Quitar</button>` : ''}
+          <label class="boton2">${m?.url ? 'Cambiar foto o video' : 'Subir foto o video'}<input type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" data-subir="${cual}" hidden /></label>
+          ${m?.url ? `<button type="button" class="boton2 boton2--suave" data-quitar="${cual}">Quitar</button>` : ''}
           <span class="msg small" id="sec-msg-${cual}"></span></div>`;
       };
       const campo = (id: string, titulo: string, ayuda: string, valor: string) => `<div class="sec__campo">
@@ -662,8 +716,187 @@ const API = `${DB.url}/functions/v1/id-panel`;
       if (t === 'anuncios') cargarAnuncios();
       if (t === 'mensajes') cargarMensajes();
       if (t === 'agente') cargarNotas();
+      if (t === 'imagenes') cargarImagenes();
     }
     document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.addEventListener('click', () => abrirPestana(b.dataset.tab!)));
+
+    // ---- Imágenes (id-imagenes: fotos de referencia, escenas, generación con KIE y galería)
+    const apiIm = async (accion: string, extra: Record<string, unknown> = {}) => {
+      const r = await fetch(API.replace('id-panel', 'id-imagenes'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ accion, ...extra }) });
+      if (r.status === 401) { salir(); throw new Error('sesion'); }
+      return r.json().catch(() => ({}));
+    };
+    let escenas: any[] = [], imagenes: any[] = [], sondeo = 0;
+    async function cargarImagenes() {
+      apiIm('creditos').then((c) => { $('im-creditos').textContent = c.ok ? `Créditos de KIE: ${Number(c.creditos).toLocaleString('es-MX')}` : 'No se pudo leer el saldo de KIE'; });
+      await Promise.all([pintarPersona(), cargarEscenas(), pintarGaleria()]);
+    }
+    async function pintarPersona() {
+      const r = await apiIm('persona');
+      const fotos: any[] = r.fotos ?? [];
+      $('im-persona').innerHTML = fotos.map((f) => `<figure><img src="${esc(f.url)}" alt="Foto de referencia" /><button type="button" class="boton2 boton2--suave" data-quitar-ref="${esc(f.ruta)}">Quitar</button></figure>`).join('')
+        + (fotos.length < 8 ? `<label class="im-subir"><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="im-subir" hidden /><span>+ Subir fotos</span><small class="muted">${fotos.length} de 8</small></label>` : '')
+        + '<p class="msg small" id="im-ref-msg"></p>';
+    }
+    $('im-persona').addEventListener('change', async (e) => {
+      const input = e.target as HTMLInputElement;
+      if (input.id !== 'im-subir' || !input.files?.length) return;
+      const msg = $('im-ref-msg');
+      for (const [i, file] of [...input.files].entries()) {
+        msg.textContent = `Subiendo ${i + 1} de ${input.files.length}…`;
+        const s = await apiIm('subida_persona', { tipo: file.type, tamano: file.size });
+        if (!s.ok) { msg.textContent = s.error ?? 'No se pudo subir.'; return; }
+        const up = await fetch(s.subir, { method: 'PUT', headers: { 'Content-Type': s.contentType }, body: file }).catch(() => null);
+        if (!up?.ok) { msg.textContent = 'Falló la subida. Intenta de nuevo.'; return; }
+      }
+      await pintarPersona();
+    });
+    $('im-persona').addEventListener('click', async (e) => {
+      const ruta = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-ref]')?.dataset.quitarRef;
+      if (!ruta) return;
+      await apiIm('quitar_persona', { ruta });
+      await pintarPersona();
+    });
+    async function cargarEscenas(sel?: string) {
+      escenas = (await apiIm('escenas')).escenas ?? [];
+      const s = $('im-escena') as HTMLSelectElement;
+      s.innerHTML = '<option value="">Escribir una nueva…</option>' + escenas.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+      if (sel) s.value = sel;
+      $('im-borrar-escena').hidden = !s.value;
+    }
+    $('im-escena').addEventListener('change', () => {
+      const x = escenas.find((e) => String(e.id) === ($('im-escena') as HTMLSelectElement).value);
+      ($('im-desc') as HTMLTextAreaElement).value = x?.descripcion ?? '';
+      $('im-borrar-escena').hidden = !x;
+    });
+    $('im-guardar-escena').addEventListener('click', async () => {
+      const descripcion = ($('im-desc') as HTMLTextAreaElement).value.trim();
+      const actual = escenas.find((e) => String(e.id) === ($('im-escena') as HTMLSelectElement).value);
+      const nombre = actual?.nombre ?? descripcion.split(/[.,]/)[0].slice(0, 60);
+      if (!descripcion) { $('im-msg').textContent = 'Escribe primero la escena.'; return; }
+      const r = await apiIm('guardar_escena', { id: actual?.id, nombre, descripcion });
+      $('im-msg').textContent = r.ok ? 'Escena guardada ✓' : (r.error ?? 'No se pudo guardar');
+      await cargarEscenas(String(r.id ?? ''));
+    });
+    $('im-borrar-escena').addEventListener('click', async () => {
+      const id = ($('im-escena') as HTMLSelectElement).value;
+      if (!id) return;
+      await apiIm('borrar_escena', { id });
+      ($('im-desc') as HTMLTextAreaElement).value = '';
+      await cargarEscenas();
+    });
+    $('f-generar').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formatos = [...document.querySelectorAll<HTMLInputElement>('#f-generar .im-formatos input:checked')].map((i) => i.value);
+      if (!formatos.length) { $('im-msg').textContent = 'Elige al menos un formato.'; return; }
+      $('im-msg').textContent = 'Enviando…';
+      const r = await apiIm('generar', { descripcion: ($('im-desc') as HTMLTextAreaElement).value, formatos });
+      $('im-msg').textContent = r.ok ? 'Generando… aparece abajo en 1 o 2 minutos.' : (r.error ?? 'No se pudo generar.');
+      await pintarGaleria();
+    });
+    async function pintarGaleria() {
+      imagenes = (await apiIm('imagenes')).imagenes ?? [];
+      const proxima = secFecha || pxFecha;
+      $('im-galeria').innerHTML = imagenes.map((i) => `<figure class="im-item">
+          <div class="im-item__img" style="aspect-ratio:${i.formato.replace(':', ' / ')}">${i.estado === 'lista' ? `<img src="${esc(i.url)}" alt="" loading="lazy" />` : i.estado === 'generando' ? '<span class="im-cargando">Generando…</span>' : `<span class="im-error">No se pudo: ${esc(i.error ?? '')}</span>`}</div>
+          <figcaption class="small muted">${esc(i.formato)} · ${esc(String(i.descripcion).slice(0, 90))}${String(i.descripcion).length > 90 ? '…' : ''}</figcaption>
+          ${i.estado === 'lista' ? `<div class="im-item__acciones">
+            <button type="button" class="boton2" data-bajar="${i.id}">Descargar</button>
+            <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="martes">Martes 10 am</option><option value="miercoles">Miércoles 8 pm</option><option value="jueves">Jueves 6 pm</option></select>
+            <button type="button" class="boton2" data-anuncio="${i.id}">Usar en anuncio</button>
+            <button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Borrar</button></div>` : i.estado === 'fallida' ? `<div class="im-item__acciones"><button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Quitar</button></div>` : ''}
+        </figure>`).join('') || '<p class="muted small">Todavía no hay imágenes. Sube tus fotos y genera la primera.</p>';
+      $('im-galeria').dataset.proxima = proxima;
+      clearTimeout(sondeo);
+      if (imagenes.some((i) => i.estado === 'generando') && pestana === 'imagenes') sondeo = window.setTimeout(pintarGaleria, 6000);
+    }
+    $('im-galeria').addEventListener('click', async (e) => {
+      const t = e.target as HTMLElement;
+      const bajar = t.closest<HTMLElement>('[data-bajar]')?.dataset.bajar;
+      const borrar = t.closest<HTMLElement>('[data-borrar-img]')?.dataset.borrarImg;
+      const anuncio = t.closest<HTMLElement>('[data-anuncio]')?.dataset.anuncio;
+      if (bajar) { const i = imagenes.find((x) => x.id === bajar); if (i) await descargarUrl(i.url, `imagen-${i.formato.replace(':', 'x')}-${i.id.slice(0, 6)}.jpg`); }
+      if (borrar) { await apiIm('borrar_imagen', { id: borrar }); await pintarGaleria(); }
+      if (anuncio) abrirAnuncio(imagenes.find((x) => x.id === anuncio));
+    });
+    $('im-galeria').addEventListener('change', async (e) => {
+      const sel = e.target as HTMLSelectElement;
+      if (!sel.dataset.usar || !sel.value) return;
+      const fecha = $('im-galeria').dataset.proxima;
+      const r = await apiIm('usar_imagen', { id: sel.dataset.usar, cual: sel.value, fecha });
+      sel.outerHTML = `<span class="small ${r.ok ? '' : 'c-rd'}">${r.ok ? `Puesta en el mensaje del ${sel.selectedOptions[0].text} ✓` : esc(r.error ?? 'No se pudo')}</span>`;
+    });
+    async function descargarUrl(url: string, nombre: string) {
+      const blob = await fetch(url).then((r) => r.blob());
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = nombre; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    // Anuncio con la imagen: mismos textos de los ángulos de la clase, editables. Se exporta a PNG en el navegador.
+    const ANGULOS: Record<string, { nombre: string; chip: string; titulo: string; texto: string }> = {
+      rapidez: { nombre: '1 · Rapidez', chip: '48 % sin respuesta', titulo: 'Casi la mitad de las consultas *nunca recibe respuesta.*', texto: 'El jueves te enseño cómo un agente de IA atiende al instante a quien pide información.' },
+      contesta: { nombre: '2 · Qué contesta y qué no', chip: 'Clase gratis en vivo', titulo: 'Tu agente de IA puede contestar todo. *No debería.*', texto: 'Disponibilidad, financiamiento y la cita son del asesor. El jueves te enseño dónde está la línea.' },
+      caso: { nombre: '3 · Caso', chip: 'Caso real · 5 semanas', titulo: '81 prospectos. *Ninguno se quedó esperando.*', texto: '33 siguieron la conversación, 16 avanzaron con el asesor, 9 llegaron a cita y se vendieron 2 casas de $9.2 M.' },
+      informativo: { nombre: '4 · Informativo', chip: 'Clase en vivo y gratuita', titulo: 'Un agente de IA en tu WhatsApp', texto: 'Qué contesta, qué no y cuándo pasa a un asesor. Para asesores, inmobiliarias y desarrolladores.' },
+    };
+    let adImagen: any = null;
+    ($('ad-angulo') as HTMLSelectElement).innerHTML = Object.entries(ANGULOS).map(([k, a]) => `<option value="${k}">${esc(a.nombre)}</option>`).join('');
+    function abrirAnuncio(img: any) {
+      if (!img) return;
+      adImagen = img;
+      llenarAngulo();
+      const f = pxFecha ? new Date(pxFecha + 'T12:00:00') : null;
+      ($('ad-pie1') as HTMLInputElement).value = 'Clase gratis en vivo';
+      ($('ad-pie2') as HTMLInputElement).value = f ? `${f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase()).replace('.', '')} · 7 pm CDMX` : 'Jueves · 7 pm CDMX';
+      $('ad-msg').textContent = '';
+      $('im-modal').hidden = false;
+      pintarAnuncio();
+    }
+    function llenarAngulo() {
+      const a = ANGULOS[($('ad-angulo') as HTMLSelectElement).value];
+      ($('ad-chip') as HTMLInputElement).value = a.chip;
+      ($('ad-titulo') as HTMLTextAreaElement).value = a.titulo;
+      ($('ad-texto') as HTMLTextAreaElement).value = a.texto;
+    }
+    function htmlAnuncio() {
+      const v = (id: string) => ($(id) as HTMLInputElement).value;
+      const version = (document.querySelector('input[name="ad-version"]:checked') as HTMLInputElement).value;
+      return `<div class="ad__foto" style="background-image:url('${esc(adImagen.url)}')"></div><div class="ad__velo"></div><div class="ad__in">
+        <div class="ad__marca"><i></i>Inmobiliarios <span>Digitales</span></div>
+        ${v('ad-chip') ? `<span class="chip">${esc(v('ad-chip'))}</span>` : ''}
+        <div class="ad__bloque"><div class="ad__h">${esc(v('ad-titulo')).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</div><div class="ad__p">${esc(v('ad-texto'))}</div></div>
+        <div class="ad__pie"><div class="ad__fecha"><b>${esc(v('ad-pie1'))}</b>${esc(v('ad-pie2'))}</div><span class="ad__cta">${version === 'whatsapp' ? 'Escríbenos' : 'Regístrate'}</span></div></div>`;
+    }
+    function pintarAnuncio() { $('ad-vista').innerHTML = htmlAnuncio(); }
+    $('ad-angulo').addEventListener('change', () => { llenarAngulo(); pintarAnuncio(); });
+    document.querySelector('.im-anuncio__form')!.addEventListener('input', pintarAnuncio);
+    $('im-cerrar').addEventListener('click', () => { $('im-modal').hidden = true; });
+    $('ad-descargar').addEventListener('click', async () => {
+      const { toPng } = await import('html-to-image');
+      $('ad-msg').textContent = 'Preparando…';
+      const version = (document.querySelector('input[name="ad-version"]:checked') as HTMLInputElement).value;
+      const angulo = ($('ad-angulo') as HTMLSelectElement).value;
+      for (const [formato, alto] of [['4x5', 1350], ['9x16', 1920]] as const) {
+        // Se arma dentro de un contenedor fuera de pantalla; el anuncio mismo queda sin desplazamiento para que el PNG no salga vacío.
+        const caja = document.createElement('div');
+        caja.style.cssText = 'position:fixed;left:-20000px;top:0;';
+        const nodo = document.createElement('div');
+        nodo.className = `ad ad--foto ad--export${formato === '9x16' ? ' ad--vertical' : ''}`;
+        nodo.style.cssText = `width:1080px;height:${alto}px;`;
+        nodo.innerHTML = htmlAnuncio();
+        caja.appendChild(nodo);
+        document.body.appendChild(caja);
+        await new Promise((r) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = im.onerror = r; im.src = adImagen.url; });
+        await document.fonts.ready;
+        try {
+          const png = await toPng(nodo, { width: 1080, height: alto, pixelRatio: 1, cacheBust: true });
+          const a = document.createElement('a'); a.href = png; a.download = `anuncio-${angulo}-${version}-${formato}.png`; a.click();
+        } catch { $('ad-msg').textContent = 'No se pudo exportar. Intenta de nuevo.'; caja.remove(); return; }
+        caja.remove();
+      }
+      $('ad-msg').textContent = 'Descargados ✓';
+    });
 
     // ---- Anuncios
     let anData: any = null, anFiltro = 'activos';
@@ -1008,9 +1241,55 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .var--falta { background: #ffd6d9; color: #a3121f; font-weight: 600; }
     .sec__acciones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     .sec__acciones b { margin-right: 2px; }
-    .lnk { font: inherit; font-size: 13px; font-weight: 700; color: var(--ink, #0f2233); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; line-height: 1; text-decoration: none; }
-    .lnk:hover { border-color: var(--ink, #0f2233); }
-    .lnk--quitar { color: var(--muted); border-color: transparent; background: none; }
+    .boton2 { font: inherit; font-size: 13px; font-weight: 700; color: var(--ink, #0f2233); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; line-height: 1; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .boton2:hover { border-color: var(--ink, #0f2233); }
+    .boton2--suave { color: var(--muted); border-color: transparent; background: none; }
+    /* Imágenes */
+    .im-persona { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-top: 12px; }
+    .im-persona figure { margin: 0; display: grid; gap: 4px; justify-items: center; }
+    .im-persona img { width: 96px; height: 120px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+    .im-subir { width: 96px; height: 120px; border: 2px dashed var(--line); border-radius: 12px; display: grid; place-content: center; text-align: center; gap: 4px; cursor: pointer; font-size: 13px; font-weight: 700; }
+    .im-subir:hover { border-color: var(--ink, #0f2233); }
+    .im-gen { display: grid; gap: 8px; max-width: 720px; margin-top: 8px; }
+    .im-gen textarea, .im-gen select, .im-anuncio__form input, .im-anuncio__form textarea, .im-anuncio__form select { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); width: 100%; }
+    .im-gen .row select { width: auto; flex: 1 1 220px; }
+    .im-formatos { border: 0; padding: 0; margin: 4px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
+    .im-formatos legend { margin-bottom: 4px; }
+    .im-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; align-items: start; }
+    .im-item { margin: 0; display: grid; gap: 6px; min-width: 0; }
+    .im-item__img { border-radius: 12px; overflow: hidden; background: #eef2f7; display: grid; place-items: center; max-height: 380px; }
+    .im-item__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .im-cargando { font-size: 13px; font-weight: 700; color: var(--muted); animation: im-pulso 1.4s ease-in-out infinite; }
+    .im-error { font-size: 12px; color: var(--red); padding: 12px; text-align: center; }
+    @keyframes im-pulso { 50% { opacity: .4; } }
+    @media (prefers-reduced-motion: reduce) { .im-cargando { animation: none; } }
+    .im-item__acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .im-item__acciones select { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+    .im-modal { position: fixed; inset: 0; background: rgba(15, 34, 51, .55); display: grid; place-items: center; padding: 16px; z-index: 50; overflow: auto; }
+    .im-modal__caja { width: min(980px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+    .im-anuncio { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; margin-top: 12px; }
+    @media (max-width: 760px) { .im-anuncio { grid-template-columns: 1fr; } }
+    .im-anuncio__form { display: grid; gap: 6px; }
+    .im-anuncio__vista .ad { width: 320px; max-width: 100%; }
+    /* Diseño del anuncio (igual que docs/anuncios; medidas en cqw para exportar a 1080 px) */
+    .ad { aspect-ratio: 4 / 5; container-type: inline-size; overflow: hidden; position: relative; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #fff; background: #0b3550; border-radius: 14px; }
+    .ad.ad--export { aspect-ratio: auto; border-radius: 0; }
+    .ad__foto { position: absolute; inset: 0; background-size: cover; background-position: center 25%; }
+    .ad__velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,53,80,0) 30%, rgba(11,53,80,.93) 70%); }
+    .ad__in { position: absolute; inset: 0; padding: 6.5cqw; display: flex; flex-direction: column; gap: 3cqw; }
+    .ad--vertical .ad__in { padding-top: 22cqw; padding-bottom: 34cqw; }
+    .ad__marca { display: flex; align-items: center; gap: 2cqw; font-size: 3.6cqw; font-weight: 800; }
+    .ad__marca i { width: 5cqw; height: 5cqw; border-radius: 50%; background: #e42939; display: inline-block; }
+    .ad__marca span { color: #ff8b95; }
+    .ad .chip { align-self: flex-start; background: #fff; color: #0b3550; font-size: 3.4cqw; font-weight: 800; padding: 1.4cqw 3cqw; border-radius: 999px; }
+    .ad__bloque { margin-top: auto; display: grid; gap: 2.6cqw; }
+    .ad__h { font-size: 7.6cqw; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; }
+    .ad__h em { font-style: normal; color: #ff5a67; }
+    .ad__p { font-size: 3.9cqw; line-height: 1.35; font-weight: 500; }
+    .ad__pie { display: flex; justify-content: space-between; align-items: flex-end; gap: 3cqw; }
+    .ad__fecha { font-size: 3.6cqw; line-height: 1.3; font-weight: 600; }
+    .ad__fecha b { display: block; font-size: 4.6cqw; font-weight: 800; }
+    .ad__cta { background: #e42939; color: #fff; font-weight: 800; font-size: 3.8cqw; padding: 2.6cqw 4.4cqw; border-radius: 999px; white-space: nowrap; }
     .px-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
     .px-hero h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.03em; margin: 4px 0; max-width: 760px; }
     .px-eye { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
