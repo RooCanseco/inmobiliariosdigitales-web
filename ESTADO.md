@@ -84,16 +84,24 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 - La IA escribe mal el texto de las pantallas: las escenas piden la pantalla de espaldas; el chat va en el diseño.
 - `tools/imagenes/` (en la computadora) queda para armar la página de revisión de anuncios y sus PNG desde `docs/anuncios/*.tpl.html` (`componer.mjs`).
 
-## Antes de prender anuncios (checklist al 10 oct)
-- [x] Medición: GTM + Stape, conjunto de datos unificado 1072733798916261, CompleteRegistration/Lead deduplicados (EMQ 9.3); LeadSubmitted de clic a WhatsApp vía Zernio.
-- [x] Panel → Anuncios (gasto × registros por `ad_id`) desde la cuenta CTA act_1670387349646048, campañas con "Inmobiliarios Digitales" en el nombre, creadas desde el 9 oct.
-- [x] Confirmación por WhatsApp a los 3 min, correo, agente y candado de la Expo.
-- [x] 12 plantillas aprobadas y secuencia encendida (10 oct).
-- [ ] Adelanto de la clase del 15 (hoy vacío → el martes no se mandaría) y foto del martes (Rodrigo, en el panel).
-- [ ] Clase del 29 oct en `src/content/clases/` (regla: siempre 2 futuras; después del 15 solo queda la del 22).
-- [ ] Nombre visible del WhatsApp: sigue "Coparmex Hidalgo" (en revisión); es lo que ve la gente en anuncios de clic a WhatsApp y en todos los mensajes.
-- [ ] Campaña: cuenta CTA, conjunto de datos 1072733798916261, optimizar a CompleteRegistration, URL `/clase-en-vivo` con los parámetros de abajo, nombre de campaña con "Inmobiliarios Digitales". Creativos y copys por definir.
-- [ ] Oferta del final de la clase (invitación + `/implementacion`): Rodrigo la deja para más adelante.
+## Campaña de la clase del 15 oct (publicada el 10 oct)
+- Cuenta CTA act_1670387349646048 · campaña **"Inmobiliarios Digitales · Clase 15 oct"** (120249816737960498), objetivo Clientes potenciales, hasta jue 15 a las 6 pm CDMX.
+- Dos conjuntos con presupuesto propio (ABO), para comparar canales sin que Meta mueva el dinero:
+  - **Landing · LATAM + USA · 30-60 · Registro** (120249816738740498): $500 MXN/día, optimiza a CompleteRegistration. Anuncios `rapidez-v2`, `que-contesta-v2`, `caso-carrasco-v2`, `informativo-v2`.
+  - **WhatsApp · LATAM + USA · 30-60 · Conversaciones** (120249816738820498): $500 MXN/día, optimiza a conversaciones. Anuncios `rapidez-wa`, `que-contesta-wa`, `caso-carrasco-wa`, `informativo-wa`. Bienvenida sin formulario de Meta; mensaje predefinido "Hola, quiero mi lugar en la clase del jueves".
+- Público: MX, CL, PA, CR, UY, PR, DO, CO, PE y US (sin AR, EC, GT, VE, BO, NI, HN, SV); edad fija 30-60 (sin Advantage+), español; ubicación solo por país (Rodrigo no quiere "vive aquí / estuvo recientemente").
+- Seguimiento en los 8: eventos web + offline del conjunto 1072733798916261; parámetros UTM dentro del enlace de la landing.
+- Creativos: `docs/anuncios/anuncios-clase-15.tpl.html` → `node tools/imagenes/componer.mjs` → PNG 1:1 y 9:16 en `docs/anuncios/png` y `public/anuncios/v2/` (Meta las sube por URL; requiere Deploy). Pie de imagen en una línea "Clase gratis en vivo · Jueves 15 oct · 7 pm 🇲🇽"; horarios por país solo en el copy ("🇺🇸 De 6:00 a 9:00 pm, según tu zona").
+- Lecciones con la API de Meta: el MCP no permite un anuncio con dos formatos (1:1 + 9:16) → las 9:16 van en la biblioteca y se asignan en "Personalizar por ubicación". El token no tiene acceso al número de WhatsApp (#4017029): los anuncios de WhatsApp se crean con `wamo_whatsapp_identity_spec` 1289473294251099 y Rodrigo elige Instagram en el Administrador; si se cambia el número en el conjunto, Meta vacía los anuncios. No reemplazar anuncios dentro de un borrador (los marcados como eliminados no se pueden descartar): mejor descartar todo y recrear.
+- EE. UU.: lada +1 en el registro (se preselecciona por zona horaria, por país porque Rep. Dominicana comparte +1), banderas en el portal y horario en el agente.
+
+## Pendientes inmediatos
+- [ ] Adelanto de la clase del 15 y foto del martes (Rodrigo, panel → Mensajes de la semana); material antes del miércoles 8 pm.
+- [ ] Revisar datos de la campaña a las 48 h (costo por registro y por calificado por canal y por anuncio; desglose por país).
+- [ ] Videos de Rodrigo: se agregan como anuncios nuevos en los mismos conjuntos.
+- [ ] Clase del 29 oct en `src/content/clases/` (regla: siempre 2 futuras).
+- [ ] Nombre visible del WhatsApp: sigue "Coparmex Hidalgo" (en revisión).
+- [ ] Oferta del final de la clase (invitación + `/implementacion`): más adelante.
 
 ## Notas
 - **SEO/AEO (9 oct):** datos estructurados por página (Organización educativa + Persona del ponente; en el inicio el evento de la próxima clase y FAQ; en cada clase Event + LearningResource + migas; en /clases ItemList), `/llms.txt` generado desde los datos, `robots.txt` con las mismas reglas para buscadores y bots de IA. Móvil: menú, carruseles deslizables, fotos que no bloquean el scroll y botón fijo "Reservar mi lugar" en cada clase.
