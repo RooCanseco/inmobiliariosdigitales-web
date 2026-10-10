@@ -141,9 +141,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
               <label class="small" for="ad-pie1"><b>Pie</b></label><input id="ad-pie1" maxlength="40" /><input id="ad-pie2" maxlength="50" />
               <fieldset class="im-formatos"><legend class="small"><b>Campaña</b></legend>
                 <label><input type="radio" name="ad-version" value="landing" checked /> Landing · "Regístrate"</label>
-                <label><input type="radio" name="ad-version" value="whatsapp" /> WhatsApp · "Escríbenos"</label>
+                <label><input type="radio" name="ad-version" value="whatsapp" /> WhatsApp · "Regístrate por WhatsApp"</label>
               </fieldset>
-              <div class="row"><button type="button" class="btn btn--red" id="ad-descargar">Descargar PNG 4:5 y 9:16</button><span class="msg small" id="ad-msg"></span></div>
+              <div class="row"><button type="button" class="btn btn--red" id="ad-descargar">Descargar PNG 1:1 y 9:16</button><span class="msg small" id="ad-msg"></span></div>
             </div>
             <div class="im-anuncio__vista"><div class="ad ad--foto" id="ad-vista"></div></div>
           </div>
@@ -836,9 +836,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
 
     // Anuncio con la imagen: mismos textos de los ángulos de la clase, editables. Se exporta a PNG en el navegador.
     const ANGULOS: Record<string, { nombre: string; chip: string; titulo: string; texto: string }> = {
-      rapidez: { nombre: '1 · Rapidez', chip: '48 % sin respuesta', titulo: 'Casi la mitad de las consultas *nunca recibe respuesta.*', texto: 'El jueves te enseño cómo un agente de IA atiende al instante a quien pide información.' },
-      contesta: { nombre: '2 · Qué contesta y qué no', chip: 'Clase gratis en vivo', titulo: 'Tu agente de IA puede contestar todo. *No debería.*', texto: 'Disponibilidad, financiamiento y la cita son del asesor. El jueves te enseño dónde está la línea.' },
-      caso: { nombre: '3 · Caso', chip: 'Caso real · 5 semanas', titulo: '81 prospectos. *Ninguno se quedó esperando.*', texto: '33 siguieron la conversación, 16 avanzaron con el asesor, 9 llegaron a cita y se vendieron 2 casas de $9.2 M.' },
+      rapidez: { nombre: '1 · Rapidez', chip: '', titulo: '48 % de las consultas inmobiliarias *nunca recibe respuesta.*', texto: 'Si contestas en 5 minutos, es 21× más probable calificar al prospecto. En LATAM, contestar una puede tardar de 4 a 6 horas.' },
+      contesta: { nombre: '2 · Qué contesta y qué no', chip: 'Clase gratis en vivo', titulo: 'Tu agente de IA puede contestar todo. *No debería.*', texto: 'Citas que no llegan, prospectos sin calificar y otros que se van porque se nota que es IA.' },
+      caso: { nombre: '3 · Caso', chip: 'Caso real · 5 semanas', titulo: 'De 9 citas concretadas, *2 cierres por $18.4 M.*', texto: 'El asesor solo atendió a quienes querían avanzar.' },
       informativo: { nombre: '4 · Informativo', chip: 'Clase en vivo y gratuita', titulo: 'Un agente de IA en tu WhatsApp', texto: 'Qué contesta, qué no y cuándo pasa a un asesor. Para asesores, inmobiliarias y desarrolladores.' },
     };
     let adImagen: any = null;
@@ -867,7 +867,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         <div class="ad__marca"><i></i>Inmobiliarios <span>Digitales</span></div>
         ${v('ad-chip') ? `<span class="chip">${esc(v('ad-chip'))}</span>` : ''}
         <div class="ad__bloque"><div class="ad__h">${esc(v('ad-titulo')).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</div><div class="ad__p">${esc(v('ad-texto'))}</div></div>
-        <div class="ad__pie"><div class="ad__fecha"><b>${esc(v('ad-pie1'))}</b>${esc(v('ad-pie2'))}</div><span class="ad__cta">${version === 'whatsapp' ? 'Escríbenos' : 'Regístrate'}</span></div></div>`;
+        <div class="ad__pie"><div class="ad__fecha"><b>${esc(v('ad-pie1'))}</b>${esc(v('ad-pie2'))}</div><span class="ad__cta">${version === 'whatsapp' ? 'Regístrate por WhatsApp' : 'Regístrate'}</span></div></div>`;
     }
     function pintarAnuncio() { $('ad-vista').innerHTML = htmlAnuncio(); }
     $('ad-angulo').addEventListener('change', () => { llenarAngulo(); pintarAnuncio(); });
@@ -878,7 +878,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       $('ad-msg').textContent = 'Preparando…';
       const version = (document.querySelector('input[name="ad-version"]:checked') as HTMLInputElement).value;
       const angulo = ($('ad-angulo') as HTMLSelectElement).value;
-      for (const [formato, alto] of [['4x5', 1350], ['9x16', 1920]] as const) {
+      for (const [formato, alto] of [['1x1', 1080], ['9x16', 1920]] as const) {
         // Se arma dentro de un contenedor fuera de pantalla; el anuncio mismo queda sin desplazamiento para que el PNG no salga vacío.
         const caja = document.createElement('div');
         caja.style.cssText = 'position:fixed;left:-20000px;top:0;';
@@ -1272,25 +1272,26 @@ const API = `${DB.url}/functions/v1/id-panel`;
     @media (max-width: 760px) { .im-anuncio { grid-template-columns: 1fr; } }
     .im-anuncio__form { display: grid; gap: 6px; }
     .im-anuncio__vista .ad { width: 320px; max-width: 100%; }
-    /* Diseño del anuncio (igual que docs/anuncios; medidas en cqw para exportar a 1080 px) */
-    .ad { aspect-ratio: 4 / 5; container-type: inline-size; overflow: hidden; position: relative; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #fff; background: #0b3550; border-radius: 14px; }
+    /* Diseño del anuncio (igual que docs/anuncios: ligero, foto con velo abajo; medidas en cqw para exportar a 1080 px) */
+    .ad { aspect-ratio: 1 / 1; container-type: inline-size; overflow: hidden; position: relative; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #fff; background: #0b3550; border-radius: 14px; }
     .ad.ad--export { aspect-ratio: auto; border-radius: 0; }
-    .ad__foto { position: absolute; inset: 0; background-size: cover; background-position: center 25%; }
-    .ad__velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,53,80,0) 30%, rgba(11,53,80,.93) 70%); }
-    .ad__in { position: absolute; inset: 0; padding: 6.5cqw; display: flex; flex-direction: column; gap: 3cqw; }
-    .ad--vertical .ad__in { padding-top: 22cqw; padding-bottom: 34cqw; }
-    .ad__marca { display: flex; align-items: center; gap: 2cqw; font-size: 3.6cqw; font-weight: 800; }
-    .ad__marca i { width: 5cqw; height: 5cqw; border-radius: 50%; background: #e42939; display: inline-block; }
+    .ad__foto { position: absolute; inset: 0; background-size: cover; background-position: center 30%; }
+    .ad__velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,53,80,.45) 0%, rgba(11,53,80,0) 20%, rgba(11,53,80,0) 38%, rgba(11,53,80,.82) 66%, rgba(11,53,80,.92) 100%); }
+    .ad__in { position: absolute; inset: 0; padding: 7cqw; display: flex; flex-direction: column; gap: 3.4cqw; }
+    .ad--vertical .ad__in { padding-top: 24cqw; padding-bottom: 36cqw; gap: 4.5cqw; }
+    .ad__marca { display: flex; align-items: center; gap: 1.6cqw; font-size: 3cqw; font-weight: 700; letter-spacing: -0.01em; }
+    .ad__marca i { width: 3.6cqw; height: 3.6cqw; border-radius: 50%; background: #e42939; display: inline-block; }
     .ad__marca span { color: #ff8b95; }
-    .ad .chip { align-self: flex-start; background: #fff; color: #0b3550; font-size: 3.4cqw; font-weight: 800; padding: 1.4cqw 3cqw; border-radius: 999px; }
-    .ad__bloque { margin-top: auto; display: grid; gap: 2.6cqw; }
-    .ad__h { font-size: 7.6cqw; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; }
-    .ad__h em { font-style: normal; color: #ff5a67; }
-    .ad__p { font-size: 3.9cqw; line-height: 1.35; font-weight: 500; }
-    .ad__pie { display: flex; justify-content: space-between; align-items: flex-end; gap: 3cqw; }
-    .ad__fecha { font-size: 3.6cqw; line-height: 1.3; font-weight: 600; }
-    .ad__fecha b { display: block; font-size: 4.6cqw; font-weight: 800; }
-    .ad__cta { background: #e42939; color: #fff; font-weight: 800; font-size: 3.8cqw; padding: 2.6cqw 4.4cqw; border-radius: 999px; white-space: nowrap; }
+    .ad .chip { align-self: flex-start; background: rgba(255,255,255,.92); color: #0b3550; font-size: 2.8cqw; font-weight: 700; padding: 1.1cqw 2.6cqw; border-radius: 999px; }
+    .ad__bloque { margin-top: auto; display: grid; gap: 3cqw; }
+    .ad__h { font-size: 6.1cqw; line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; text-shadow: 0 .3cqw 1.6cqw rgba(11,53,80,.45); }
+    .ad__h em { font-style: normal; color: #ff8b95; }
+    .ad__p { font-size: 3.2cqw; line-height: 1.4; font-weight: 500; color: rgba(255,255,255,.85); }
+    .ad__pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2cqw 3cqw; padding-top: 3cqw; border-top: 1px solid rgba(255,255,255,.2); }
+    .ad__fecha { font-size: 2.9cqw; line-height: 1.35; font-weight: 500; color: rgba(255,255,255,.82); white-space: nowrap; }
+    .ad__fecha b { display: block; font-size: 3.4cqw; font-weight: 700; color: #fff; }
+    .ad__cta { background: #e42939; color: #fff; font-weight: 700; font-size: 3.1cqw; padding: 2cqw 3.8cqw; border-radius: 999px; white-space: nowrap; }
+    .ad--vertical .ad__h { font-size: 7cqw; } .ad--vertical .ad__p { font-size: 3.6cqw; } .ad--vertical .ad__cta { font-size: 3.5cqw; } .ad--vertical .ad__fecha { font-size: 3.2cqw; } .ad--vertical .ad__fecha b { font-size: 3.8cqw; }
     .px-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
     .px-hero h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.03em; margin: 4px 0; max-width: 760px; }
     .px-eye { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
