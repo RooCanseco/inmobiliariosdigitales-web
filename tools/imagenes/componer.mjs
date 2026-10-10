@@ -65,13 +65,16 @@ for (const [, nombre, adBase] of creativos) for (const [version, aplicar] of Obj
       .ad:not(.ad--foto) .ad__marca { font-size: 3.6cqw; } .ad:not(.ad--foto) .ad__marca i { width: 4.4cqw; height: 4.4cqw; }
       .ad:not(.ad--foto) .ad__h { font-size: 7.6cqw; }
       .ad:not(.ad--foto) .chip { font-size: 3.3cqw; padding: 1.4cqw 3cqw; }
-      .ad:not(.ad--foto) .chat { font-size: 3.3cqw; gap: 2cqw; padding: 3.2cqw; }
+      .ad:not(.ad--foto) .chat { font-size: 3.7cqw; gap: 3.2cqw; padding: 3.6cqw; }
       .ad:not(.ad--foto) .burb--mal::after { font-size: 2.7cqw; top: -2.8cqw; }
       .ad:not(.ad--foto) .espera { font-size: 2.9cqw; }
       .ad:not(.ad--foto) .resultado { grid-template-columns: auto auto; gap: 5cqw 9cqw; } .ad:not(.ad--foto) .resultado__total { grid-column: 1 / -1; } .ad:not(.ad--foto) .resultado__total b { font-size: 14cqw; } .ad:not(.ad--foto) .resultado b { font-size: 9.6cqw; } .ad:not(.ad--foto) .resultado span { font-size: 3.3cqw; white-space: normal; }
       .ad:not(.ad--foto) .ad__fecha { font-size: 3.3cqw; } .ad:not(.ad--foto) .ad__fecha b { font-size: 3.9cqw; }
       .ad:not(.ad--foto) .ad__cta { font-size: 3.6cqw; padding: 2.4cqw 4.4cqw; }
       .ad__fecha .horas { font-size: 3.7cqw; }
+      .ad--foto .ad__marca { font-size: 3.6cqw; } .ad--foto .ad__marca i { width: 4.4cqw; height: 4.4cqw; } .ad--foto .ad__h { font-size: 7.6cqw; } .ad--foto .ad__p { font-size: 3.9cqw; } .ad--foto .chip { font-size: 3.3cqw; padding: 1.4cqw 3cqw; }
+      .ad--foto .datos-ad div { grid-template-columns: 14cqw minmax(0, 1fr); } .ad--foto .datos-ad b { font-size: 9cqw; } .ad--foto .datos-ad span { font-size: 4cqw; }
+      .ad--foto .ad__fecha b { font-size: 3.9cqw; } .ad--foto .ad__cta { font-size: 3.6cqw; padding: 2.4cqw 4.4cqw; }
       .ad:not(.ad--foto) .ad__pie, .ad:not(.ad--foto) .resultado { margin-top: 6cqw; }` : ''}
     </style></head><body>${conFotos(ad, formato)}</body></html>`;
     const archivo = join(tmp, `${nombre}-${version}-${formato}.html`);
