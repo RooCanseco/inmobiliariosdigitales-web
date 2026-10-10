@@ -1,0 +1,26 @@
+{
+  "_nota": "Escenas para generar con tu persona. `prompt` en inglés (los modelos lo siguen mejor); `formatos` = proporciones a generar. Evita pantallas con texto legible: la IA escribe mal; el chat se pone después en el anuncio.",
+  "estilo": "Photorealistic documentary-style photo, natural light, shot on a full-frame camera, 35mm lens, shallow depth of field, real skin texture, no text, no logos, no watermarks.",
+  "escenas": {
+    "celular-oficina": {
+      "uso": "Ángulo 1 (rapidez): atiende al instante desde el celular",
+      "prompt": "The man from the reference photos sitting in a modern real estate sales office, holding his smartphone with both hands and reading a message, slight confident smile. The phone screen faces away from the camera. Warm afternoon light through large windows, architectural model of a residential development blurred in the background.",
+      "formatos": ["4:5", "9:16"]
+    },
+    "preparando-clase": {
+      "uso": "Martes (estamos preparando la clase) y miércoles (ultimando detalles)",
+      "prompt": "The man from the reference photos working late at a wooden desk on a laptop, preparing a presentation, notebook with handwritten notes next to the laptop, a desk lamp lighting the scene, focused expression. The laptop screen faces away from the camera.",
+      "formatos": ["4:5", "9:16"]
+    },
+    "set-en-vivo": {
+      "uso": "Jueves 6 pm (falta una hora) y anuncios del día de la clase",
+      "prompt": "The man from the reference photos seated in front of a camera on a tripod and a podcast microphone on a boom arm, getting ready for a live online class, adjusting the microphone, softbox light, city view through the window at dusk.",
+      "formatos": ["4:5", "9:16"]
+    },
+    "asesor-visita": {
+      "uso": "Ángulo 2 y 3: el asesor atiende al cliente en la visita",
+      "prompt": "The man from the reference photos showing a model home to a couple in their thirties, pointing at the living area while explaining, everyone relaxed and smiling, bright modern house interior.",
+      "formatos": ["4:5"]
+    }
+  }
+}

@@ -2,3 +2,9 @@ node_modules
 dist
 .astro
 .DS_Store
+
+# Generador de imágenes (tools/imagenes): llave, fotos personales y resultados fuera del repo
+tools/imagenes/.env
+tools/imagenes/persona/*
+!tools/imagenes/persona/LEEME.md
+tools/imagenes/salida/
