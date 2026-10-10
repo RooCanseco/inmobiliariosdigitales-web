@@ -424,20 +424,20 @@ const API = `${DB.url}/functions/v1/id-panel`;
     // Textos aprobados por Meta (iguales a id-envios). {nombre}, {titulo} y {enlace} los pone el sistema; {adelanto} y {material} el equipo.
     const PASOS_SEMANA = [
       { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, nombre: 'Martes 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados',
-        texto: 'Hola {nombre}, por aquí andamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {adelanto}.\n\nYa tengo anotado lo que me contaste en tu registro para tomarlo en cuenta. Nos vemos el jueves a las 7:00 pm (CDMX).' },
+        texto: 'Hola {nombre}, estamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {adelanto}.\n\nNos vemos el jueves a las 7:00 pm (CDMX).' },
       { paso: 'recordatorio_manana', desde: -23 * 60, nombre: 'Miércoles 8:00 pm · Ultimando detalles', media: 'miercoles', quien: 'Todos los registrados',
-        texto: 'Hola {nombre}, aquí ultimando detalles para mañana 💪\n\nNos vemos a las 7:00 pm (CDMX) para ver *{titulo}*.\n\nEn la clase voy a compartir {material}. ¿Quieres que te lo aparte?', boton: 'Sí, lo quiero',
-        sinMaterial: 'Hola {nombre}, aquí ultimando detalles para mañana 💪\n\nNos vemos a las 7:00 pm (CDMX) para ver *{titulo}*.\n\n¿Quieres que te avise por aquí cuando estemos por empezar?', botonSin: 'Sí, avísame' },
+        texto: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 Jueves, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {material}. ¿Quieres que te lo aparte?', boton: 'Sí, lo quiero',
+        sinMaterial: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 Jueves, 7:00 pm (CDMX)\n\n¿Quieres que te avise por aquí cuando estemos por empezar?', botonSin: 'Sí, avísame' },
       { paso: 'recordatorio_hoy', desde: -9 * 60, nombre: 'Jueves 10:00 am · Hoy nos vemos', quien: 'Todos los registrados', boton: 'Ahí estaré',
-        texto: '¡Buen día, {nombre}! Hoy nos vemos a las 7:00 pm (CDMX) para ver *{titulo}*.\n\nUn ratito antes te mando por aquí el enlace para entrar.' },
+        texto: '¡Buen día, {nombre}! Hoy es la clase:\n\n*{titulo}*\n🕖 7:00 pm (CDMX)\n\nUnos minutos antes te mando por aquí el enlace para entrar.' },
       { paso: 'recordatorio_1h', desde: -60, nombre: 'Jueves 6:00 pm · Falta una hora', media: 'jueves', quien: 'Todos los registrados',
-        texto: 'Hola {nombre}, falta una hora ⏰ Ya estoy armando todo.\n\nBusca un lugar tranquilo y algo para anotar. En un rato te mando el enlace.' },
+        texto: 'Hola {nombre}, falta una hora para la clase ⏰ Ya estoy preparando todo.\n\nBusca un lugar tranquilo y algo para anotar. Unos minutos antes de empezar te mando el enlace por aquí.' },
       { paso: 'en_vivo_inicio', desde: 0, nombre: 'Jueves 7:00 pm · Ya empezamos', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
-        texto: '🔴 Ya empezamos, {nombre}. Te esperamos adentro, entra con el botón de abajo:' },
+        texto: '🔴 Ya empezamos, {nombre}. Te esperamos, entra con el botón de abajo:' },
       { paso: 'en_vivo_10', desde: 10, nombre: 'Jueves 7:10 pm · Todavía llegas', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
-        texto: 'Ya estamos en vivo, {nombre}, y hay varios adentro. Todavía llegas a lo bueno, entra con el botón de abajo:' },
+        texto: 'Ya estamos en vivo, {nombre}, y hay varios conectados. Todavía estás a tiempo de entrar:' },
       { paso: 'en_vivo_25', desde: 25, nombre: 'Jueves 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
-        texto: 'Hola {nombre}, ahorita viene la parte más importante de la clase. Si todavía no entras, es el momento:' },
+        texto: 'Hola {nombre}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:' },
     ] as { paso: string; desde: number; nombre: string; media?: string; quien: string; texto: string; boton?: string; sinMaterial?: string; botonSin?: string }[];
     // Vista previa del mensaje: gris = lo pone el sistema; amarillo = lo personalizas tú (rojo si falta).
     function vistaPrevia(p: (typeof PASOS_SEMANA)[number], v: { titulo: string; adelanto: string; material: string }) {

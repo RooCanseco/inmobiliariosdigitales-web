@@ -253,7 +253,7 @@ const BOTON_CONFIRMAR = /^\W*confirmar mi lugar\W*$/i;
 // `cuando` = "hoy", "mañana" o "el jueves 15 de octubre", según el día de la clase.
 const RAPIDAS: { re: RegExp; evento: string; texto: (nombre: string, cuando: string) => string }[] = [
   { re: /^\W*(ah[ií] estar[eé]|ahi_estare)\W*$/i, evento: 'confirmo_asistencia',
-    texto: (n, c) => `¡Va, ${n}! Te espero ${c} a las 7:00 pm (CDMX). Un ratito antes te mando por aquí el enlace para entrar.` },
+    texto: (n, c) => `¡Perfecto, ${n}! Te espero ${c} a las 7:00 pm (CDMX). Unos minutos antes te mando por aquí el enlace para entrar.` },
   { re: /^\W*(s[ií],? lo quiero|lo_quiero)\W*$/i, evento: 'aparto_material',
     texto: (n, c) => `¡Apartado, ${n}! Te lo comparto ${c} en la clase. Te escribo por aquí antes de empezar para que entres directo.` },
   { re: /^\W*(s[ií],? av[ií]same|avisame)\W*$/i, evento: 'pidio_aviso',

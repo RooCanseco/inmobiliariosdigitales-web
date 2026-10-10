@@ -27,24 +27,25 @@ Para dar de alta en Zernio (WhatsApp Cloud API) con el número de la Expo. Idiom
 
 ## Secuencia de la semana (7 mensajes, la manda `id-envios`)
 
-Encendido: `comunidad.ajustes` → `secuencia_activa` = `si` (vacío = apagado). Todo lo que sale queda en Panel → Próxima clase → "Mensajes de la semana".
+**Dadas de alta en Meta el 10 oct 2026 (12 plantillas, en revisión).** Encendido: `comunidad.ajustes` → `secuencia_activa` = `si` (vacío = apagado). Todo lo que sale queda en Panel → Próxima clase → "Mensajes de la semana".
 Si la persona nos escribió en las últimas 23 h, el mensaje va **normal** (sin plantilla, con la misma foto/video y el enlace en el texto); si no, va como **plantilla**.
 `{{1}}` = nombre. El botón "Entrar a la clase" abre `https://inmobiliariosdigitales.com/clase?t={{1}}` (su enlace personal: así sabemos quién entró).
 Los de foto/video tienen dos plantillas (`_foto` y `_video`) porque Meta fija el tipo de encabezado al aprobar; el archivo se cambia en cada envío (lo sube el equipo en el panel; si no sube nada va `/whatsapp/rodrigo.jpg`).
 
 ### 2. `id_martes_foto` / `id_martes_video` · Marketing · martes 10:00 am · todos
-> Hola {{1}}, por aquí andamos preparando la clase del jueves 🙌
+> Hola {{1}}, estamos preparando la clase del jueves 🙌
 >
 > Te adelanto lo que vamos a ver: {{2}}.
 >
-> Ya tengo anotado lo que me contaste en tu registro para tomarlo en cuenta. Nos vemos el jueves a las 7:00 pm (CDMX).
+> Nos vemos el jueves a las 7:00 pm (CDMX).
 
 - `{{2}}` = adelanto de la clase (`sesiones.adelanto`, se edita en el panel). Sin adelanto no se manda.
 
 ### 3. `id_miercoles_foto` / `id_miercoles_video` · Marketing · miércoles 8:00 pm · todos
-> Hola {{1}}, aquí ultimando detalles para mañana 💪
+> Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪
 >
-> Nos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.
+> *{{2}}*
+> 🕖 Jueves, 7:00 pm (CDMX)
 >
 > En la clase voy a compartir {{3}}. ¿Quieres que te lo aparte?
 
@@ -54,25 +55,28 @@ Los de foto/video tienen dos plantillas (`_foto` y `_video`) porque Meta fija el
 - **Sin material** se manda `id_miercoles_aviso_foto` / `_video`: mismo texto, pero cierra con "¿Quieres que te avise por aquí cuando estemos por empezar?" y botón **"Sí, avísame"** (evento `pidio_aviso`).
 
 ### 4. `id_hoy` · Utilidad · jueves 10:00 am · todos
-> ¡Buen día, {{1}}! Hoy nos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.
+> ¡Buen día, {{1}}! Hoy es la clase:
 >
-> Un ratito antes te mando por aquí el enlace para entrar.
+> *{{2}}*
+> 🕖 7:00 pm (CDMX)
+>
+> Unos minutos antes te mando por aquí el enlace para entrar.
 
-- Respuesta rápida "Ahí estaré": `wa-agente` contesta fijo ("¡Va, …! Te espero hoy…") y guarda el evento `confirmo_asistencia`. Abre la ventana de 24 h: lo de la tarde le llega como mensaje normal.
+- Respuesta rápida "Ahí estaré": `wa-agente` contesta fijo ("¡Perfecto, …! Te espero hoy… Unos minutos antes te mando por aquí el enlace…") y guarda el evento `confirmo_asistencia`. Abre la ventana de 24 h: lo de la tarde le llega como mensaje normal.
 
 ### 5. `id_falta_hora_foto` / `id_falta_hora_video` · Utilidad · jueves 6:00 pm · todos
-> Hola {{1}}, falta una hora ⏰ Ya estoy armando todo.
+> Hola {{1}}, falta una hora para la clase ⏰ Ya estoy preparando todo.
 >
-> Busca un lugar tranquilo y algo para anotar. En un rato te mando el enlace.
+> Busca un lugar tranquilo y algo para anotar. Unos minutos antes de empezar te mando el enlace por aquí.
 
 ### 6. `id_empezamos` · Utilidad · jueves 7:00 pm · solo quien no ha entrado
-> 🔴 Ya empezamos, {{1}}. Te esperamos adentro, entra con el botón de abajo:
+> 🔴 Ya empezamos, {{1}}. Te esperamos, entra con el botón de abajo:
 
 ### 7. `id_en_vivo` · Utilidad · jueves 7:10 pm · solo quien no ha entrado
-> Ya estamos en vivo, {{1}}, y hay varios adentro. Todavía llegas a lo bueno, entra con el botón de abajo:
+> Ya estamos en vivo, {{1}}, y hay varios conectados. Todavía estás a tiempo de entrar:
 
 ### 8. `id_lo_importante` · Utilidad · jueves 7:25 pm · solo quien no ha entrado
-> Hola {{1}}, ahorita viene la parte más importante de la clase. Si todavía no entras, es el momento:
+> Hola {{1}}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:
 
 - 6, 7 y 8 llevan el botón URL "Entrar a la clase". "Entró" = abrió su enlace personal (`asistencias.clic_en`).
 - Quien se registra después de la hora de un mensaje no lo recibe (p. ej. registro el miércoles en la noche: no le llega el de "mañana").
