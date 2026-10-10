@@ -41,14 +41,17 @@ Los de foto/video tienen dos plantillas (`_foto` y `_video`) porque Meta fija el
 
 - `{{2}}` = adelanto de la clase (`sesiones.adelanto`, se edita en el panel). Sin adelanto no se manda.
 
-### 3. `id_manana` · Utilidad · miércoles 7:00 pm · todos
-> Hola {{1}}, ya está todo listo para mañana 💪
+### 3. `id_miercoles_foto` / `id_miercoles_video` · Marketing · miércoles 8:00 pm · todos
+> Hola {{1}}, aquí ultimando detalles para mañana 💪
 >
-> Nos vemos el jueves a las 7:00 pm (CDMX) para ver *{{2}}*.
+> Nos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.
 >
-> Con el botón de abajo entras directo. Guarda este mensaje para tenerlo a la mano.
+> En la clase voy a compartir {{3}}. ¿Quieres que te lo aparte?
 
-- Botón URL "Entrar a la clase". `{{2}}` = título.
+- Respuesta rápida **"Sí, lo quiero"** → `wa-agente` contesta fijo ("¡Apartado, …! Te lo comparto mañana en la clase…") y guarda `aparto_material`.
+- `{{3}}` = material de la semana (`sesiones.material`; en el panel hay opciones de un toque o se escribe otro). Foto sugerida: una probadita del material.
+- A las 8 pm a propósito: quien contesta después de las 7:25 pm del miércoles tiene la ventana de 24 h abierta durante toda la clase.
+- **Sin material** se manda `id_miercoles_aviso_foto` / `_video`: mismo texto, pero cierra con "¿Quieres que te avise por aquí cuando estemos por empezar?" y botón **"Sí, avísame"** (evento `pidio_aviso`).
 
 ### 4. `id_hoy` · Utilidad · jueves 10:00 am · todos
 > ¡Buen día, {{1}}! Hoy nos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.
@@ -107,7 +110,7 @@ Los de foto/video tienen dos plantillas (`_foto` y `_video`) porque Meta fija el
 |---|---|
 | Al registrarse (landing, 3 min, si no escribió) | 1 · confirmación |
 | Martes 10:00 am | 2 · lo que estamos preparando (foto/video) |
-| Miércoles 7:00 pm | 3 · nos vemos mañana |
+| Miércoles 8:00 pm | 3 · ultimando detalles + "¿te aparto el material?" (foto/video) |
 | Jueves 10:00 am | 4 · hoy (botón "Ahí estaré") |
 | Jueves 6:00 pm | 5 · falta una hora (foto/video) |
 | Jueves 7:00 / 7:10 / 7:25 pm | 6, 7, 8 · solo a quien no ha entrado |

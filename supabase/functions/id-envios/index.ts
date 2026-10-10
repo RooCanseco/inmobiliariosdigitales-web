@@ -5,7 +5,8 @@
 // - Plantilla de WhatsApp de confirmación por Zernio, unos minutos después del registro en la landing, solo si la persona
 //   no nos escribió (ajustes `plantilla_confirmacion` = nombre aprobado en Meta, vacío = apagado; `plantilla_confirmacion_minutos`).
 //   Su botón de respuesta rápida "Confirmar mi lugar" lo contesta wa-agente con un mensaje fijo.
-// - Secuencia de la semana (ajuste `secuencia_activa` = 'si'): martes 10 am adelanto (foto/video), miércoles 7 pm "mañana",
+// - Secuencia de la semana (ajuste `secuencia_activa` = 'si'): martes 10 am adelanto (foto/video), miércoles 8 pm "mañana"
+//   (foto/video + "¿te aparto el material?"; sin material, "¿te aviso cuando empecemos?"),
 //   jueves 10 am "hoy" (botón "Ahí estaré"), 6 pm "falta una hora" (foto/video) y en vivo 7:00, 7:10 y 7:25 solo a quien
 //   no ha entrado con su enlace. Si la persona nos escribió en las últimas 23 h va como mensaje normal; si no, plantilla.
 //
@@ -43,16 +44,25 @@ const PLANTILLA_CONFIRMACION = {
 // docs/plantillas-whatsapp.md; `{{n}}` se llena con `vars`. `boton: 'url'` = botón "Entrar a la clase" con su enlace personal.
 type Paso = {
   paso: string; desde: number; categoria: 'MARKETING' | 'UTILITY'; plantilla: string; texto: string;
-  media?: 'martes' | 'jueves'; boton?: 'url' | 'ahi_estare'; soloSinEntrar?: boolean;
-  vars: (d: { nombre: string; titulo: string; adelanto: string }) => string[];
+  media?: 'martes' | 'miercoles' | 'jueves'; boton?: Boton; soloSinEntrar?: boolean;
+  vars: (d: Datos) => string[];
+  // Versión cuando la clase no tiene material cargado (miércoles).
+  sinMaterial?: { plantilla: string; texto: string; boton: Boton; vars: (d: Datos) => string[] };
 };
+type Boton = 'url' | 'ahi_estare' | 'lo_quiero' | 'avisame';
+type Datos = { nombre: string; titulo: string; adelanto: string; material: string };
+// Respuestas rápidas: texto del botón (lo contesta wa-agente con mensaje fijo).
+const RAPIDAS: Record<string, string> = { ahi_estare: 'Ahí estaré', lo_quiero: 'Sí, lo quiero', avisame: 'Sí, avísame' };
 const SECUENCIA: Paso[] = [
   { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_martes', media: 'martes',
     texto: 'Hola {{1}}, por aquí andamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {{2}}.\n\nYa tengo anotado lo que me contaste en tu registro para tomarlo en cuenta. Nos vemos el jueves a las 7:00 pm (CDMX).',
     vars: (d) => [d.nombre, d.adelanto] },
-  { paso: 'recordatorio_manana', desde: -24 * 60, categoria: 'UTILITY', plantilla: 'id_manana', boton: 'url',
-    texto: 'Hola {{1}}, ya está todo listo para mañana 💪\n\nNos vemos el jueves a las 7:00 pm (CDMX) para ver *{{2}}*.\n\nCon el botón de abajo entras directo. Guarda este mensaje para tenerlo a la mano.',
-    vars: (d) => [d.nombre, d.titulo] },
+  // Miércoles 8 pm: quien contesta después de las 7:25 pm tiene la ventana de 24 h abierta durante toda la clase del jueves.
+  { paso: 'recordatorio_manana', desde: -23 * 60, categoria: 'MARKETING', plantilla: 'id_miercoles', media: 'miercoles', boton: 'lo_quiero',
+    texto: 'Hola {{1}}, aquí ultimando detalles para mañana 💪\n\nNos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.\n\nEn la clase voy a compartir {{3}}. ¿Quieres que te lo aparte?',
+    vars: (d) => [d.nombre, d.titulo, d.material],
+    sinMaterial: { plantilla: 'id_miercoles_aviso', boton: 'avisame', vars: (d) => [d.nombre, d.titulo],
+      texto: 'Hola {{1}}, aquí ultimando detalles para mañana 💪\n\nNos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.\n\n¿Quieres que te avise por aquí cuando estemos por empezar?' } },
   { paso: 'recordatorio_hoy', desde: -9 * 60, categoria: 'UTILITY', plantilla: 'id_hoy', boton: 'ahi_estare',
     texto: '¡Buen día, {{1}}! Hoy nos vemos a las 7:00 pm (CDMX) para ver *{{2}}*.\n\nUn ratito antes te mando por aquí el enlace para entrar.',
     vars: (d) => [d.nombre, d.titulo] },
@@ -76,13 +86,14 @@ const llenar = (t: string, v: string[]) => t.replace(/\{\{(\d)\}\}/g, (_, n) => 
 // Definiciones para Meta: una por paso; los de foto/video llevan dos (`_foto` y `_video`), porque Meta fija el tipo de
 // encabezado al aprobar (el archivo sí cambia en cada envío).
 function plantillasSecuencia() {
-  const ej = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor' };
+  const ej: Datos = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor', material: 'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor' };
   const defs: any[] = [];
-  for (const p of SECUENCIA) {
+  const variantes = SECUENCIA.flatMap((p) => [p, ...(p.sinMaterial ? [{ ...p, ...p.sinMaterial }] : [])]);
+  for (const p of variantes) {
     const cuerpo = { type: 'body', text: p.texto, example: { body_text: [p.vars(ej)] } };
     const botones = p.boton === 'url'
       ? [{ type: 'buttons', buttons: [{ type: 'url', text: 'Entrar a la clase', url: `${SITIO}/clase?t={{1}}`, example: ['5f3a9c1e7b2d4a60'] }] }]
-      : p.boton === 'ahi_estare' ? [{ type: 'buttons', buttons: [{ type: 'quick_reply', text: 'Ahí estaré' }] }] : [];
+      : p.boton ? [{ type: 'buttons', buttons: [{ type: 'quick_reply', text: RAPIDAS[p.boton] }] }] : [];
     const base = { category: p.categoria, language: 'es_MX' };
     if (p.media) {
       for (const [suf, format, muestra] of [['foto', 'image', MEDIA_FIJA.url], ['video', 'video', MUESTRA_VIDEO]]) {
@@ -235,7 +246,7 @@ async function programarSecuencia() {
 
 async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean }> {
   const [d] = await sql`
-    select c.nombre, c.whatsapp, c.baja_en, c.token, s.titulo, s.inicio, s.adelanto, s.media, v.conversacion_id,
+    select c.nombre, c.whatsapp, c.baja_en, c.token, s.titulo, s.inicio, s.adelanto, s.material, s.media, v.conversacion_id,
            (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = c.whatsapp) as ultimo_entrante,
            exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = s.id and x.clic_en is not null) as entro
       from comunidad.contactos c join comunidad.sesiones s on s.id = ${m.sesion_id}
@@ -246,7 +257,8 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
   if (Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
   if (p.paso === 'calentamiento_martes' && !d.adelanto) return { ok: false, omitido: true, error: 'sin_adelanto' };
 
-  const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '' });
+  if (p.sinMaterial && !d.material) p = { ...p, ...p.sinMaterial };
+  const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '' });
   const enlace = `${SITIO}/clase?t=${d.token}`;
   const media = p.media ? (d.media?.[p.media]?.url ? d.media[p.media] : MEDIA_FIJA) : null;
   const cuerpo = llenar(p.texto, vars);
@@ -262,11 +274,11 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
       body: JSON.stringify({
         accountId: cuenta, message: texto,
         ...(media ? { attachmentUrl: media.url, attachmentType: media.tipo } : {}),
-        ...(p.boton === 'ahi_estare' ? { buttons: [{ type: 'postback', title: 'Ahí estaré', payload: 'ahi_estare' }] } : {}),
+        ...(p.boton && RAPIDAS[p.boton] ? { buttons: [{ type: 'postback', title: RAPIDAS[p.boton], payload: p.boton }] } : {}),
       }),
     });
   } else {
-    texto = cuerpo + (p.boton === 'url' ? '\n\n[Botón: Entrar a la clase]' : p.boton === 'ahi_estare' ? '\n\n[Botón: Ahí estaré]' : '');
+    texto = cuerpo + (p.boton === 'url' ? '\n\n[Botón: Entrar a la clase]' : p.boton ? `\n\n[Botón: ${RAPIDAS[p.boton]}]` : '');
     r = await fetch(`${ZERNIO}/inbox/conversations`, {
       method: 'POST', headers: cab, signal: AbortSignal.timeout(30_000),
       body: JSON.stringify({

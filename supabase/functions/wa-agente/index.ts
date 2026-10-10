@@ -249,8 +249,16 @@ const conNota = (nota: string | null, texto: string) => (nota ? `${nota}\n\n${te
 
 // Botón de respuesta rápida de la plantilla de confirmación (id-envios). Se contesta con un mensaje fijo, sin Claude.
 const BOTON_CONFIRMAR = /^\W*confirmar mi lugar\W*$/i;
-// Botón "Ahí estaré" del recordatorio del jueves 10 am (id-envios): respuesta fija y evento `confirmo_asistencia`.
-const BOTON_AHI_ESTARE = /^\W*(ah[ií] estar[eé]|ahi_estare)\W*$/i;
+// Respuestas rápidas de la secuencia de la semana (id-envios): respuesta fija y evento para el panel.
+// `cuando` = "hoy", "mañana" o "el jueves 15 de octubre", según el día de la clase.
+const RAPIDAS: { re: RegExp; evento: string; texto: (nombre: string, cuando: string) => string }[] = [
+  { re: /^\W*(ah[ií] estar[eé]|ahi_estare)\W*$/i, evento: 'confirmo_asistencia',
+    texto: (n, c) => `¡Va, ${n}! Te espero ${c} a las 7:00 pm (CDMX). Un ratito antes te mando por aquí el enlace para entrar.` },
+  { re: /^\W*(s[ií],? lo quiero|lo_quiero)\W*$/i, evento: 'aparto_material',
+    texto: (n, c) => `¡Apartado, ${n}! Te lo comparto ${c} en la clase. Te escribo por aquí antes de empezar para que entres directo.` },
+  { re: /^\W*(s[ií],? av[ií]same|avisame)\W*$/i, evento: 'pidio_aviso',
+    texto: (n, c) => `¡Listo, ${n}! Te escribo por aquí ${c} antes de empezar para que entres directo.` },
+];
 
 const partes = (texto: string) => texto.split(/\n\s*-{3,}\s*\n/).map((t) => t.trim()).filter(Boolean);
 
@@ -455,16 +463,19 @@ async function atender(whatsapp: string) {
     return;
   }
 
-  // Tocó "Ahí estaré": respuesta fija, sin Claude.
-  if (BOTON_AHI_ESTARE.test(nuevos) && !enPausa.length && proximas.length) {
+  // Tocó un botón de la secuencia ("Ahí estaré", "Sí, lo quiero", "Sí, avísame"): respuesta fija, sin Claude.
+  const rapida = !enPausa.length && proximas.length ? RAPIDAS.find((x) => x.re.test(nuevos)) : undefined;
+  if (rapida) {
     const c = proximas[0];
     await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
-              select ${yo.id}, ${c.id}, 'confirmo_asistencia'
-               where not exists (select 1 from comunidad.eventos where contacto_id = ${yo.id} and sesion_id = ${c.id} and tipo = 'confirmo_asistencia')`;
+              select ${yo.id}, ${c.id}, ${rapida.evento}
+               where not exists (select 1 from comunidad.eventos where contacto_id = ${yo.id} and sesion_id = ${c.id} and tipo = ${rapida.evento})`;
     const tz = { timeZone: 'America/Mexico_City' };
-    const esHoy = new Date(c.inicio).toLocaleDateString('en-CA', tz) === new Date().toLocaleDateString('en-CA', tz);
-    const cuando = esHoy ? 'hoy' : `el ${new Intl.DateTimeFormat('es-MX', { ...tz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(c.inicio))}`;
-    const respuestaFija = `¡Va, ${String(yo.nombre).split(/\s+/)[0]}! Te espero ${cuando} a las 7:00 pm (CDMX). Un ratito antes te mando por aquí el enlace para entrar.`;
+    const dia = (d: Date) => d.toLocaleDateString('en-CA', tz);
+    const manana = new Date(Date.now() + 86400_000);
+    const cuando = dia(new Date(c.inicio)) === dia(new Date()) ? 'hoy' : dia(new Date(c.inicio)) === dia(manana) ? 'mañana'
+      : `el ${new Intl.DateTimeFormat('es-MX', { ...tz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(c.inicio))}`;
+    const respuestaFija = rapida.texto(String(yo.nombre).split(/\s+/)[0], cuando);
     historial.push({ role: 'user', content: conNota(conv.nota_pendiente, texto) }, { role: 'assistant', content: respuestaFija });
     await sql`update comunidad.conversaciones set historial = ${sql.json(historial)}, nota_pendiente = null,
               agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;

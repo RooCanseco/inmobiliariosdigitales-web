@@ -238,7 +238,7 @@ async function anuncios() {
 
 // Mensajes de la semana (id-envios los manda): adelanto, foto/video de martes y jueves y cómo va cada paso.
 async function secuencia(fecha: string) {
-  const [s] = await sql`select id, inicio, adelanto, media from comunidad.sesiones where fecha = ${fecha}::date`;
+  const [s] = await sql`select id, inicio, adelanto, material, media from comunidad.sesiones where fecha = ${fecha}::date`;
   const [a] = await sql`select valor from comunidad.ajustes where clave = 'secuencia_activa'`;
   if (!s) return { activa: a?.valor === 'si', sesion: null, pasos: [] };
   const pasos = await sql`
@@ -251,8 +251,10 @@ async function secuencia(fecha: string) {
            count(*) filter (where m.estado in ('pendiente', 'enviando'))::int as pendientes
       from comunidad.mensajes m where m.sesion_id = ${s.id} and m.canal = 'whatsapp' and m.autor = 'sistema' and m.plantilla is not null
      group by 1`;
-  const [{ n }] = await sql`select count(distinct contacto_id)::int as n from comunidad.eventos where sesion_id = ${s.id} and tipo = 'confirmo_asistencia'`;
-  return { activa: a?.valor === 'si', sesion: { inicio: s.inicio, adelanto: s.adelanto, media: s.media ?? {} }, pasos, ahi_estare: n };
+  // Botones de la secuencia: "Ahí estaré", "Sí, lo quiero" (material) y "Sí, avísame".
+  const botones = Object.fromEntries((await sql`select tipo, count(distinct contacto_id)::int as n from comunidad.eventos
+      where sesion_id = ${s.id} and tipo in ('confirmo_asistencia', 'aparto_material', 'pidio_aviso') group by 1`).map((x) => [x.tipo, x.n]));
+  return { activa: a?.valor === 'si', sesion: { inicio: s.inicio, adelanto: s.adelanto, material: s.material, media: s.media ?? {} }, pasos, botones };
 }
 
 // URL firmada para subir directo al almacenamiento (el archivo no pasa por esta función). WhatsApp: foto ≤ 5 MB, video MP4 ≤ 16 MB.
@@ -357,16 +359,17 @@ Deno.serve(async (req) => {
       }
       case 'secuencia': return json({ ok: true, ...(await secuencia(String(b.fecha))) });
       case 'guardar_adelanto': {
-        const adelanto = String(b.adelanto ?? '').trim().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').slice(0, 300);
-        await sql`update comunidad.sesiones set adelanto = ${adelanto || null} where fecha = ${b.fecha}::date`;
+        // Adelanto (martes) y material (miércoles): van a mitad de frase, sin punto final.
+        const limpio = (x: unknown) => String(x ?? '').trim().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').slice(0, 300) || null;
+        await sql`update comunidad.sesiones set adelanto = ${limpio(b.adelanto)}, material = ${limpio(b.material)} where fecha = ${b.fecha}::date`;
         return json({ ok: true });
       }
       case 'subida_media': {
-        if (!['martes', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
+        if (!['martes', 'miercoles', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
         return json(await subidaMedia(String(b.fecha), b.cual, String(b.tipo ?? ''), Number(b.tamano ?? 0)));
       }
       case 'guardar_media': {
-        if (!['martes', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
+        if (!['martes', 'miercoles', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
         const url = String(b.url ?? '');
         if (url && !url.startsWith(`${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/id-media/`)) return json({ ok: false, error: 'url' }, 400);
         const valor = url ? { url, tipo: b.tipo === 'video' ? 'video' : 'image', subido_en: new Date().toISOString(), por: admin } : null;
