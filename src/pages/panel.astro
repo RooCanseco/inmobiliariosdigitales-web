@@ -43,6 +43,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
   <main class="wrap dash" id="dash" hidden>
     <nav class="tabs" role="tablist" aria-label="Secciones del panel">
       <button class="tab is-on" role="tab" data-tab="proxima">Próxima clase</button>
+      <button class="tab" role="tab" data-tab="semana">Mensajes de la semana</button>
       <button class="tab" role="tab" data-tab="clases">Todas las clases</button>
       <button class="tab" role="tab" data-tab="anuncios">Anuncios</button>
       <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
@@ -58,10 +59,6 @@ const API = `${DB.url}/functions/v1/id-panel`;
       <section class="card">
         <div class="head"><h2>Embudo</h2><span class="muted small">Porcentaje sobre los registros · entre paréntesis, contra el paso anterior</span></div>
         <div class="funnel" id="px-embudo"></div>
-      </section>
-      <section class="card">
-        <div class="head"><h2>Mensajes de la semana</h2><span id="px-sec-estado"></span></div>
-        <div id="px-sec"><p class="muted small">Cargando…</p></div>
       </section>
       <div class="grid2">
         <section class="card"><div class="head"><h2>Registros por día</h2></div><div class="cols" id="px-dias"></div></section>
@@ -91,6 +88,14 @@ const API = `${DB.url}/functions/v1/id-panel`;
     </div>
 
     <!-- Todas las clases y registros -->
+    <!-- Mensajes de la semana de la próxima clase: adelanto, material, foto/video y cómo va cada envío -->
+    <div class="pane" data-pane="semana" hidden>
+      <section class="card">
+        <div class="head"><h2>Mensajes de la semana <span class="muted small" id="px-sec-clase"></span></h2><span id="px-sec-estado"></span></div>
+        <div id="px-sec"><p class="muted small">Cargando…</p></div>
+      </section>
+    </div>
+
     <div class="pane" data-pane="clases" hidden>
       <div class="kpis" id="kpis"><p class="muted">Cargando datos…</p></div>
 
@@ -461,6 +466,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     let secTitulo = '';
     async function pintarSecuencia(f: string, titulo = secTitulo) {
       secFecha = f; secTitulo = titulo;
+      $('px-sec-clase').textContent = titulo ? `· ${fFecha(f)} · ${titulo}` : '';
       const r = await api('secuencia', { fecha: f });
       if (!r.ok) { $('px-sec').innerHTML = '<p class="muted small">No se pudo cargar.</p>'; return; }
       $('px-sec-estado').innerHTML = r.activa ? '<span class="tag ok">Envíos activos</span>' : '<span class="tag bad">Apagados · esperando aprobación de Meta</span>';
