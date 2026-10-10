@@ -363,7 +363,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const r = await api('registros', { fecha: f });
       const rows: any[] = r.filas ?? [];
       pxFilas = rows; pxFecha = f; pintarPxRegistros();
-      pintarSecuencia(f);
+      pintarSecuencia(f, s.titulo ?? '');
       const dias = Math.round((+new Date(f + 'T12:00:00') - +new Date(hoy + 'T12:00:00')) / 86400000);
       $('px-hero').innerHTML = `<div><p class="px-eye">${dias === 0 ? 'Hoy · 7:00 pm' : dias === 1 ? 'Mañana · 7:00 pm' : `Faltan ${dias} días`}</p>
           <h2>${esc(s.titulo ?? '')}</h2><p class="muted">${fFecha(f)} · 7:00 pm (CDMX)</p></div>
@@ -416,15 +416,38 @@ const API = `${DB.url}/functions/v1/id-panel`;
     }
 
     // ---- Mensajes de la semana (los manda id-envios; aquí: foto/video, adelanto y cómo va cada uno)
+    // Textos aprobados por Meta (iguales a id-envios). {nombre}, {titulo} y {enlace} los pone el sistema; {adelanto} y {material} el equipo.
     const PASOS_SEMANA = [
-      { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, nombre: 'Martes 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados' },
-      { paso: 'recordatorio_manana', desde: -23 * 60, nombre: 'Miércoles 8:00 pm · Ultimando detalles', media: 'miercoles', quien: 'Todos · botón "Sí, lo quiero" (o "Sí, avísame" si no hay material)' },
-      { paso: 'recordatorio_hoy', desde: -9 * 60, nombre: 'Jueves 10:00 am · Hoy nos vemos', quien: 'Todos, botón "Ahí estaré"' },
-      { paso: 'recordatorio_1h', desde: -60, nombre: 'Jueves 6:00 pm · Falta una hora', media: 'jueves', quien: 'Todos los registrados' },
-      { paso: 'en_vivo_inicio', desde: 0, nombre: 'Jueves 7:00 pm · Ya empezamos', quien: 'Solo quien no ha entrado' },
-      { paso: 'en_vivo_10', desde: 10, nombre: 'Jueves 7:10 pm · Todavía llegas', quien: 'Solo quien no ha entrado' },
-      { paso: 'en_vivo_25', desde: 25, nombre: 'Jueves 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado' },
-    ];
+      { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, nombre: 'Martes 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados',
+        texto: 'Hola {nombre}, por aquí andamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {adelanto}.\n\nYa tengo anotado lo que me contaste en tu registro para tomarlo en cuenta. Nos vemos el jueves a las 7:00 pm (CDMX).' },
+      { paso: 'recordatorio_manana', desde: -23 * 60, nombre: 'Miércoles 8:00 pm · Ultimando detalles', media: 'miercoles', quien: 'Todos los registrados',
+        texto: 'Hola {nombre}, aquí ultimando detalles para mañana 💪\n\nNos vemos a las 7:00 pm (CDMX) para ver *{titulo}*.\n\nEn la clase voy a compartir {material}. ¿Quieres que te lo aparte?', boton: 'Sí, lo quiero',
+        sinMaterial: 'Hola {nombre}, aquí ultimando detalles para mañana 💪\n\nNos vemos a las 7:00 pm (CDMX) para ver *{titulo}*.\n\n¿Quieres que te avise por aquí cuando estemos por empezar?', botonSin: 'Sí, avísame' },
+      { paso: 'recordatorio_hoy', desde: -9 * 60, nombre: 'Jueves 10:00 am · Hoy nos vemos', quien: 'Todos los registrados', boton: 'Ahí estaré',
+        texto: '¡Buen día, {nombre}! Hoy nos vemos a las 7:00 pm (CDMX) para ver *{titulo}*.\n\nUn ratito antes te mando por aquí el enlace para entrar.' },
+      { paso: 'recordatorio_1h', desde: -60, nombre: 'Jueves 6:00 pm · Falta una hora', media: 'jueves', quien: 'Todos los registrados',
+        texto: 'Hola {nombre}, falta una hora ⏰ Ya estoy armando todo.\n\nBusca un lugar tranquilo y algo para anotar. En un rato te mando el enlace.' },
+      { paso: 'en_vivo_inicio', desde: 0, nombre: 'Jueves 7:00 pm · Ya empezamos', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
+        texto: '🔴 Ya empezamos, {nombre}. Te esperamos adentro, entra con el botón de abajo:' },
+      { paso: 'en_vivo_10', desde: 10, nombre: 'Jueves 7:10 pm · Todavía llegas', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
+        texto: 'Ya estamos en vivo, {nombre}, y hay varios adentro. Todavía llegas a lo bueno, entra con el botón de abajo:' },
+      { paso: 'en_vivo_25', desde: 25, nombre: 'Jueves 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
+        texto: 'Hola {nombre}, ahorita viene la parte más importante de la clase. Si todavía no entras, es el momento:' },
+    ] as { paso: string; desde: number; nombre: string; media?: string; quien: string; texto: string; boton?: string; sinMaterial?: string; botonSin?: string }[];
+    // Vista previa del mensaje: gris = lo pone el sistema; amarillo = lo personalizas tú (rojo si falta).
+    function vistaPrevia(p: (typeof PASOS_SEMANA)[number], v: { titulo: string; adelanto: string; material: string }) {
+      const sinMat = !!p.sinMaterial && !v.material.trim();
+      const texto = sinMat ? p.sinMaterial! : p.texto;
+      const boton = sinMat ? p.botonSin : p.boton;
+      const pinta = (t: string) => esc(t)
+        .replace(/\{nombre\}/g, '<span class="var var--auto" title="Lo pone el sistema">Laura</span>')
+        .replace(/\{titulo\}/g, `<span class="var var--auto" title="Lo pone el sistema">${esc(v.titulo)}</span>`)
+        .replace(/\{enlace\}/g, '<span class="var var--auto" title="Su enlace personal">↗</span>')
+        .replace(/\{adelanto\}/g, v.adelanto.trim() ? `<span class="var var--tuya">${esc(v.adelanto.trim())}</span>` : '<span class="var var--falta">falta el adelanto: así no se manda</span>')
+        .replace(/\{material\}/g, `<span class="var var--tuya">${esc(v.material.trim())}</span>`)
+        .replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+      return `<div class="wa">${pinta(texto)}${boton ? `<div class="wa__btn">${pinta(boton)}</div>` : ''}</div>`;
+    }
     // Opciones de material para el miércoles (un toque llena el campo; se puede escribir otro).
     const MATERIALES = [
       'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor',
@@ -435,8 +458,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
       'las plantillas de mensajes de seguimiento que más me funcionan',
     ];
     let secFecha = '';
-    async function pintarSecuencia(f: string) {
-      secFecha = f;
+    let secTitulo = '';
+    async function pintarSecuencia(f: string, titulo = secTitulo) {
+      secFecha = f; secTitulo = titulo;
       const r = await api('secuencia', { fecha: f });
       if (!r.ok) { $('px-sec').innerHTML = '<p class="muted small">No se pudo cargar.</p>'; return; }
       $('px-sec-estado').innerHTML = r.activa ? '<span class="tag ok">Envíos activos</span>' : '<span class="tag bad">Apagados · esperando aprobación de Meta</span>';
@@ -461,6 +485,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
           ? `${x.pendientes ? `<span class="tag">${x.pendientes} enviando</span> ` : ''}<b>${x.enviados}</b> enviados · ${x.entregados} entregados · ${x.leidos} leídos${x.omitidos ? ` · ${x.omitidos} no aplicaba` : ''}${x.fallidos ? ` · <b style="color:var(--red)">${x.fallidos} fallidos</b>` : ''}${p.paso === 'recordatorio_hoy' ? ` · <b>${r.botones?.confirmo_asistencia ?? 0}</b> tocaron "Ahí estaré"` : ''}${p.paso === 'recordatorio_manana' ? ` · <b>${r.botones?.aparto_material ?? 0}</b> "Sí, lo quiero" · <b>${r.botones?.pidio_aviso ?? 0}</b> "Sí, avísame"` : ''}`
           : Date.now() < t ? `<span class="muted">Programado · ${fHora(new Date(t).toISOString())}</span>` : '<span class="muted">No se mandó</span>';
         return `<li class="${Date.now() >= t ? 'sec--hecho' : ''}"><div><b>${p.nombre}</b><div class="small muted">${p.quien}</div><div class="small">${estado}</div>
+          <div class="sec__prev" data-prev="${p.paso}">${vistaPrevia(p, { titulo: secTitulo, adelanto: r.sesion.adelanto ?? '', material: r.sesion.material ?? '' })}</div>
           ${p.paso === 'calentamiento_martes' ? `<div class="sec__adelanto"><label class="small muted" for="adelanto">Adelanto (completa: "Te adelanto lo que vamos a ver: …")</label>
             <textarea id="adelanto" rows="2" maxlength="300">${esc(r.sesion.adelanto ?? '')}</textarea></div>` : ''}
           ${p.paso === 'recordatorio_manana' ? `<div class="sec__adelanto"><label class="small muted" for="material">Material de la semana (completa: "En la clase voy a compartir …"). Vacío = "¿Quieres que te avise cuando estemos por empezar?"</label>
@@ -469,7 +494,14 @@ const API = `${DB.url}/functions/v1/id-panel`;
             <button class="btn btn--ghost sm" id="guardar-textos">Guardar adelanto y material</button> <span class="msg small" id="adelanto-msg"></span></div>` : ''}
           </div>${p.media ? slot(p.media) : ''}</li>`;
       }).join('')}</ol>
+      <p class="small"><span class="var var--auto">gris</span> lo pone el sistema (nombre de cada persona, título de la clase, su enlace) · <span class="var var--tuya">amarillo</span> lo personalizas tú · la foto o el video van arriba del mensaje.</p>
       <p class="muted small">Foto JPG/PNG hasta 5 MB o video MP4 hasta 16 MB (15–20 s desde el cel caben). En iPhone graba en Ajustes → Cámara → Formatos → <b>Más compatible</b>, si no WhatsApp puede rechazar el video. Si la persona nos escribió en las últimas 23 h le llega como mensaje normal; si no, como plantilla aprobada.</p>`;
+      const repinta = () => PASOS_SEMANA.filter((p) => p.paso === 'calentamiento_martes' || p.paso === 'recordatorio_manana').forEach((p) => {
+        const caja = document.querySelector(`[data-prev="${p.paso}"]`);
+        if (caja) caja.innerHTML = vistaPrevia(p, { titulo: secTitulo, adelanto: ($('adelanto') as HTMLTextAreaElement).value, material: ($('material') as HTMLTextAreaElement).value });
+      });
+      $('adelanto')?.addEventListener('input', repinta);
+      $('material')?.addEventListener('input', repinta);
       $('guardar-textos')?.addEventListener('click', async () => {
         $('adelanto-msg').textContent = 'Guardando…';
         const g = await api('guardar_adelanto', { fecha: f, adelanto: ($('adelanto') as HTMLTextAreaElement).value, material: ($('material') as HTMLTextAreaElement).value });
@@ -493,7 +525,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     });
     $('px-sec').addEventListener('click', async (e) => {
       const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-material]');
-      if (chip) { const t = $('material') as HTMLTextAreaElement; t.value = chip.dataset.material ?? ''; t.focus(); return; }
+      if (chip) { const t = $('material') as HTMLTextAreaElement; t.value = chip.dataset.material ?? ''; t.dispatchEvent(new Event('input')); t.focus(); return; }
       const cual = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]')?.dataset.quitar;
       if (!cual || !confirm('¿Quitar este archivo? Se usará la foto fija.')) return;
       await api('guardar_media', { fecha: secFecha, cual, url: '' });
@@ -942,6 +974,12 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .sec__fija { position: relative; width: 100%; }
     .sec__fija img { opacity: .55; background: #fff; }
     .sec__fija span { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 700; background: #fff; padding: 2px 8px; border-radius: 999px; }
+    .wa { margin: 8px 0 4px; max-width: 420px; background: #e7fbd8; border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: #111; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+    .wa__btn { margin: 8px -12px -10px; padding: 9px 12px; border-top: 1px solid rgba(0,0,0,.08); text-align: center; color: #1a7f5a; font-weight: 600; }
+    .var { border-radius: 4px; padding: 0 3px; }
+    .var--auto { background: #e3e7ec; color: #33475a; }
+    .var--tuya { background: #ffe680; }
+    .var--falta { background: #ffd6d9; color: #a3121f; font-weight: 600; }
     .sec__opciones { display: flex; flex-wrap: wrap; gap: 6px; }
     .sec__opciones .chip { font: inherit; font-size: 12px; text-align: left; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
     .sec__opciones .chip:hover { border-color: var(--ink, #0f2233); }
