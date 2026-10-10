@@ -451,17 +451,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
         .replace(/\{adelanto\}/g, v.adelanto.trim() ? `<span class="var var--tuya">${esc(v.adelanto.trim())}</span>` : '<span class="var var--falta">falta el adelanto: así no se manda</span>')
         .replace(/\{material\}/g, `<span class="var var--tuya">${esc(v.material.trim())}</span>`)
         .replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-      return `<div class="wa">${pinta(texto)}${boton ? `<div class="wa__btn">${pinta(boton)}</div>` : ''}</div>`;
+      return `${pinta(texto)}${boton ? `<div class="wa__btn">${pinta(boton)}</div>` : ''}`;
     }
-    // Opciones de material para el miércoles (un toque llena el campo; se puede escribir otro).
-    const MATERIALES = [
-      'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor',
-      'las instrucciones base que uso para armar un agente inmobiliario',
-      'el guion para calificar prospectos por WhatsApp sin que se sienta interrogatorio',
-      'la hoja para ver en qué paso se pierden tus prospectos',
-      'el checklist para revisar tus anuncios esta semana',
-      'las plantillas de mensajes de seguimiento que más me funcionan',
-    ];
     let secFecha = '';
     let secTitulo = '';
     async function pintarSecuencia(f: string, titulo = secTitulo) {
@@ -474,45 +465,64 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const inicio = +new Date(r.sesion.inicio);
       const media = r.sesion.media ?? {};
       const porPaso = new Map((r.pasos as any[]).map((x) => [x.paso, x]));
-      const slot = (cual: string) => {
+      // Foto o video como encabezado de la burbuja (así lo ve la persona), con sus acciones abajo.
+      const encabezado = (cual: string) => {
         const m = media[cual];
         const vista = m?.url
           ? (m.tipo === 'video' ? `<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="" />`)
-          : '<div class="sec__fija"><img src="/whatsapp/rodrigo.jpg" alt="" /><span>Foto fija (si no subes nada)</span></div>';
-        return `<div class="sec__media">${vista}
-          <label class="btn btn--ghost sm">${m?.url ? 'Cambiar' : 'Subir foto o video'}<input type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" data-subir="${cual}" hidden /></label>
-          ${m?.url ? `<button class="btn btn--ghost sm" data-quitar="${cual}">Quitar</button>` : ''}
-          <p class="msg small" id="sec-msg-${cual}"></p></div>`;
+          : '<img src="/whatsapp/rodrigo.jpg" alt="" class="wa__fija" /><span class="wa__nota">Foto fija · sube la de esta semana</span>';
+        return `<div class="wa__media">${vista}</div>`;
       };
-      $('px-sec').innerHTML = `<ol class="sec">${PASOS_SEMANA.map((p) => {
+      const accionesMedia = (cual: string) => {
+        const m = media[cual];
+        return `<div class="sec__acciones">
+          <label class="lnk">${m?.url ? 'Cambiar foto o video' : 'Subir foto o video'}<input type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" data-subir="${cual}" hidden /></label>
+          ${m?.url ? `<button type="button" class="lnk lnk--quitar" data-quitar="${cual}">Quitar</button>` : ''}
+          <span class="msg small" id="sec-msg-${cual}"></span></div>`;
+      };
+      const campo = (id: string, titulo: string, ayuda: string, valor: string) => `<div class="sec__campo">
+          <label for="${id}"><b>${titulo}</b> <span class="small sec__ok" data-ok="${id}"></span></label>
+          <textarea id="${id}" rows="4" maxlength="300">${esc(valor)}</textarea><span class="muted small">${ayuda}</span></div>`;
+      $('px-sec').innerHTML = `<p class="sec__leyenda small"><span class="var var--auto">gris</span> lo pone el sistema · <span class="var var--tuya">amarillo</span> lo escribes tú · los textos se guardan solos.</p>
+      <ol class="sec">${PASOS_SEMANA.map((p) => {
         const t = inicio + p.desde * 60000;
         const x: any = porPaso.get(p.paso);
+        const [cuando, nombre] = p.nombre.split(' · ');
+        const botones = p.paso === 'recordatorio_hoy' ? ` · <b>${r.botones?.confirmo_asistencia ?? 0}</b> tocaron "Ahí estaré"`
+          : p.paso === 'recordatorio_manana' ? ` · <b>${r.botones?.aparto_material ?? 0}</b> "Sí, lo quiero" · <b>${r.botones?.pidio_aviso ?? 0}</b> "Sí, avísame"` : '';
         const estado = x
-          ? `${x.pendientes ? `<span class="tag">${x.pendientes} enviando</span> ` : ''}<b>${x.enviados}</b> enviados · ${x.entregados} entregados · ${x.leidos} leídos${x.omitidos ? ` · ${x.omitidos} no aplicaba` : ''}${x.fallidos ? ` · <b style="color:var(--red)">${x.fallidos} fallidos</b>` : ''}${p.paso === 'recordatorio_hoy' ? ` · <b>${r.botones?.confirmo_asistencia ?? 0}</b> tocaron "Ahí estaré"` : ''}${p.paso === 'recordatorio_manana' ? ` · <b>${r.botones?.aparto_material ?? 0}</b> "Sí, lo quiero" · <b>${r.botones?.pidio_aviso ?? 0}</b> "Sí, avísame"` : ''}`
-          : Date.now() < t ? `<span class="muted">Programado · ${fHora(new Date(t).toISOString())}</span>` : '<span class="muted">No se mandó</span>';
-        return `<li class="${Date.now() >= t ? 'sec--hecho' : ''}"><div><b>${p.nombre}</b><div class="small muted">${p.quien}</div><div class="small">${estado}</div>
-          <div class="sec__prev" data-prev="${p.paso}">${vistaPrevia(p, { titulo: secTitulo, adelanto: r.sesion.adelanto ?? '', material: r.sesion.material ?? '' })}</div>
-          ${p.paso === 'calentamiento_martes' ? `<div class="sec__adelanto"><label class="small muted" for="adelanto">Adelanto (completa: "Te adelanto lo que vamos a ver: …")</label>
-            <textarea id="adelanto" rows="2" maxlength="300">${esc(r.sesion.adelanto ?? '')}</textarea></div>` : ''}
-          ${p.paso === 'recordatorio_manana' ? `<div class="sec__adelanto"><label class="small muted" for="material">Material de la semana (completa: "En la clase voy a compartir …"). Vacío = "¿Quieres que te avise cuando estemos por empezar?"</label>
-            <div class="sec__opciones">${MATERIALES.map((m) => `<button type="button" class="chip" data-material="${esc(m)}">${esc(m.charAt(0).toUpperCase() + m.slice(1))}</button>`).join('')}<button type="button" class="chip" data-material="">Otro (escríbelo)</button></div>
-            <textarea id="material" rows="2" maxlength="300" placeholder="Escribe el material o elige una opción de arriba">${esc(r.sesion.material ?? '')}</textarea>
-            <button class="btn btn--ghost sm" id="guardar-textos">Guardar adelanto y material</button> <span class="msg small" id="adelanto-msg"></span></div>` : ''}
-          </div>${p.media ? slot(p.media) : ''}</li>`;
+          ? `${x.pendientes ? `${x.pendientes} enviando · ` : ''}<b>${x.enviados}</b> enviados · ${x.entregados} entregados · ${x.leidos} leídos${x.omitidos ? ` · ${x.omitidos} no aplicaba` : ''}${x.fallidos ? ` · <b class="c-rd">${x.fallidos} fallidos</b>` : ''}${botones}`
+          : Date.now() < t ? `Programado · ${fHora(new Date(t).toISOString())}` : 'No se mandó';
+        return `<li class="${Date.now() >= t ? 'sec--hecho' : ''}">
+          <div class="sec__top"><div><span class="sec__cuando">${cuando}</span><h3>${nombre}</h3></div><span class="small muted">${p.quien}</span></div>
+          <div class="sec__cuerpo">
+            <div class="sec__izq">
+              <p class="small sec__estado">${estado}</p>
+              ${p.paso === 'calentamiento_martes' ? campo('adelanto', 'Adelanto', 'Completa “Te adelanto lo que vamos a ver: …”. Si lo dejas vacío, el martes no se manda.', r.sesion.adelanto ?? '') : ''}
+              ${p.paso === 'recordatorio_manana' ? campo('material', 'Material de la semana', 'Completa “En la clase voy a compartir …”. Si lo dejas vacío, se pregunta “¿Te aviso cuando empecemos?”.', r.sesion.material ?? '') : ''}
+              ${p.media ? accionesMedia(p.media) : ''}
+            </div>
+            <div class="wa">${p.media ? encabezado(p.media) : ''}<div class="wa__txt" data-prev="${p.paso}">${vistaPrevia(p, { titulo: secTitulo, adelanto: r.sesion.adelanto ?? '', material: r.sesion.material ?? '' })}</div></div>
+          </div></li>`;
       }).join('')}</ol>
-      <p class="small"><span class="var var--auto">gris</span> lo pone el sistema (nombre de cada persona, título de la clase, su enlace) · <span class="var var--tuya">amarillo</span> lo personalizas tú · la foto o el video van arriba del mensaje.</p>
-      <p class="muted small">Foto JPG/PNG hasta 5 MB o video MP4 hasta 16 MB (15–20 s desde el cel caben). En iPhone graba en Ajustes → Cámara → Formatos → <b>Más compatible</b>, si no WhatsApp puede rechazar el video. Si la persona nos escribió en las últimas 23 h le llega como mensaje normal; si no, como plantilla aprobada.</p>`;
-      const repinta = () => PASOS_SEMANA.filter((p) => p.paso === 'calentamiento_martes' || p.paso === 'recordatorio_manana').forEach((p) => {
-        const caja = document.querySelector(`[data-prev="${p.paso}"]`);
-        if (caja) caja.innerHTML = vistaPrevia(p, { titulo: secTitulo, adelanto: ($('adelanto') as HTMLTextAreaElement).value, material: ($('material') as HTMLTextAreaElement).value });
-      });
-      $('adelanto')?.addEventListener('input', repinta);
-      $('material')?.addEventListener('input', repinta);
-      $('guardar-textos')?.addEventListener('click', async () => {
-        $('adelanto-msg').textContent = 'Guardando…';
-        const g = await api('guardar_adelanto', { fecha: f, adelanto: ($('adelanto') as HTMLTextAreaElement).value, material: ($('material') as HTMLTextAreaElement).value });
-        $('adelanto-msg').textContent = g.ok ? 'Guardado.' : 'No se pudo guardar.';
-      });
+      <p class="muted small">Foto JPG o PNG hasta 5 MB, o video MP4 hasta 16 MB (15–20 s desde el cel caben). En iPhone: Ajustes → Cámara → Formatos → <b>Más compatible</b>. Si la persona nos escribió en las últimas 23 h le llega como mensaje normal; si no, como plantilla aprobada.</p>`;
+      // Vista previa en vivo y guardado automático (adelanto y material).
+      let espera = 0;
+      const alEscribir = (id: string) => {
+        PASOS_SEMANA.filter((p) => p.paso === 'calentamiento_martes' || p.paso === 'recordatorio_manana').forEach((p) => {
+          const caja = document.querySelector(`[data-prev="${p.paso}"]`);
+          if (caja) caja.innerHTML = vistaPrevia(p, { titulo: secTitulo, adelanto: ($('adelanto') as HTMLTextAreaElement).value, material: ($('material') as HTMLTextAreaElement).value });
+        });
+        const ok = document.querySelector<HTMLElement>(`[data-ok="${id}"]`)!;
+        ok.textContent = 'Guardando…';
+        clearTimeout(espera);
+        espera = window.setTimeout(async () => {
+          const g = await api('guardar_adelanto', { fecha: f, adelanto: ($('adelanto') as HTMLTextAreaElement).value, material: ($('material') as HTMLTextAreaElement).value });
+          ok.textContent = g.ok ? 'Guardado ✓' : 'No se pudo guardar';
+        }, 800);
+      };
+      $('adelanto')?.addEventListener('input', () => alEscribir('adelanto'));
+      $('material')?.addEventListener('input', () => alEscribir('material'));
     }
     $('px-sec').addEventListener('change', async (e) => {
       const input = e.target as HTMLInputElement;
@@ -530,8 +540,6 @@ const API = `${DB.url}/functions/v1/id-panel`;
       await pintarSecuencia(secFecha);
     });
     $('px-sec').addEventListener('click', async (e) => {
-      const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-material]');
-      if (chip) { const t = $('material') as HTMLTextAreaElement; t.value = chip.dataset.material ?? ''; t.dispatchEvent(new Event('input')); t.focus(); return; }
       const cual = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]')?.dataset.quitar;
       if (!cual || !confirm('¿Quitar este archivo? Se usará la foto fija.')) return;
       await api('guardar_media', { fecha: secFecha, cual, url: '' });
@@ -971,26 +979,38 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .c-or { color: #c77700; } .c-mo { color: #6b3fd1; } .c-rd { color: var(--red); } .c-ok { color: #1b7a3f; }
     .center { text-align: center; }
     @media (max-width: 760px) { .ad__m { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    .sec { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
-    .sec > li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 1px solid var(--line, #e6eaef); border-radius: 14px; flex-wrap: wrap; }
-    .sec > li > div:first-child { flex: 1 1 280px; min-width: 0; }
+    .sec { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+    .sec > li { padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
     .sec > li.sec--hecho { background: #f8f9fb; }
-    .sec__media { width: 220px; max-width: 100%; display: grid; gap: 6px; justify-items: start; }
-    .sec__media img, .sec__media video { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; background: #000; }
-    .sec__fija { position: relative; width: 100%; }
-    .sec__fija img { opacity: .55; background: #fff; }
-    .sec__fija span { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 700; background: #fff; padding: 2px 8px; border-radius: 999px; }
-    .wa { margin: 8px 0 4px; max-width: 420px; background: #e7fbd8; border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: #111; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
-    .wa__btn { margin: 8px -12px -10px; padding: 9px 12px; border-top: 1px solid rgba(0,0,0,.08); text-align: center; color: #1a7f5a; font-weight: 600; }
+    .sec__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .sec__top h3 { margin: 2px 0 0; font-size: 16px; letter-spacing: -0.01em; }
+    .sec__cuando { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+    .sec__estado { margin: 0; color: var(--muted); }
+    .sec__cuerpo { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; margin-top: 10px; }
+    .sec__izq { display: grid; gap: 14px; align-content: start; }
+    @media (max-width: 760px) { .sec__cuerpo { grid-template-columns: 1fr; } }
+    .sec__leyenda { margin: 0 0 12px; }
+    .sec__campo { display: grid; gap: 6px; }
+    .sec__campo label { font-size: 14px; line-height: 1.4; }
+    .sec__campo textarea { width: 100%; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); resize: vertical; }
+    .sec__campo textarea:focus { outline: none; border-color: var(--ink, #0f2233); }
+    .sec__ok { color: #1b7a3f; font-weight: 600; }
+    .wa { background: #e7fbd8; border-radius: 4px 16px 16px 16px; padding: 6px; font-size: 13.5px; line-height: 1.45; color: #111; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+    .wa__txt { padding: 6px 8px 4px; }
+    .wa__media { position: relative; border-radius: 12px; overflow: hidden; background: #d9e3d2; }
+    .wa__media img, .wa__media video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+    .wa__fija { opacity: .45; filter: grayscale(1); }
+    .wa__nota { position: absolute; left: 10px; bottom: 10px; font-size: 12px; font-weight: 700; background: #fff; padding: 3px 10px; border-radius: 999px; }
+    .wa__btn { margin: 8px -6px -6px; padding: 10px; border-top: 1px solid rgba(0,0,0,.08); text-align: center; color: #1a7f5a; font-weight: 600; }
     .var { border-radius: 4px; padding: 0 3px; }
     .var--auto { background: #e3e7ec; color: #33475a; }
     .var--tuya { background: #ffe680; }
     .var--falta { background: #ffd6d9; color: #a3121f; font-weight: 600; }
-    .sec__opciones { display: flex; flex-wrap: wrap; gap: 6px; }
-    .sec__opciones .chip { font: inherit; font-size: 12px; text-align: left; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-    .sec__opciones .chip:hover { border-color: var(--ink, #0f2233); }
-    .sec__adelanto { margin-top: 8px; display: grid; gap: 6px; justify-items: start; }
-    .sec__adelanto textarea { width: 100%; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #d5dce3); }
+    .sec__acciones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .sec__acciones b { margin-right: 2px; }
+    .lnk { font: inherit; font-size: 13px; font-weight: 700; color: var(--ink, #0f2233); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; line-height: 1; text-decoration: none; }
+    .lnk:hover { border-color: var(--ink, #0f2233); }
+    .lnk--quitar { color: var(--muted); border-color: transparent; background: none; }
     .px-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
     .px-hero h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.03em; margin: 4px 0; max-width: 760px; }
     .px-eye { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
