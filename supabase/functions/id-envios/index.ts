@@ -41,7 +41,7 @@ const PLANTILLA_CONFIRMACION = {
 };
 
 // Secuencia de la semana. `desde` = minutos respecto al inicio de la clase (jueves 7 pm CDMX). Los textos son los de
-// docs/plantillas-whatsapp.md; `{{n}}` se llena con `vars`. `boton: 'url'` = botón "Entrar a la clase" con su enlace personal.
+// docs/plantillas-whatsapp.md; `{{n}}` se llena con `vars`. `categoria` = la que dejó Meta al aprobar (para el costo). `boton: 'url'` = botón "Entrar a la clase" con su enlace personal.
 type Paso = {
   paso: string; desde: number; categoria: 'MARKETING' | 'UTILITY'; plantilla: string; texto: string;
   media?: 'martes' | 'miercoles' | 'jueves'; boton?: Boton; soloSinEntrar?: boolean;
@@ -69,13 +69,13 @@ const SECUENCIA: Paso[] = [
   { paso: 'recordatorio_1h', desde: -60, categoria: 'UTILITY', plantilla: 'id_falta_hora', media: 'jueves',
     texto: 'Hola {{1}}, falta una hora para la clase ⏰ Ya estoy preparando todo.\n\nBusca un lugar tranquilo y algo para anotar. Unos minutos antes de empezar te mando el enlace por aquí.',
     vars: (d) => [d.nombre] },
-  { paso: 'en_vivo_inicio', desde: 0, categoria: 'UTILITY', plantilla: 'id_empezamos', boton: 'url', soloSinEntrar: true,
+  { paso: 'en_vivo_inicio', desde: 0, categoria: 'MARKETING', plantilla: 'id_empezamos', boton: 'url', soloSinEntrar: true,
     texto: '🔴 Ya empezamos, {{1}}. Te esperamos, entra con el botón de abajo:',
     vars: (d) => [d.nombre] },
-  { paso: 'en_vivo_10', desde: 10, categoria: 'UTILITY', plantilla: 'id_en_vivo', boton: 'url', soloSinEntrar: true,
+  { paso: 'en_vivo_10', desde: 10, categoria: 'MARKETING', plantilla: 'id_en_vivo', boton: 'url', soloSinEntrar: true,
     texto: 'Ya estamos en vivo, {{1}}, y hay varios conectados. Todavía estás a tiempo de entrar:',
     vars: (d) => [d.nombre] },
-  { paso: 'en_vivo_25', desde: 25, categoria: 'UTILITY', plantilla: 'id_lo_importante', boton: 'url', soloSinEntrar: true,
+  { paso: 'en_vivo_25', desde: 25, categoria: 'MARKETING', plantilla: 'id_lo_importante', boton: 'url', soloSinEntrar: true,
     texto: 'Hola {{1}}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:',
     vars: (d) => [d.nombre] },
 ];
