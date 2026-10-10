@@ -60,7 +60,8 @@ for (const [, nombre, adBase] of creativos) for (const [version, aplicar] of Obj
       .ad { width: 1080px !important; max-width: none !important; height: ${alto}px !important; aspect-ratio: auto !important; border-radius: 0 !important; box-shadow: none !important; }
       ${formato === '9x16' ? `/* Historias y reels: contenido centrado y fuera de las zonas que tapa la interfaz (arriba ~14 %, abajo ~20 %). */
       .ad__in { justify-content: center; padding-top: 22cqw; padding-bottom: 34cqw; gap: 4.5cqw; }
-      .ad__pie { margin-top: 5cqw; }` : ''}
+      .ad__pie { margin-top: 5cqw; }
+      .ad__velo { background: linear-gradient(180deg, rgba(11,53,80,.7) 0%, rgba(11,53,80,.25) 16%, rgba(11,53,80,.6) 32%, rgba(11,53,80,.93) 46%, rgba(11,53,80,.97) 100%) !important; }` : ''}
     </style></head><body>${conFotos(ad, formato)}</body></html>`;
     const archivo = join(tmp, `${nombre}-${version}-${formato}.html`);
     writeFileSync(archivo, doc);

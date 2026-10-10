@@ -257,6 +257,12 @@ async function secuencia(fecha: string) {
   return { activa: a?.valor === 'si', sesion: { inicio: s.inicio, adelanto: s.adelanto, material: s.material, media: s.media ?? {} }, pasos, botones };
 }
 
+// Llave de servicio para Storage: las llaves nuevas (sb_secret_…) solo valen en `apikey`; las JWT viejas, también como Bearer.
+function servicio(): Record<string, string> {
+  const k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  return { apikey: k, ...(k.startsWith('ey') ? { Authorization: `Bearer ${k}` } : {}) };
+}
+
 // URL firmada para subir directo al almacenamiento (el archivo no pasa por esta función). WhatsApp: foto ≤ 5 MB, video MP4 ≤ 16 MB.
 async function subidaMedia(fecha: string, cual: string, tipo: string, tamano: number) {
   const video = tipo === 'video/mp4' || tipo === 'video/quicktime';
@@ -265,7 +271,7 @@ async function subidaMedia(fecha: string, cual: string, tipo: string, tamano: nu
   const ruta = `${fecha}/${cual}-${aleatorio(6)}.${video ? 'mp4' : tipo === 'image/png' ? 'png' : 'jpg'}`;
   const base = Deno.env.get('SUPABASE_URL');
   const r = await fetch(`${base}/storage/v1/object/upload/sign/id-media/${ruta}`, {
-    method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'Content-Type': 'application/json' }, body: '{}',
+    method: 'POST', headers: { ...servicio(), 'Content-Type': 'application/json' }, body: '{}',
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.url) return { ok: false, error: 'No se pudo preparar la subida.' };

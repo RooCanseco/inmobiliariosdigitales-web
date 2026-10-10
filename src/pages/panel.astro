@@ -115,6 +115,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
           </div>
           <label class="small" for="im-desc"><b>Qué estás haciendo y dónde</b> <span class="muted">· en español, como se lo contarías a un fotógrafo</span></label>
           <textarea id="im-desc" rows="4" maxlength="1500" placeholder="Estoy en una cafetería revisando WhatsApp en mi celular, con luz de mañana y una taza de café en la mesa."></textarea>
+          <label class="small im-persona-op"><input type="checkbox" id="im-con-persona" checked /> <b>Conmigo</b> · usa mis fotos de referencia. Desmárcalo para escenas con otras personas (asesores, clientes).</label>
           <fieldset class="im-formatos"><legend class="small"><b>Formatos</b></legend>
             <label><input type="checkbox" value="4:5" checked /> 4:5 · feed y mensajes</label>
             <label><input type="checkbox" value="9:16" /> 9:16 · historias y reels</label>
@@ -790,7 +791,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const formatos = [...document.querySelectorAll<HTMLInputElement>('#f-generar .im-formatos input:checked')].map((i) => i.value);
       if (!formatos.length) { $('im-msg').textContent = 'Elige al menos un formato.'; return; }
       $('im-msg').textContent = 'Enviando…';
-      const r = await apiIm('generar', { descripcion: ($('im-desc') as HTMLTextAreaElement).value, formatos });
+      const r = await apiIm('generar', { descripcion: ($('im-desc') as HTMLTextAreaElement).value, formatos, con_persona: ($('im-con-persona') as HTMLInputElement).checked });
       $('im-msg').textContent = r.ok ? 'Generando… aparece abajo en 1 o 2 minutos.' : (r.error ?? 'No se pudo generar.');
       await pintarGaleria();
     });
@@ -799,7 +800,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       const proxima = secFecha || pxFecha;
       $('im-galeria').innerHTML = imagenes.map((i) => `<figure class="im-item">
           <div class="im-item__img" style="aspect-ratio:${i.formato.replace(':', ' / ')}">${i.estado === 'lista' ? `<img src="${esc(i.url)}" alt="" loading="lazy" />` : i.estado === 'generando' ? '<span class="im-cargando">Generando…</span>' : `<span class="im-error">No se pudo: ${esc(i.error ?? '')}</span>`}</div>
-          <figcaption class="small muted">${esc(i.formato)} · ${esc(String(i.descripcion).slice(0, 90))}${String(i.descripcion).length > 90 ? '…' : ''}</figcaption>
+          <figcaption class="small muted">${esc(i.formato)}${i.con_persona === false ? ' · sin ti' : ''} · ${esc(String(i.descripcion).slice(0, 90))}${String(i.descripcion).length > 90 ? '…' : ''}</figcaption>
           ${i.estado === 'lista' ? `<div class="im-item__acciones">
             <button type="button" class="boton2" data-bajar="${i.id}">Descargar</button>
             <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="martes">Martes 10 am</option><option value="miercoles">Miércoles 8 pm</option><option value="jueves">Jueves 6 pm</option></select>

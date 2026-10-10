@@ -72,10 +72,13 @@ p { margin: 0; }
 .burb small { display: block; text-align: right; font-size: 2.5cqw; color: #8a8a8a; margin-top: .3cqw; }
 .burb--yo { justify-self: end; background: #d9fdd3; }
 .burb--mal { justify-self: end; background: #d9fdd3; outline: .7cqw solid #e42939; position: relative; }
-.burb--mal::after { content: 'Inventado'; position: absolute; top: -3cqw; right: -2cqw; background: #e42939; color: #fff; font-size: 2.8cqw; font-weight: 800; padding: .8cqw 2cqw; border-radius: 999px; }
+.burb--mal::after { content: attr(data-marca); position: absolute; top: -3cqw; right: -2cqw; background: #e42939; color: #fff; font-size: 2.8cqw; font-weight: 800; padding: .8cqw 2cqw; border-radius: 999px; }
 .espera { justify-self: center; font-size: 3cqw; font-weight: 700; color: #6b6b6b; background: rgba(255,255,255,.7); padding: .8cqw 3cqw; border-radius: 999px; }
 .ad__foto { position: absolute; inset: 0; background-size: cover; background-position: center 20%; }
-.ad__velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,53,80,0) 30%, rgba(11,53,80,.92) 68%); }
+.ad__velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,53,80,.55) 0%, rgba(11,53,80,0) 18%, rgba(11,53,80,.15) 30%, rgba(11,53,80,.88) 52%, rgba(11,53,80,.96) 100%); }
+.ad--foto .ad__marca span { color: #ff8b95; }
+.ad--foto .ad__h { text-shadow: 0 .4cqw 2cqw rgba(11,53,80,.6); }
+.ad__bloque ~ .ad__pie { margin-top: 4cqw; }
 .ad--foto { color: #fff; }
 .ad--foto .ad__marca { color: #fff; }
 .cifra { font-size: 15cqw; font-weight: 800; letter-spacing: -0.05em; line-height: .9; }
@@ -94,6 +97,19 @@ p { margin: 0; }
 .funnel div b { font-size: 5.2cqw; font-weight: 800; }
 .funnel .funnel__fin { background: #e42939; }
 .funnel .funnel__fin::before { background: #fff; }
+.ad__h--m { font-size: 6.8cqw; }
+.ad__bloque { margin-top: auto; display: grid; gap: 3cqw; }
+.datos-ad { display: grid; gap: 2cqw; }
+.datos-ad div { display: grid; grid-template-columns: 15cqw minmax(0, 1fr); align-items: center; gap: 3cqw; background: rgba(255,255,255,.12); border-radius: 2cqw; padding: 2cqw 3cqw; }
+.datos-ad b { font-size: 8cqw; font-weight: 800; letter-spacing: -0.04em; color: #ff8b95; }
+.datos-ad span { font-size: 3.5cqw; line-height: 1.3; font-weight: 600; }
+.ad--denso .ad__h { font-size: 7cqw; }
+.ad--denso .chat { font-size: 3.1cqw; padding: 2.6cqw; gap: 1.5cqw; }
+.ad--denso .burb { padding: 1.5cqw 2.4cqw; }
+.ad--denso .ad__p { font-size: 3.5cqw; }
+.ad--denso .funnel { gap: 1.2cqw; }
+.ad--denso .funnel div { padding: 1cqw 2.4cqw 1.8cqw; font-size: 3cqw; }
+.ad--denso .funnel div b { font-size: 4.6cqw; }
 .leyenda { font-size: 12px; color: var(--muted); text-align: center; }
 .ad-col { display: grid; gap: 6px; justify-items: center; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -142,22 +158,21 @@ p { margin: 0; }
 
   <section class="plan" aria-labelledby="datos-t">
     <h2 id="datos-t">La clase y los anuncios cuentan lo mismo</h2>
-    <p class="muted">Tres porqués que llevan al entregable (el agente). Cada ángulo es una parte de la clase.</p>
+    <p class="muted">Tres porqués que llevan al entregable (el agente). Cada ángulo es una parte de la clase; el anuncio plantea el problema y la clase da la solución.</p>
     <div class="plan__grid">
-      <div class="plan__col"><span class="tag">Parte 1 · Ángulo 1</span><b>Por qué contestar rápido</b><p class="small">Quien pide información y no la recibe, ya le escribió a otro.</p></div>
-      <div class="plan__col"><span class="tag">Parte 2 · Ángulo 2</span><b>Qué contesta el agente y qué no</b><p class="small">Puede contestar todo, pero no debe: disponibilidad, financiamiento y cita son del asesor.</p></div>
-      <div class="plan__col"><span class="tag">Parte 3 · Ángulo 3</span><b>Por qué funciona</b><p class="small">Carrasco 9: 81 prospectos atendidos, 9 citas, 2 casas vendidas.</p></div>
+      <div class="plan__col"><span class="tag">Parte 1 · Ángulo 1</span><b>Por qué contestar rápido</b><p class="small">Cada minuto que pasa baja la probabilidad de calificar al prospecto.</p></div>
+      <div class="plan__col"><span class="tag">Parte 2 · Ángulo 2</span><b>Por qué no todo lo debe hacer el agente</b><p class="small">Un agente mal configurado produce citas que no llegan y prospectos que abandonan.</p></div>
+      <div class="plan__col"><span class="tag">Parte 3 · Ángulo 3</span><b>Por qué funciona</b><p class="small">El asesor dejó de atender a 81 y se enfocó en 16: 9 citas, 2 cierres.</p></div>
     </div>
     <div class="bloque">
-      <h3>Datos de rapidez, en este orden</h3>
+      <h3>Datos del ángulo 1 (en los anuncios van sin fuente)</h3>
       <ol class="datos">
-        <li><b>48 %</b> de las consultas a inmobiliarias nunca recibe respuesta. <span class="muted small">WAV Group y Weichert, 2014 (cliente misterioso a 384 inmobiliarias, EE. UU.)</span></li>
-        <li>Solo el <b>37 %</b> de las empresas contesta en la primera hora. <span class="muted small">Harvard Business Review, 2011 (2,241 empresas)</span></li>
-        <li>En México: <b>por medir</b>. <span class="muted small">Las cifras que circulan (4 a 6 horas) vienen de empresas que venden chatbots, sin estudio detrás. Se reemplaza con nuestro estudio.</span></li>
-        <li>Quien contacta en la primera hora tiene <b>7 veces más probabilidad</b> de tener una conversación calificada que quien tarda una hora más. <span class="muted small">Harvard Business Review, 2011 (1.25 millones de leads)</span></li>
-        <li>En los primeros <b>5 minutos</b> es mucho más probable contactar y calificar al prospecto que a los 30. <span class="muted small">InsideSales / James Oldroyd, 2007</span></li>
+        <li><b>48 %</b> de las consultas inmobiliarias nunca recibe respuesta. <span class="muted small">WAV Group, 2014</span></li>
+        <li>En México, contestar una consulta inmobiliaria puede tardar <b>de 4 a 6 horas</b>. <span class="muted small">Estimación que circula en el mercado, sin estudio formal detrás: por eso va con "puede tardar".</span></li>
+        <li>Contestar en la primera hora: <b>7 veces más probabilidad</b> de una conversación calificada. <span class="muted small">Harvard Business Review, 2011</span></li>
+        <li>Contestar en los primeros 5 minutos: <b>hasta 21 veces más probable calificar al prospecto</b> que si tardas 30 minutos (y 100 veces más probable lograr el contacto). <span class="muted small">InsideSales, 2007</span></li>
       </ol>
-      <p class="aviso"><b>Por hacer: nuestro estudio.</b> Escribir por WhatsApp como cliente a 20 o 30 inmobiliarias y desarrollos en México y medir cuántos contestan y en cuánto tiempo. Es el único dato de México que vamos a poder defender, y nadie más lo tiene.</p>
+      <p class="muted small">Más adelante: nuestro propio estudio en México. No es prioridad para estos anuncios.</p>
     </div>
   </section>
 
@@ -166,20 +181,20 @@ p { margin: 0; }
     <div class="angulo__head">
       <p class="eyebrow">Ángulo 1 · Parte 1 de la clase</p>
       <h2>Por qué contestar rápido</h2>
-      <p class="muted">El problema no es la hora, es la espera. Quien pide información y no la recibe en ese momento ya le escribió a otra opción. No se trata de que el agente conteste a las 11 de la noche: se trata de que quien pide información la reciba al instante y tú entres cuando decide avanzar.</p>
+      <p class="muted">Siempre en positivo: no "si tardas pierdes", sino "si contestas rápido, multiplicas tu probabilidad". La imagen es de quien espera la respuesta, no de ti.</p>
     </div>
     <div class="angulo__body">
       <div class="ads">
         <div class="ad-col">
-          <!--ad:rapidez--><div class="ad"><div class="ad__in">
+          <!--ad:rapidez--><div class="ad ad--foto"><div class="ad__foto" style="background-image:url(__IMG:cliente-esperando__)"></div><div class="ad__velo"></div><div class="ad__in">
             <div class="ad__marca"><i></i>Inmobiliarios <span>Digitales</span></div>
-            <div class="ad__h">Casi la mitad de las consultas <em>nunca recibe respuesta.</em></div>
-            <div class="chat">
-              <div class="burb">Hola, ¿me pasas precio y ubicación del depa?<small>10:42</small></div>
-              <div class="espera">3 horas después</div>
-              <div class="burb">Gracias, ya me atendieron en otro lado.<small>13:49</small></div>
+            <div class="ad__bloque">
+              <div class="ad__h ad__h--m">48 % de las consultas inmobiliarias <em>nunca recibe respuesta.</em></div>
+              <div class="datos-ad">
+                <div><b>21×</b><span>más probable calificar al prospecto si contestas en los primeros 5 minutos</span></div>
+                <div><b>7×</b><span>más conversaciones calificadas si contestas en la primera hora</span></div>
+              </div>
             </div>
-            <div class="ad__fuente">48 % sin respuesta · WAV Group, 2014</div>
             <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo</b>Jueves 15 oct · 7 pm CDMX</div><span class="ad__cta">Regístrate</span></div>
           </div></div><!--/ad-->
           <span class="leyenda">Feed 4:5</span>
@@ -189,18 +204,20 @@ p { margin: 0; }
         <div class="cols2">
           <div class="bloque">
             <h3><span class="tag">Landing</span></h3>
-            <div class="copy">Casi la mitad de las consultas a inmobiliarias nunca recibe respuesta. Y solo 37 % de las empresas contesta en la primera hora.
+            <div class="copy">48 % de las consultas inmobiliarias nunca recibe respuesta. Y en México, contestar una puede tardar de 4 a 6 horas.
 
-El problema es que quien contesta en esa primera hora tiene 7 veces más probabilidad de tener una conversación de verdad con el prospecto.
+Del otro lado está la oportunidad: si contestas en la primera hora, tienes 7 veces más probabilidad de tener una conversación calificada. Y si contestas en los primeros 5 minutos, es hasta 21 veces más probable que califiques al prospecto que si tardas media hora.
 
-El jueves te enseño cómo un agente de IA en tu WhatsApp atiende al instante a quien pide información, y te pasa la plática cuando el prospecto quiere avanzar.
+El jueves te enseño cómo un agente de IA en tu WhatsApp atiende al instante a cada persona que pide información.
 
 Clase en vivo y gratuita · Jueves 15 de octubre · 7:00 pm (CDMX).</div>
-            <dl class="campos"><dt>Título</dt><dd>Que nadie se quede esperando información</dd><dt>Descripción</dt><dd>Clase gratis · jueves 7 pm</dd></dl>
+            <dl class="campos"><dt>Título</dt><dd>Contesta en 5 minutos, no en 5 horas</dd><dt>Descripción</dt><dd>Clase gratis · jueves 7 pm</dd></dl>
           </div>
           <div class="bloque">
             <h3><span class="tag">WhatsApp</span></h3>
-            <div class="copy">Casi la mitad de las consultas a inmobiliarias nunca recibe respuesta. Y quien contesta en la primera hora tiene 7 veces más probabilidad de tener una conversación de verdad.
+            <div class="copy">48 % de las consultas inmobiliarias nunca recibe respuesta. Y en México, contestar una puede tardar de 4 a 6 horas.
+
+Si contestas en los primeros 5 minutos, es hasta 21 veces más probable que califiques al prospecto.
 
 Escríbenos y compruébalo: el agente te contesta al instante y te registra a la clase del jueves, donde te enseño cómo está hecho.</div>
             <dl class="campos"><dt>Título</dt><dd>Escríbenos y compruébalo</dd><dt>Mensaje</dt><dd>Hola, quiero mi lugar en la clase del jueves</dd></dl>
@@ -208,8 +225,8 @@ Escríbenos y compruébalo: el agente te contesta al instante y te registra a la
         </div>
         <div class="guion">
           <b>Guion de video · 30 s</b>
-          <p><strong>Gancho (0–3 s):</strong> "Casi la mitad de los prospectos que le escriben a una inmobiliaria nunca reciben respuesta."</p>
-          <p><strong>Cuerpo:</strong> "Y de los que sí, solo un tercio la recibe en la primera hora. Eso importa, porque quien contesta en esa hora tiene 7 veces más probabilidad de tener una conversación de verdad. No se trata de contestar a las 11 de la noche: se trata de que quien pide información la reciba al instante, y que tú entres cuando ya quiere avanzar."</p>
+          <p><strong>Gancho (0–3 s):</strong> "El 48 % de las consultas inmobiliarias nunca recibe respuesta."</p>
+          <p><strong>Cuerpo:</strong> "Y en México, contestar una puede tardar de 4 a 6 horas. La oportunidad está del otro lado: si contestas en la primera hora, tienes 7 veces más probabilidad de una conversación calificada. Y si contestas en los primeros 5 minutos, es hasta 21 veces más probable que califiques al prospecto."</p>
           <p><strong>Cierre landing:</strong> "El jueves a las 7 te enseño cómo lo hace un agente de IA. Es gratis, regístrate abajo."</p>
           <p><strong>Cierre WhatsApp:</strong> "Escríbenos y compruébalo: el agente te contesta al instante y te registra a la clase."</p>
         </div>
@@ -222,24 +239,21 @@ Escríbenos y compruébalo: el agente te contesta al instante y te registra a la
     <div class="angulo__head">
       <p class="eyebrow">Ángulo 2 · Parte 2 de la clase</p>
       <h2>Puede contestarlo todo, pero no debe</h2>
-      <p class="muted">El agente informa y califica. Hay tres cosas que podría hacer y no debe, porque son las que venden y las tiene que llevar el asesor:</p>
-      <ul class="porque">
-        <li><b>Disponibilidad:</b> el inventario cambia todos los días; un agente que promete una unidad que ya se vendió rompe la confianza en el primer mensaje.</li>
-        <li><b>Financiamiento y planes de pago:</b> dependen del perfil (crédito, enganche, ingresos); una respuesta genérica crea expectativas falsas.</li>
-        <li><b>La cita:</b> el asesor la cierra después de presentar disponibilidad y opciones de pago. Así la persona llega sabiendo a qué va.</li>
-      </ul>
+      <p class="muted">El anuncio muestra el dolor de una mala ejecución, sin decir la solución (esa es la clase): un agente que da por aprobado un crédito que no puede revisar, que pide el apartado por donde no se puede pagar o que insiste en la cita hasta que el cliente se cansa.</p>
     </div>
     <div class="angulo__body">
       <div class="ads">
         <div class="ad-col">
-          <!--ad:que-contesta--><div class="ad ad--navy"><div class="ad__in">
+          <!--ad:que-contesta--><div class="ad ad--navy ad--denso"><div class="ad__in">
             <div class="ad__marca"><i></i>Inmobiliarios <span>Digitales</span></div>
             <div class="ad__h">Tu agente de IA puede contestar todo. <em>No debería.</em></div>
             <div class="chat">
-              <div class="burb">¿Todavía tienen el de 3 recámaras en planta baja?<small>18:05</small></div>
-              <div class="burb burb--mal">¡Claro! Está disponible en $2.5 M con 30% de descuento si apartas hoy 😊<small>18:05</small></div>
+              <div class="burb">¿Aceptan crédito Infonavit?<small>18:02</small></div>
+              <div class="burb burb--mal" data-marca="No puede saberlo">¡Claro! Con tu crédito ya calificas 🎉 ¿Te agendo la visita mañana a las 10?<small>18:02</small></div>
+              <div class="burb">Todavía no sé cuánto me prestan…<small>18:04</small></div>
+              <div class="burb burb--mal" data-marca="Insistente">¡Perfecto! ¿Mañana a las 10 o a las 12?<small>18:04</small></div>
             </div>
-            <div class="ad__p">Disponibilidad, financiamiento y la cita son del asesor. El jueves te enseño dónde está la línea.</div>
+            <div class="ad__p">Citas que no llegan. Prospectos que abandonan la plática. Créditos "aprobados" por un bot.</div>
             <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo</b>Jueves 15 oct · 7 pm CDMX</div><span class="ad__cta">Regístrate</span></div>
           </div></div><!--/ad-->
           <span class="leyenda">Feed 4:5</span>
@@ -251,29 +265,30 @@ Escríbenos y compruébalo: el agente te contesta al instante y te registra a la
             <h3><span class="tag">Landing</span></h3>
             <div class="copy">Un agente de IA en tu WhatsApp puede contestar todo. Que pueda no significa que deba.
 
-Si promete una unidad que ya se vendió, inventa un plan de pagos o agenda una cita sin que nadie le haya presentado opciones al cliente, pierdes al prospecto.
+Cuando el agente da por aprobado un crédito que no puede revisar, pide el apartado por un medio donde no se puede pagar o insiste en la cita hasta que el cliente se cansa, el resultado es el mismo: citas que no llegan, citas que no estaban calificadas y prospectos que abandonan la conversación.
 
-El jueves te enseño qué contesta solo, qué le pasa a tu asesor y por qué: disponibilidad, financiamiento y la cita son del asesor.
+El jueves te muestro dónde está la línea.
 
 Clase en vivo y gratuita · Jueves 15 de octubre · 7:00 pm (CDMX).</div>
-            <dl class="campos"><dt>Título</dt><dd>Qué contesta tu agente y qué no</dd><dt>Descripción</dt><dd>Clase gratis · jueves 7 pm</dd></dl>
+            <dl class="campos"><dt>Título</dt><dd>Tu agente puede contestar todo. No debería.</dd><dt>Descripción</dt><dd>Clase gratis · jueves 7 pm</dd></dl>
           </div>
           <div class="bloque">
             <h3><span class="tag">WhatsApp</span></h3>
             <div class="copy">Un agente de IA en tu WhatsApp puede contestar todo. Que pueda no significa que deba.
 
-Escríbenos y ponlo a prueba: pregúntale por disponibilidad o por un plan de pagos y mira qué hace. Te registra a la clase del jueves y ahí te explico por qué.</div>
+Créditos "aprobados" por un bot, apartados que no se pueden pagar por ahí y citas que se agendan a la fuerza terminan igual: citas que no llegan y prospectos que abandonan la plática.
+
+Escríbenos y ponlo a prueba. Te registra a la clase del jueves, donde te muestro dónde está la línea.</div>
             <dl class="campos"><dt>Título</dt><dd>Ponlo a prueba</dd><dt>Mensaje</dt><dd>Hola, quiero mi lugar en la clase del jueves</dd></dl>
           </div>
         </div>
         <div class="guion">
           <b>Guion de video · 30 s</b>
           <p><strong>Gancho (0–3 s):</strong> "Tu agente de IA puede contestar todo. No debería."</p>
-          <p><strong>Cuerpo:</strong> "Imagina que un cliente pregunta si sigue disponible una casa y el agente le dice que sí, con descuento. Y ya se había vendido. Hay tres cosas que el agente no debe tocar: la disponibilidad, porque cambia todos los días; el financiamiento, porque depende de cada cliente; y la cita, porque la cierra tu asesor después de presentar opciones. El agente informa y califica. El asesor vende."</p>
-          <p><strong>Cierre landing:</strong> "El jueves a las 7 te enseño dónde está esa línea. Clase gratis, regístrate abajo."</p>
-          <p><strong>Cierre WhatsApp:</strong> "Escríbenos y ponlo a prueba: pregúntale por disponibilidad."</p>
+          <p><strong>Cuerpo:</strong> "Un cliente pregunta si aceptan crédito y el agente le dice que ya califica. No puede saberlo: no conoce sus ingresos ni cuánto le prestan. Otro le pide apartar por WhatsApp, donde no se puede pagar. Otro insiste con la cita hasta que el cliente deja de contestar. El resultado: citas que no llegan, citas que no estaban calificadas y prospectos que se van."</p>
+          <p><strong>Cierre landing:</strong> "El jueves a las 7 te muestro dónde está la línea. Clase gratis, regístrate abajo."</p>
+          <p><strong>Cierre WhatsApp:</strong> "Escríbenos y ponlo a prueba."</p>
         </div>
-        <p class="aviso">En el WhatsApp, el agente de la comunidad no maneja inventario: si alguien le pregunta por disponibilidad, contesta que eso se ve en la clase. Es justo la demostración.</p>
       </div>
     </div>
   </article>
@@ -282,29 +297,29 @@ Escríbenos y ponlo a prueba: pregúntale por disponibilidad o por un plan de pa
   <article class="angulo" id="caso">
     <div class="angulo__head">
       <p class="eyebrow">Ángulo 3 · Parte 3 de la clase</p>
-      <h2>81 prospectos. Ninguno se quedó esperando.</h2>
-      <p class="muted">El caso Carrasco 9 (casas en la Ciudad de México) en 5 semanas. El enfoque no es cuánto se invirtió: es que todos fueron atendidos y el asesor solo trabajó a quienes querían avanzar.</p>
+      <h2>Tu asesor no tuvo que atender a 81. Solo a 16.</h2>
+      <p class="muted">El valor no es "ninguno esperó": es que el agente mantuvo activos a 33 de 81 y el asesor se enfocó en los 16 que querían avanzar. Para un desarrollador, la pregunta es "¿cuánto representa?": 2 casas de $9.2 M son $18.4 M en 5 semanas.</p>
       <ul class="embudo">
-        <li><b>81</b><span>prospectos, todos atendidos en segundos</span></li>
-        <li><b>33</b><span>siguieron la conversación (4 de cada 10)</span></li>
-        <li><b>16</b><span>avanzaron con el asesor</span></li>
-        <li><b>9</b><span>llegaron a cita</span></li>
-        <li><b>2</b><span>casas de $9.2 millones vendidas</span></li>
+        <li><b>81</b><span>prospectos en 5 semanas</span></li>
+        <li><b>33</b><span>activos con el agente (4 de cada 10)</span></li>
+        <li><b>16</b><span>trabajados por el asesor</span></li>
+        <li><b>9</b><span>citas</span></li>
+        <li><b>2</b><span>cierres · $18.4 M</span></li>
       </ul>
     </div>
     <div class="angulo__body">
       <div class="ads">
         <div class="ad-col">
-          <!--ad:caso-carrasco--><div class="ad ad--navy"><div class="ad__in">
+          <!--ad:caso-carrasco--><div class="ad ad--navy ad--denso"><div class="ad__in">
             <div class="ad__marca"><i></i>Inmobiliarios <span>Digitales</span></div>
-            <span class="chip">Caso real · 5 semanas</span>
-            <div class="ad__h">81 prospectos. <em>Ninguno se quedó esperando.</em></div>
+            <span class="chip">Caso real · casas en CDMX · 5 semanas</span>
+            <div class="ad__h">Tu asesor no tuvo que atender a 81 prospectos. <em>Solo a 16.</em></div>
             <div class="funnel">
-              <div style="--w:100%"><b>81</b>atendidos al instante</div>
-              <div style="--w:62%"><b>33</b>siguieron la conversación</div>
-              <div style="--w:44%"><b>16</b>avanzaron con el asesor</div>
-              <div style="--w:33%"><b>9</b>citas</div>
-              <div style="--w:24%" class="funnel__fin"><b>2</b>casas de $9.2 M</div>
+              <div style="--w:100%"><b>81</b>prospectos</div>
+              <div style="--w:41%"><b>33</b>activos con el agente</div>
+              <div style="--w:20%"><b>16</b>trabajados por el asesor</div>
+              <div style="--w:11%"><b>9</b>citas</div>
+              <div style="--w:3%" class="funnel__fin"><b>2</b>cierres · $18.4 M</div>
             </div>
             <div class="ad__pie"><div class="ad__fecha"><b>Clase gratis en vivo</b>Jueves 15 oct · 7 pm CDMX</div><span class="ad__cta">Regístrate</span></div>
           </div></div><!--/ad-->
@@ -315,27 +330,27 @@ Escríbenos y ponlo a prueba: pregúntale por disponibilidad o por un plan de pa
         <div class="cols2">
           <div class="bloque">
             <h3><span class="tag">Landing</span></h3>
-            <div class="copy">En 5 semanas llegaron 81 prospectos a un desarrollo de casas en la Ciudad de México. Ninguno se quedó esperando: el agente de IA atendió a todos en segundos.
+            <div class="copy">En 5 semanas llegaron 81 prospectos a un desarrollo de casas de $9.2 millones en la Ciudad de México.
 
-33 siguieron la conversación. 16 avanzaron con el asesor. 9 llegaron a cita. Y se vendieron 2 casas de $9.2 millones.
+El agente de IA los atendió a todos y mantuvo la conversación activa con 33. El asesor no persiguió a los 81: trabajó solo a los 16 que querían avanzar. Resultado: 9 citas y 2 casas vendidas, $18.4 millones.
 
-El asesor no persiguió a 81 personas: trabajó a las 16 que querían avanzar. El jueves te enseño cómo se arma.
+Tu equipo no necesita atender a todos. Necesita enfocarse en los que van en serio. El jueves te enseño cómo.
 
 Clase en vivo y gratuita · Jueves 15 de octubre · 7:00 pm (CDMX).</div>
-            <dl class="campos"><dt>Título</dt><dd>81 prospectos, ninguno esperando</dd><dt>Descripción</dt><dd>Clase gratis · jueves 7 pm</dd></dl>
+            <dl class="campos"><dt>Título</dt><dd>81 prospectos, tu asesor solo atendió 16</dd><dt>Descripción</dt><dd>Clase gratis · jueves 7 pm</dd></dl>
           </div>
           <div class="bloque">
             <h3><span class="tag">WhatsApp</span></h3>
-            <div class="copy">81 prospectos en 5 semanas. El agente atendió a todos en segundos. 33 siguieron la conversación, 16 avanzaron con el asesor, 9 llegaron a cita y se vendieron 2 casas de $9.2 millones.
+            <div class="copy">81 prospectos en 5 semanas. El agente de IA mantuvo activos a 33 y el asesor solo trabajó a los 16 que querían avanzar: 9 citas y 2 casas de $9.2 millones vendidas.
 
-Escríbenos y vívelo: el mismo tipo de agente te atiende y te registra a la clase del jueves.</div>
+Escríbenos y vívelo: un agente así te atiende y te registra a la clase del jueves.</div>
             <dl class="campos"><dt>Título</dt><dd>Escríbenos y vívelo</dd><dt>Mensaje</dt><dd>Hola, quiero mi lugar en la clase del jueves</dd></dl>
           </div>
         </div>
         <div class="guion">
           <b>Guion de video · 30 s</b>
-          <p><strong>Gancho (0–3 s):</strong> "81 prospectos en 5 semanas. Ninguno se quedó esperando."</p>
-          <p><strong>Cuerpo:</strong> "El agente de IA les contestó a todos en segundos. 33 siguieron la conversación; los demás nunca respondieron, y mi asesor no perdió ni un minuto con ellos. 16 avanzaron con el asesor, que les presentó disponibilidad y planes de pago. 9 llegaron a cita. Y vendimos 2 casas de 9.2 millones."</p>
+          <p><strong>Gancho (0–3 s):</strong> "Mi asesor no tuvo que atender a 81 prospectos. Solo a 16."</p>
+          <p><strong>Cuerpo:</strong> "En 5 semanas llegaron 81 prospectos a un desarrollo de casas de 9.2 millones. El agente de IA los atendió a todos y mantuvo activos a 33. El asesor se enfocó en los 16 que querían avanzar. 9 citas, 2 casas vendidas: 18.4 millones en 5 semanas."</p>
           <p><strong>Cierre landing:</strong> "El jueves a las 7 te enseño cómo se arma. Clase gratis, regístrate abajo."</p>
           <p><strong>Cierre WhatsApp:</strong> "Escríbenos y vívelo: el agente te registra a la clase."</p>
         </div>
@@ -348,15 +363,15 @@ Escríbenos y vívelo: el mismo tipo de agente te atiende y te registra a la cla
     <div class="angulo__head">
       <p class="eyebrow">Ángulo 4 · Control</p>
       <h2>La clase en sí</h2>
-      <p class="muted">Sí, es el general: qué es, cuándo es y para quién. Sirve como control para comparar contra los otros tres y para quien ya sabe que quiere un agente.</p>
+      <p class="muted">Qué es, cuándo es y para quién. La imagen ya no es tu foto: es un asesor atendiendo por WhatsApp en una sala de ventas, generada con IA, para que quien la vea se reconozca.</p>
     </div>
     <div class="angulo__body">
       <div class="ads">
         <div class="ad-col">
-          <!--ad:informativo--><div class="ad ad--foto"><div class="ad__foto" style="background-image:url(__FOTO__)"></div><div class="ad__velo"></div><div class="ad__in">
+          <!--ad:informativo--><div class="ad ad--foto"><div class="ad__foto" style="background-image:url(__IMG:asesor-whatsapp__)"></div><div class="ad__velo"></div><div class="ad__in">
             <div class="ad__marca"><i></i>Inmobiliarios <span>Digitales</span></div>
             <span class="chip">Clase en vivo y gratuita</span>
-            <div style="margin-top:auto; display:grid; gap:2.6cqw">
+            <div class="ad__bloque">
               <div class="ad__h">Un agente de IA en tu WhatsApp</div>
               <div class="ad__p">Qué contesta, qué no y cuándo pasa a un asesor. Para asesores, inmobiliarias y desarrolladores.</div>
             </div>
@@ -401,7 +416,7 @@ Jueves 15 de octubre · 7:00 pm (CDMX) por Google Meet.</div>
     <h2 id="sig-t">Lo que sigue</h2>
     <ul>
       <li><b>Tú:</b> revisas ángulos y textos, me confirmas el caso de las 2 casas y grabas los 4 videos (vertical, 9:16, con buena luz y tu voz; 20 a 30 segundos).</li>
-      <li><b>Yo:</b> con tus cambios ajusto los textos y exporto las imágenes finales en 4:5 (feed) y 9:16 (historias y reels).</li>
+      <li><b>Yo:</b> con tus cambios ajusto los textos y exporto las imágenes finales en 4:5 (feed) y 9:16 (historias y reels). Las imágenes de los ángulos 1 y 4 se generaron con IA desde la pestaña Imágenes del panel.</li>
       <li><b>Juntos:</b> armamos las dos campañas en pausa en la cuenta CTA para que las revises y las prendas.</li>
     </ul>
   </section>

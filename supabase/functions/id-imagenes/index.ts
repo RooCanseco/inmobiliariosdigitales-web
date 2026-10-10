@@ -13,7 +13,9 @@ const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 
 const KIE = 'https://api.kie.ai/api/v1';
 const MODELO = 'nano-banana-pro';
 const BASE = Deno.env.get('SUPABASE_URL')!;
-const SERVICIO = { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` };
+// Llave de servicio para Storage: las llaves nuevas (sb_secret_…) solo valen en `apikey`; las JWT viejas, también como Bearer.
+const LLAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const SERVICIO: Record<string, string> = { apikey: LLAVE, ...(LLAVE.startsWith('ey') ? { Authorization: `Bearer ${LLAVE}` } : {}) };
 const FORMATOS = ['4:5', '9:16', '1:1'];
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -70,11 +72,12 @@ async function subidaPersona(tipo: string, tamano: number) {
 // ---------------------------------------------------------------------------
 // Generación (KIE)
 
-async function generar(descripcion: string, formatos: string[], admin: string) {
+// `conPersona` = false: escena sin Rodrigo (gente genérica), sin fotos de referencia.
+async function generar(descripcion: string, formatos: string[], admin: string, conPersona = true) {
   if (!Deno.env.get('KIE_API_KEY')) return { ok: false, error: 'Falta la llave de KIE en los secretos de Supabase (KIE_API_KEY).' };
-  const refs = (await listaPersona()).map((f) => f.url).filter(Boolean).slice(0, 8);
-  if (!refs.length) return { ok: false, error: 'Primero sube tus fotos de referencia.' };
-  const prompt = `${descripcion.trim()}\n\n${IDENTIDAD} ${ESTILO}`;
+  const refs = conPersona ? (await listaPersona()).map((f) => f.url).filter(Boolean).slice(0, 8) : [];
+  if (conPersona && !refs.length) return { ok: false, error: 'Primero sube tus fotos de referencia (o desmarca "Conmigo").' };
+  const prompt = `${descripcion.trim()}\n\n${conPersona ? `${IDENTIDAD} ` : ''}${ESTILO}`;
   const creadas = [];
   for (const formato of formatos.filter((f) => FORMATOS.includes(f))) {
     const r = await fetch(`${KIE}/jobs/createTask`, {
@@ -83,8 +86,8 @@ async function generar(descripcion: string, formatos: string[], admin: string) {
     });
     const j = await r.json().catch(() => ({}));
     const ok = j.code === 200 && j.data?.taskId;
-    const [fila] = await sql`insert into comunidad.imagenes (descripcion, formato, estado, task_id, error, creado_por)
-      values (${descripcion.trim()}, ${formato}, ${ok ? 'generando' : 'fallida'}, ${j.data?.taskId ?? null}, ${ok ? null : String(j.msg ?? r.status)}, ${admin}) returning id, estado, error`;
+    const [fila] = await sql`insert into comunidad.imagenes (descripcion, formato, estado, task_id, error, creado_por, con_persona)
+      values (${descripcion.trim()}, ${formato}, ${ok ? 'generando' : 'fallida'}, ${j.data?.taskId ?? null}, ${ok ? null : String(j.msg ?? r.status)}, ${admin}, ${conPersona}) returning id, estado, error`;
     creadas.push(fila);
   }
   return { ok: creadas.some((c) => c.estado === 'generando'), creadas, error: creadas.find((c) => c.error)?.error };
@@ -105,7 +108,7 @@ async function revisarPendientes() {
       if (!img) { await sql`update comunidad.imagenes set estado = 'fallida', error = 'No se pudo descargar el resultado' where id = ${p.id}`; continue; }
       const ruta = `generadas/${p.id}.jpg`;
       const up = await fetch(`${BASE}/storage/v1/object/id-media/${ruta}`, { method: 'POST', headers: { ...SERVICIO, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: img });
-      if (!up.ok) { await sql`update comunidad.imagenes set estado = 'fallida', error = 'No se pudo guardar la imagen' where id = ${p.id}`; continue; }
+      if (!up.ok) { await sql`update comunidad.imagenes set estado = 'fallida', error = ${`No se pudo guardar la imagen (${up.status}: ${(await up.text()).slice(0, 160)})`} where id = ${p.id}`; continue; }
       await sql`update comunidad.imagenes set estado = 'lista', url = ${`${BASE}/storage/v1/object/public/id-media/${ruta}`}, lista_en = now() where id = ${p.id}`;
     }
   }
@@ -149,11 +152,11 @@ Deno.serve(async (req) => {
       case 'generar': {
         const descripcion = String(b.descripcion ?? '').trim().slice(0, 1500);
         if (descripcion.length < 10) return json({ ok: false, error: 'Describe la escena (qué estás haciendo y dónde).' }, 400);
-        return json(await generar(descripcion, Array.isArray(b.formatos) ? b.formatos : ['4:5'], admin));
+        return json(await generar(descripcion, Array.isArray(b.formatos) ? b.formatos : ['4:5'], admin, b.con_persona !== false));
       }
       case 'imagenes': {
         await revisarPendientes();
-        return json({ ok: true, imagenes: await sql`select id, descripcion, formato, estado, url, error, creado_en from comunidad.imagenes order by creado_en desc limit 60` });
+        return json({ ok: true, imagenes: await sql`select id, descripcion, formato, estado, url, error, con_persona, creado_en from comunidad.imagenes order by creado_en desc limit 60` });
       }
       case 'borrar_imagen': {
         const [i] = await sql`delete from comunidad.imagenes where id = ${b.id} returning url`;
