@@ -19,4 +19,4 @@ paraQuien: 'Brokers, asesores, inmobiliarias y desarrolladores que reciben prosp
 
 **El resultado.** Un caso real: 81 prospectos de un desarrollo de casas de $9.2 millones. El agente los atendió a todos, el asesor trabajó solo a los 16 que querían avanzar, y de ahí salieron 9 citas y 2 cierres: **$18.4 millones en 5 semanas**.
 
-Es la primera clase de la serie **Del anuncio a la venta**. Al final abrimos preguntas en vivo sobre tu inmobiliaria.
+Al final abrimos preguntas en vivo: trae tus dudas sobre tu inmobiliaria.
