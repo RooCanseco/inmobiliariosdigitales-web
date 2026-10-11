@@ -47,10 +47,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
       <button class="tab" role="tab" data-tab="anuncios">Anuncios</button>
       <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
       <button class="tab" role="tab" data-tab="semana">Mensajes de la semana</button>
-      <button class="tab" role="tab" data-tab="imagenes">Imágenes</button>
-      <button class="tab" role="tab" data-tab="agente">Agente</button>
+      <button class="tab" role="tab" data-tab="herramientas">Herramientas IA</button>
       <button class="tab" role="tab" data-tab="clases">Todas las clases</button>
-      <button class="tab" role="tab" data-tab="control">Envíos, gasto y ajustes</button>
+      <button class="tab" role="tab" data-tab="control">Control operativo</button>
     </nav>
 
     <!-- Próxima clase: solo el webinar que viene, en gráficas -->
@@ -97,8 +96,16 @@ const API = `${DB.url}/functions/v1/id-panel`;
       </section>
     </div>
 
+    <!-- Herramientas IA: Imágenes y Agente, con un selector arriba -->
+    <div class="pane" data-pane="herramientas" hidden>
+      <div class="subtabs" role="tablist" aria-label="Herramientas IA">
+        <button type="button" class="subtab is-on" data-sub="imagenes">Imágenes</button>
+        <button type="button" class="subtab" data-sub="agente">Agente</button>
+      </div>
+    </div>
+
     <!-- Imágenes: Rodrigo en distintas escenas (KIE) a partir de sus fotos de referencia -->
-    <div class="pane" data-pane="imagenes" hidden>
+    <div class="pane" data-pane="herramientas" data-sub="imagenes" hidden>
       <section class="card">
         <div class="head"><h2>Tus fotos de referencia</h2><span class="muted small" id="im-creditos"></span></div>
         <p class="muted small">De 4 a 8 fotos tuyas: cara visible, buena luz y distintos ángulos (frente, tres cuartos, medio cuerpo). Son privadas: solo se usan para generar.</p>
@@ -221,7 +228,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     </div>
 
     <!-- Agente: prueba sin WhatsApp + indicaciones del equipo -->
-    <div class="pane" data-pane="agente" hidden>
+    <div class="pane" data-pane="herramientas" data-sub="agente" hidden>
       <div class="agente">
         <section class="card chats agente__prueba">
           <div class="chats__conv">
@@ -252,7 +259,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       </div>
     </div>
 
-    <!-- Envíos, gasto y ajustes: control operativo -->
+    <!-- Control operativo: envíos, gasto y ajustes -->
     <div class="pane" data-pane="control" hidden>
       <section class="card">
         <div class="head"><h2>Seguimiento de envíos</h2><span class="muted small">Por tipo de mensaje: confirmación, calentamiento, recordatorios, enlace, invitación…</span></div>
@@ -709,17 +716,23 @@ const API = `${DB.url}/functions/v1/id-panel`;
 
     // ---- Pestañas
     let pestana = 'proxima';
+    let herramienta = 'imagenes'; // dentro de "Herramientas IA": imagenes | agente
+    try { herramienta = localStorage.getItem('id-panel-herramienta') === 'agente' ? 'agente' : 'imagenes'; } catch {}
     function abrirPestana(t: string) {
+      // Pestañas anteriores (guardadas en el navegador) que ahora viven en otra.
+      if (t === 'mensajes' || t === 'gasto') t = 'control';
+      if (t === 'imagenes' || t === 'agente') { herramienta = t; t = 'herramientas'; }
       pestana = t;
       document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === t));
-      document.querySelectorAll<HTMLElement>('.pane').forEach((p) => (p.hidden = p.dataset.pane !== t));
-      try { localStorage.setItem('id-panel-tab', t); } catch {}
+      document.querySelectorAll<HTMLElement>('.subtab').forEach((b) => b.classList.toggle('is-on', b.dataset.sub === herramienta));
+      document.querySelectorAll<HTMLElement>('.pane').forEach((p) => (p.hidden = p.dataset.pane !== t || (!!p.dataset.sub && p.dataset.sub !== herramienta)));
+      try { localStorage.setItem('id-panel-tab', t); localStorage.setItem('id-panel-herramienta', herramienta); } catch {}
       if (t === 'chats') cargarChats();
       if (t === 'anuncios') cargarAnuncios();
       if (t === 'control') cargarMensajes();
-      if (t === 'agente') cargarNotas();
-      if (t === 'imagenes') cargarImagenes();
+      if (t === 'herramientas') (herramienta === 'agente' ? cargarNotas : cargarImagenes)();
     }
+    document.querySelectorAll<HTMLElement>('.subtab').forEach((b) => b.addEventListener('click', () => { herramienta = b.dataset.sub!; abrirPestana('herramientas'); }));
     document.querySelectorAll<HTMLElement>('.tab').forEach((b) => b.addEventListener('click', () => abrirPestana(b.dataset.tab!)));
 
     // ---- Imágenes (id-imagenes: fotos de referencia, escenas, generación con KIE y galería)
@@ -810,7 +823,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         </figure>`).join('') || '<p class="muted small">Todavía no hay imágenes. Sube tus fotos y genera la primera.</p>';
       $('im-galeria').dataset.proxima = proxima;
       clearTimeout(sondeo);
-      if (imagenes.some((i) => i.estado === 'generando') && pestana === 'imagenes') sondeo = window.setTimeout(pintarGaleria, 6000);
+      if (imagenes.some((i) => i.estado === 'generando') && pestana === 'herramientas' && herramienta === 'imagenes') sondeo = window.setTimeout(pintarGaleria, 6000);
     }
     $('im-galeria').addEventListener('click', async (e) => {
       const t = e.target as HTMLElement;
@@ -1103,7 +1116,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       }</tbody>`;
     }
 
-    if (token) iniciar().then(() => { try { let t = localStorage.getItem('id-panel-tab'); if (t === 'mensajes' || t === 'gasto') t = 'control'; if (t && t !== 'proxima' && document.querySelector(`.tab[data-tab="${t}"]`)) abrirPestana(t); } catch {} }).catch(() => {});
+    if (token) iniciar().then(() => { try { const t = localStorage.getItem('id-panel-tab'); if (t && t !== 'proxima') abrirPestana(t); } catch {} }).catch(() => {});
   </script>
 
   <style is:global>
@@ -1154,6 +1167,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .tab { font: inherit; font-size: 14px; font-weight: 700; border: 0; background: none; color: var(--muted); padding: 9px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
     .tab.is-on { background: var(--navy); color: #fff; }
     .badge { background: var(--red); color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 7px; }
+    .subtabs { display: inline-flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px; width: fit-content; }
+    .subtab { font: inherit; font-size: 13px; font-weight: 700; border: 0; background: none; color: var(--muted); padding: 7px 16px; border-radius: 999px; cursor: pointer; }
+    .subtab.is-on { background: var(--navy, #0b3550); color: #fff; }
     .pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     tr.pasada td { color: var(--muted); }
     td.prob { min-width: 220px; max-width: 320px; font-size: 13px; }
