@@ -478,6 +478,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
     // ---- Mensajes de la semana (los manda id-envios; aquí: foto/video, adelanto y cómo va cada uno)
     // Textos aprobados por Meta (iguales a id-envios). {nombre}, {titulo} y {enlace} los pone el sistema; {adelanto} y {material} el equipo.
     const PASOS_SEMANA = [
+      // La confirmación no tiene día fijo: sale a cada persona 3 min después de registrarse en la landing (si no nos escribió).
+      { paso: 'confirmacion', desde: 0, alRegistrarse: true, nombre: 'Al registrarse · Confirmación (a los 3 min)', quien: 'Quien se registra en la landing y no nos escribió', boton: 'Confirmar mi lugar',
+        texto: 'Hola {nombre}, recibimos tu registro a la clase en vivo de Inmobiliarios Digitales:\n\n*{titulo}*\n📅 {fecha}, 7:00 pm (CDMX) por Google Meet\n\nToca el botón para confirmar tu lugar y aquí mismo te enviamos tu enlace de acceso.' },
       { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, nombre: 'Martes 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados',
         texto: 'Hola {nombre}, estamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {adelanto}.\n\nNos vemos el jueves a las 7:00 pm (CDMX).' },
       { paso: 'recordatorio_manana', desde: -23 * 60, nombre: 'Miércoles 8:00 pm · Ultimando detalles', media: 'miercoles', quien: 'Todos los registrados',
@@ -493,15 +496,16 @@ const API = `${DB.url}/functions/v1/id-panel`;
         texto: 'Ya estamos en vivo, {nombre}, y hay varios conectados. Todavía estás a tiempo de entrar:' },
       { paso: 'en_vivo_25', desde: 25, nombre: 'Jueves 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
         texto: 'Hola {nombre}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:' },
-    ] as { paso: string; desde: number; nombre: string; media?: string; quien: string; texto: string; boton?: string; sinMaterial?: string; botonSin?: string }[];
+    ] as { paso: string; desde: number; alRegistrarse?: boolean; nombre: string; media?: string; quien: string; texto: string; boton?: string; sinMaterial?: string; botonSin?: string }[];
     // Vista previa del mensaje: gris = lo pone el sistema; amarillo = lo personalizas tú (rojo si falta).
-    function vistaPrevia(p: (typeof PASOS_SEMANA)[number], v: { titulo: string; adelanto: string; material: string }) {
+    function vistaPrevia(p: (typeof PASOS_SEMANA)[number], v: { titulo: string; fecha?: string; adelanto: string; material: string }) {
       const sinMat = !!p.sinMaterial && !v.material.trim();
       const texto = sinMat ? p.sinMaterial! : p.texto;
       const boton = sinMat ? p.botonSin : p.boton;
       const pinta = (t: string) => esc(t)
         .replace(/\{nombre\}/g, '<span class="var var--auto" title="Lo pone el sistema">Laura</span>')
         .replace(/\{titulo\}/g, `<span class="var var--auto" title="Lo pone el sistema">${esc(v.titulo)}</span>`)
+        .replace(/\{fecha\}/g, `<span class="var var--auto" title="Lo pone el sistema">${esc(v.fecha ?? '')}</span>`)
         .replace(/\{enlace\}/g, '<span class="var var--auto" title="Su enlace personal">↗</span>')
         .replace(/\{adelanto\}/g, v.adelanto.trim() ? `<span class="var var--tuya">${esc(v.adelanto.trim())}</span>` : '<span class="var var--falta">falta el adelanto: así no se manda</span>')
         .replace(/\{material\}/g, `<span class="var var--tuya">${esc(v.material.trim())}</span>`)
@@ -547,8 +551,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
           : p.paso === 'recordatorio_manana' ? ` · <b>${r.botones?.aparto_material ?? 0}</b> "Sí, lo quiero" · <b>${r.botones?.pidio_aviso ?? 0}</b> "Sí, avísame"` : '';
         const estado = x
           ? `${x.pendientes ? `${x.pendientes} enviando · ` : ''}<b>${x.enviados}</b> enviados · ${x.entregados} entregados · ${x.leidos} leídos${x.omitidos ? ` · ${x.omitidos} no aplicaba` : ''}${x.fallidos ? ` · <b class="c-rd">${x.fallidos} fallidos</b>` : ''}${botones}`
+          : p.alRegistrarse ? 'Sale sola a cada registro · todavía no hay envíos para esta clase'
           : Date.now() < t ? `Programado · ${fHora(new Date(t).toISOString())}` : 'No se mandó';
-        return `<li class="${Date.now() >= t ? 'sec--hecho' : ''}">
+        return `<li class="${!p.alRegistrarse && Date.now() >= t ? 'sec--hecho' : ''}">
           <div class="sec__top"><div><span class="sec__cuando">${cuando}</span><h3>${nombre}</h3></div><span class="small muted">${p.quien}</span></div>
           <div class="sec__cuerpo">
             <div class="sec__izq">
@@ -557,7 +562,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
               ${p.paso === 'recordatorio_manana' ? campo('material', 'Material de la semana', 'Completa “En la clase voy a compartir …”. Si lo dejas vacío, se pregunta “¿Te aviso cuando empecemos?”.', r.sesion.material ?? '') : ''}
               ${p.media ? accionesMedia(p.media) : ''}
             </div>
-            <div class="wa">${p.media ? encabezado(p.media) : ''}<div class="wa__txt" data-prev="${p.paso}">${vistaPrevia(p, { titulo: secTitulo, adelanto: r.sesion.adelanto ?? '', material: r.sesion.material ?? '' })}</div></div>
+            <div class="wa">${p.media ? encabezado(p.media) : ''}<div class="wa__txt" data-prev="${p.paso}">${vistaPrevia(p, { titulo: secTitulo, fecha: new Date(secFecha + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()), adelanto: r.sesion.adelanto ?? '', material: r.sesion.material ?? '' })}</div></div>
           </div></li>`;
       }).join('')}</ol>
       <p class="muted small">Foto JPG o PNG hasta 5 MB, o video MP4 hasta 16 MB (15–20 s desde el cel caben). En iPhone: Ajustes → Cámara → Formatos → <b>Más compatible</b>. Si la persona nos escribió en las últimas 23 h le llega como mensaje normal; si no, como plantilla aprobada.</p>`;
