@@ -42,15 +42,15 @@ const API = `${DB.url}/functions/v1/id-panel`;
   <!-- Panel -->
   <main class="wrap dash" id="dash" hidden>
     <nav class="tabs" role="tablist" aria-label="Secciones del panel">
+      <!-- Orden: lo que pasa en tiempo real → operación diaria → control (envíos, gasto y ajustes) -->
       <button class="tab is-on" role="tab" data-tab="proxima">Próxima clase</button>
-      <button class="tab" role="tab" data-tab="semana">Mensajes de la semana</button>
-      <button class="tab" role="tab" data-tab="imagenes">Imágenes</button>
-      <button class="tab" role="tab" data-tab="clases">Todas las clases</button>
       <button class="tab" role="tab" data-tab="anuncios">Anuncios</button>
       <button class="tab" role="tab" data-tab="chats">Chats <span class="badge" id="b-chats" hidden></span></button>
+      <button class="tab" role="tab" data-tab="semana">Mensajes de la semana</button>
+      <button class="tab" role="tab" data-tab="imagenes">Imágenes</button>
       <button class="tab" role="tab" data-tab="agente">Agente</button>
-      <button class="tab" role="tab" data-tab="mensajes">Mensajes</button>
-      <button class="tab" role="tab" data-tab="gasto">Gasto y ajustes</button>
+      <button class="tab" role="tab" data-tab="clases">Todas las clases</button>
+      <button class="tab" role="tab" data-tab="control">Envíos, gasto y ajustes</button>
     </nav>
 
     <!-- Próxima clase: solo el webinar que viene, en gráficas -->
@@ -252,8 +252,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
       </div>
     </div>
 
-    <!-- Mensajes -->
-    <div class="pane" data-pane="mensajes" hidden>
+    <!-- Envíos, gasto y ajustes: control operativo -->
+    <div class="pane" data-pane="control" hidden>
       <section class="card">
         <div class="head"><h2>Seguimiento de envíos</h2><span class="muted small">Por tipo de mensaje: confirmación, calentamiento, recordatorios, enlace, invitación…</span></div>
         <div class="tablewrap"><table id="t-msg-tipos"></table></div>
@@ -263,10 +263,6 @@ const API = `${DB.url}/functions/v1/id-panel`;
         <div class="head"><h2>Últimos envíos</h2></div>
         <div class="tablewrap"><table id="t-msg-log"></table></div>
       </section>
-    </div>
-
-    <!-- Gasto y ajustes -->
-    <div class="pane" data-pane="gasto" hidden>
       <section class="card">
         <div class="head"><h2>Gasto</h2><span class="muted small">Lo que suponemos, lo que reporta Meta y lo facturado.</span></div>
         <div class="tablewrap"><table id="t-gasto"></table></div>
@@ -720,7 +716,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       try { localStorage.setItem('id-panel-tab', t); } catch {}
       if (t === 'chats') cargarChats();
       if (t === 'anuncios') cargarAnuncios();
-      if (t === 'mensajes') cargarMensajes();
+      if (t === 'control') cargarMensajes();
       if (t === 'agente') cargarNotas();
       if (t === 'imagenes') cargarImagenes();
     }
@@ -1107,7 +1103,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       }</tbody>`;
     }
 
-    if (token) iniciar().then(() => { try { const t = localStorage.getItem('id-panel-tab'); if (t && t !== 'proxima') abrirPestana(t); } catch {} }).catch(() => {});
+    if (token) iniciar().then(() => { try { let t = localStorage.getItem('id-panel-tab'); if (t === 'mensajes' || t === 'gasto') t = 'control'; if (t && t !== 'proxima' && document.querySelector(`.tab[data-tab="${t}"]`)) abrirPestana(t); } catch {} }).catch(() => {});
   </script>
 
   <style is:global>
