@@ -8,6 +8,7 @@
 // Autenticación con Google: cuenta de servicio con delegación de dominio (secreto GOOGLE_SA_KEY = JSON completo).
 // Permisos delegados: calendar.events, meetings.space.created, meetings.space.readonly.
 // Se invoca por pg_cron (diario 9 am CDMX) o desde el panel; exige x-cron-secret = Vault `id_cron`.
+// Si la clase ya tiene sala y evento, sincroniza el título y la descripción del evento con el tema actual del sitio.
 
 import postgres from 'npm:postgres@3';
 
@@ -80,19 +81,35 @@ async function crearSala(token: string, existente?: string) {
   return { name: j.name as string, uri: j.meetingUri as string, nota: errores.length ? `${nota} — ${errores.join(' | ')}` : nota };
 }
 
+const datosEvento = (c: any, uri: string) => ({
+  summary: `Clase en vivo · Inmobiliarios Digitales: ${c.titulo}`,
+  description: `Sala: ${uri}\n\nPágina de la clase: ${SITIO}/clases/${c.slug}\n\nLos registrados entran con su enlace personal (inmobiliariosdigitales.com/clase?t=…), que redirige a esta sala y deja registro de asistencia.`,
+  source: { title: 'Inmobiliarios Digitales', url: `${SITIO}/clases/${c.slug}` },
+});
+
+// Mantiene el evento al día si el tema de la clase cambia (p. ej. al reprogramar temas).
+async function actualizarEvento(token: string, organizador: string, eventoId: string, c: any, uri: string) {
+  const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(organizador)}/events/${encodeURIComponent(eventoId)}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(datosEvento(c, uri)),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(`calendar: ${j.error?.message ?? r.status}`);
+  return j.summary as string;
+}
+
 async function crearEvento(token: string, organizador: string, c: any, uri: string) {
   const inicio = new Date(c.inicio), fin = new Date(inicio.getTime() + 75 * 60000);
   const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(organizador)}/events`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      summary: `Clase en vivo · Inmobiliarios Digitales: ${c.titulo}`,
-      description: `Sala: ${uri}\n\nPágina de la clase: ${SITIO}/clases/${c.slug}\n\nLos registrados entran con su enlace personal (inmobiliariosdigitales.com/clase?t=…), que redirige a esta sala y deja registro de asistencia.`,
+      ...datosEvento(c, uri),
       location: uri,
       start: { dateTime: inicio.toISOString(), timeZone: 'America/Mexico_City' },
       end: { dateTime: fin.toISOString(), timeZone: 'America/Mexico_City' },
       reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }, { method: 'popup', minutes: 10 }] },
-      source: { title: 'Inmobiliarios Digitales', url: `${SITIO}/clases/${c.slug}` },
     }),
   });
   const j = await r.json();
@@ -118,9 +135,17 @@ Deno.serve(async (req) => {
   for (const c of clases) {
     // Primero asegura la fila (insert) y luego la lee: en una sola consulta la fila nueva no es visible.
     const [{ id }] = await sql`select comunidad.asegura_sesion(${c.fecha}::date, ${c.slug}, ${c.titulo}) as id`;
-    const [ses] = await sql`select id, meet_url, google_space from comunidad.sesiones where id = ${id}`;
+    const [ses] = await sql`select id, meet_url, google_space, google_event_id from comunidad.sesiones where id = ${id}`;
     if (ses.google_space && ses.meet_url) {
-      if (!reconfigurar) { resultados.push({ fecha: c.fecha, estado: 'ya_tenia', meet_url: ses.meet_url }); continue; }
+      if (!reconfigurar) {
+        let evento: string | null = null;
+        if (ses.google_event_id) {
+          try { token ??= await tokenGoogle(organizador); evento = await actualizarEvento(token, organizador, ses.google_event_id, c, ses.meet_url); }
+          catch (e) { evento = `error: ${(e as Error).message}`; }
+        }
+        resultados.push({ fecha: c.fecha, estado: 'ya_tenia', meet_url: ses.meet_url, evento });
+        continue;
+      }
       try {
         token ??= await tokenGoogle(organizador);
         const sala = await crearSala(token, ses.google_space);
