@@ -95,9 +95,15 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 - Lecciones con la API de Meta: el MCP no permite un anuncio con dos formatos (1:1 + 9:16) → las 9:16 van en la biblioteca y se asignan en "Personalizar por ubicación". El token no tiene acceso al número de WhatsApp (#4017029): los anuncios de WhatsApp se crean con `wamo_whatsapp_identity_spec` 1289473294251099 y Rodrigo elige Instagram en el Administrador; si se cambia el número en el conjunto, Meta vacía los anuncios. No reemplazar anuncios dentro de un borrador (los marcados como eliminados no se pueden descartar): mejor descartar todo y recrear.
 - EE. UU.: lada +1 en el registro (se preselecciona por zona horaria, por país porque Rep. Dominicana comparte +1), banderas en el portal y horario en el agente.
 
+## Estado al 12 oct
+- **Campaña:** los 8 anuncios siguen en revisión extendida de Meta (5-7 días hábiles). Ya sin EE. UU. ni Puerto Rico; la causa probable es de cuenta (se quitó una tarjeta el 10-oct antes de lanzar). Rodrigo validó pago y calidad y decidió esperar. No editar la campaña mientras está en revisión. Plan B: duplicar el conjunto de landing en otra cuenta sana.
+- **Landing clase 15:** problema → oportunidad → resultado; sin mencionar que es la "primera" clase. Horarios por país ordenados por hora.
+- **Panel:** pestañas Próxima clase → Anuncios → Chats → Mensajes de la semana → Herramientas IA (Imágenes + Agente) → Todas las clases → Control operativo (envíos, gasto, facturas, Meet). La confirmación de 3 min aparece como primer paso en Mensajes de la semana.
+- **Redes FB/IG:** Rodrigo borra las publicaciones viejas (2022). El contenido nuevo se programará con Zernio (`POST /v1/posts`): página de Facebook conectada; falta conectar Instagram aparte (Facebook Login). Costo: 2 cuentas sociales gratis, después US$6/mes c/u.
+
 ## Pendientes inmediatos
 - [ ] Adelanto de la clase del 15 y foto del martes (Rodrigo, panel → Mensajes de la semana); material antes del miércoles 8 pm.
-- [ ] Revisar datos de la campaña a las 48 h (costo por registro y por calificado por canal y por anuncio; desglose por país).
+- [ ] Esperar aprobación de Meta; luego revisar datos a las 48 h (costo por registro y por calificado por canal y por anuncio; desglose por país).
 - [ ] Videos de Rodrigo: se agregan como anuncios nuevos en los mismos conjuntos.
 - [ ] Clase del 29 oct en `src/content/clases/` (regla: siempre 2 futuras).
 - [ ] Nombre visible del WhatsApp: sigue "Coparmex Hidalgo" (en revisión).
@@ -119,3 +125,5 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 - El registro de Rodrigo (+52 771 117 5923, roocanseco@gmail.com) se queda a propósito: recibe todo lo que se manda a los registrados.
 - Admin del panel: `rodrigo@canseco.mx` (tabla `comunidad.admins`).
 - **Pendientes menores:** correo del perfil de WhatsApp (clases@ no recibe); agregar redes sociales al schema cuando la comunidad tenga las suyas; consolidar `agente_notas` en las INSTRUCCIONES de `wa-agente` de vez en cuando.
+
+- [ ] Conectar Instagram en Zernio y armar calendario de posts (6-9 fundacionales + 3-4 por semana).
