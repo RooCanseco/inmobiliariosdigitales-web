@@ -101,6 +101,12 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 - **Panel:** pestañas Próxima clase → Anuncios → Chats → Mensajes de la semana → Herramientas IA (Imágenes + Agente) → Todas las clases → Control operativo (envíos, gasto, facturas, Meet). La confirmación de 3 min aparece como primer paso en Mensajes de la semana.
 - **Redes FB/IG:** Rodrigo borra las publicaciones viejas (2022). El contenido nuevo se programará con Zernio (`POST /v1/posts`): página de Facebook conectada; falta conectar Instagram aparte (Facebook Login). Costo: 2 cuentas sociales gratis, después US$6/mes c/u.
 
+## Calendario de clases (14 oct)
+- "Un agente de IA en tu WhatsApp" se repite cada jueves de octubre: 15, 22 y 29 (archivos `2026-10-22-agente-de-ia-en-tu-whatsapp-22-oct.md`, etc.; la fecha va en el slug para no repetir direcciones).
+- "Más leads no es más ventas" cada jueves de noviembre: 5, 12, 19 y 26 (`…-5-nov.md`, etc.). Se quitó el texto de "segunda clase de la serie".
+- Anuncios evergreen: sin fecha, solo "Clase gratis en vivo · Jueves · 7 pm 🇲🇽" (imágenes en `public/anuncios/v3/`). El panel también pone ese pie por defecto.
+- La sesión del 22 en la base ya tiene el tema nuevo; su evento de Google Calendar conserva el título viejo ("Más leads…"): cambiarlo a mano. El adelanto del 22 se vació (era del otro tema).
+
 ## Pendientes inmediatos
 - [ ] Adelanto de la clase del 15 y foto del martes (Rodrigo, panel → Mensajes de la semana); material antes del miércoles 8 pm.
 - [ ] Esperar aprobación de Meta; luego revisar datos a las 48 h (costo por registro y por calificado por canal y por anuncio; desglose por país).
