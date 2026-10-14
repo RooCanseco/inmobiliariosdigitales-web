@@ -861,10 +861,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
       if (!img) return;
       adImagen = img;
       llenarAngulo();
-      const f = pxFecha ? new Date(pxFecha + 'T12:00:00') : null;
-            // La clase es para toda LATAM: horas agrupadas con banderas (México primero, hora centro).
-      ($('ad-pie1') as HTMLInputElement).value = f ? `Clase gratis en vivo · ${f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase()).replace('.', '')}` : 'Clase gratis en vivo';
-      ($('ad-pie2') as HTMLInputElement).value = '🇲🇽 7 pm · 🇨🇴🇵🇪 8 pm · 🇩🇴🇵🇷 9 pm · 🇦🇷🇨🇱 10 pm · 🇺🇸 desde 6 pm';
+      // Anuncios evergreen: sin fecha, solo el día y la hora (las autorizaciones de Meta pueden tardar).
+      ($('ad-pie1') as HTMLInputElement).value = 'Clase gratis en vivo · Jueves · 7 pm 🇲🇽';
+      ($('ad-pie2') as HTMLInputElement).value = '';
       $('ad-msg').textContent = '';
       $('im-modal').hidden = false;
       pintarAnuncio();
