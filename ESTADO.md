@@ -133,3 +133,12 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 - **Pendientes menores:** correo del perfil de WhatsApp (clases@ no recibe); agregar redes sociales al schema cuando la comunidad tenga las suyas; consolidar `agente_notas` en las INSTRUCCIONES de `wa-agente` de vez en cuando.
 
 - [ ] Conectar Instagram en Zernio y armar calendario de posts (6-9 fundacionales + 3-4 por semana).
+
+## Campaña evergreen "Clase jueves" (14 oct)
+- Borrador en Meta: campaña `Inmobiliarios Digitales · Clase jueves` (120249912755840498), sin fecha de fin, ABO $500/día por conjunto.
+  - Landing · LATAM + USA (120249912756800498): registro en la página (píxel 1072733798916261, COMPLETE_REGISTRATION).
+  - WhatsApp · LATAM + USA (120249912757050498): conversaciones. Aviso 4017029 (sin acceso al número por API): se quita eligiendo Instagram en Ads Manager.
+  - 8 países + US, 30–60, español. 8 anuncios `*-v4` / `*-wa-v4` con imágenes 1:1 de `/anuncios/v4/`; las 9:16 están en la biblioteca ("v4 …-9x16").
+- Anuncios v4, optimizados para EE. UU. (evitar que Meta los lea como vivienda/crédito): chat sin "crédito hipotecario" (precio de 3 recámaras / "si me alcanza"), Carrasco 9 sin precios ni "casas" (81 prospectos · 9 citas · 2 cierres), y "para desarrolladores, inmobiliarias y asesores" en todos los textos.
+- La campaña "Clase 15 oct" (120249816737960498) sigue en revisión sin gasto; apagarla al publicar la nueva (termina sola el 15 oct 6 pm).
+- `id-salas` ahora sincroniza título y descripción del evento de Calendar con el tema del sitio (evento del 22 ya renombrado).
