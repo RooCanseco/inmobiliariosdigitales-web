@@ -5,6 +5,8 @@
 //
 // Reintento: pg_cron `wa-reintento` cada 5 min. Sandbox: id-panel con { prueba }. Ambos con x-cron-secret = Vault `id_cron`.
 // Indicaciones del equipo: comunidad.agente_notas activas, se agregan al contexto de cada turno.
+// Encendido: ajuste `agente_activo` = 'si' en comunidad.ajustes. Apagado, guarda lo que llega (queda "nuevo" en el panel)
+// pero no llama a Claude ni contesta: así no se gasta saldo en respuestas que no salen.
 // Secretos (Supabase → Edge Functions → Secrets):
 //   ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID, ZERNIO_WEBHOOK_SECRET, ANTHROPIC_API_KEY
 // SUPABASE_DB_URL lo pone Supabase automáticamente.
@@ -353,6 +355,8 @@ async function probar(p: { id?: string; texto: string; persona?: string }) {
 }
 
 async function atender(whatsapp: string) {
+  const [activo] = await sql`select valor from comunidad.ajustes where clave = 'agente_activo'`;
+  if (activo?.valor !== 'si') return;
   const [conv] = await sql`select * from comunidad.conversaciones where whatsapp = ${whatsapp}`;
   if (!conv || conv.pausado) return;
 
