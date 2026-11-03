@@ -367,6 +367,8 @@ async function conversar(historial: any[], contexto: string, texto: string, ejec
       tools: HERRAMIENTAS,
       messages: historial,
     } as any);
+    // Consumo por llamada (logs de la función): permite ver si el caché está leyendo (cache_read_input_tokens).
+    console.log('[wa-agente] uso', JSON.stringify(r.usage));
     historial.push({ role: 'assistant', content: r.content as any });
     if (r.stop_reason === 'tool_use') {
       const resultados: Anthropic.Beta.BetaToolResultBlockParam[] = [];
