@@ -602,6 +602,37 @@ async function atender(whatsapp: string) {
   }
 }
 
+// Mensaje que salió del número sin pasar por el agente ni por el panel (celular con WhatsApp Business o bandeja de Zernio):
+// entró una persona del equipo. Se pausa el agente en ese chat, lo pendiente queda atendido y el mensaje se guarda como
+// del equipo; al reanudar, el agente recibe ese resumen una sola vez (ver `enPausa` en atender).
+const AUTOMATICOS = ['api', 'broadcast', 'sequence', 'workflow', 'comment_automation', 'bulk-api'];
+async function mensajeSaliente(cuerpo: any) {
+  const m = cuerpo.message ?? {};
+  if (m.direction !== 'outgoing' || AUTOMATICOS.includes(m.sentVia)) return;
+  const numero = cuerpo.conversation?.participantId ?? cuerpo.conversation?.participantUsername;
+  if (!numero) return;
+  const [n] = await sql`select comunidad.normaliza_whatsapp(${numero}) as wa`;
+  const whatsapp = n.wa as string | null;
+  if (!whatsapp) return;
+  // Por si Zernio no marca como `api` lo que mandan el agente o el panel: si ya lo registramos, es nuestro.
+  await new Promise((r) => setTimeout(r, 5000));
+  const texto = String(m.text ?? '').trim() || '[Mensaje con archivo]';
+  const [nuestro] = await sql`select 1 from comunidad.mensajes where whatsapp = ${whatsapp}
+    and (proveedor_id = ${m.id ?? ''} or (texto = ${texto} and enviado_en > now() - interval '3 minutes')) limit 1`;
+  if (nuestro) return;
+  const [antes] = await sql`select pausado from comunidad.conversaciones where whatsapp = ${whatsapp}`;
+  await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, pausado) values (${whatsapp}, ${m.conversationId ?? cuerpo.conversation?.id ?? null}, true)
+    on conflict (whatsapp) do update set pausado = true, actualizado_en = now()`;
+  await sql`update comunidad.entrantes set procesado = true where whatsapp = ${whatsapp} and not procesado`;
+  await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, proveedor_id, estado, enviado_en, texto, autor)
+    values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), ${whatsapp}, 'whatsapp', 'service', 'servicio', 0.0085,
+            ${m.id ?? null}, 'enviado', ${m.sentAt ?? new Date().toISOString()}, ${texto}, 'persona')`;
+  if (!antes?.pausado) {
+    await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
+              values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'humano_tomo', ${sql.json({ whatsapp, desde: m.source ?? m.sentVia ?? 'desconocido' })})`;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Webhook
 
@@ -640,10 +671,15 @@ Deno.serve(async (req) => {
   let cuerpo: Record<string, unknown>;
   try { cuerpo = JSON.parse(crudo); } catch { return new Response('ok'); }
   const evento = String(cuerpo.event ?? '');
-  if (evento && !evento.includes('message.received')) return Response.json({ ok: true, ignorado: evento });
+  if (evento && !/message\.(received|sent)/.test(evento)) return Response.json({ ok: true, ignorado: evento });
   // Solo el número de Inmobiliarios Digitales: lo de otras cuentas de Zernio (p. ej. Tulipanes) ni se guarda.
   const cuenta = (cuerpo.account as any)?.accountId ?? (cuerpo.account as any)?.id;
   if (!cuenta || cuenta !== Deno.env.get('ZERNIO_ACCOUNT_ID')) return Response.json({ ok: true, otraCuenta: cuenta ?? null });
+  if (evento.includes('message.sent')) {
+    // @ts-ignore EdgeRuntime existe en Supabase
+    EdgeRuntime.waitUntil(mensajeSaliente(cuerpo).catch((e) => console.error('[wa-agente] saliente', (e as Error).message)));
+    return Response.json({ ok: true });
+  }
 
   const numero = hurgar(cuerpo, ['participantId', 'from', 'phone', 'waId']);
   if (!numero) return Response.json({ ok: true, sinNumero: true });
@@ -681,7 +717,7 @@ Deno.serve(async (req) => {
     await new Promise((r) => setTimeout(r, ESPERA_MS));
     const [nuevo] = await sql`select 1 from comunidad.entrantes where whatsapp = ${whatsapp} and id > ${mio.id} limit 1`;
     if (nuevo) return; // llegó otro mensaje después: ese turno contesta todo junto
-    try { await atender(whatsapp); } catch (e) { console.error('[wa-agente]', (e as Error).message); }
+    try { await atender(whatsapp); } catch (e) { console.error('[wa-agente] ', (e as Error).message); }
   })());
   return Response.json({ ok: true });
 });
