@@ -11,7 +11,8 @@
 // procesa lo que llega a ZERNIO_ACCOUNT_ID. Lo demás se descarta antes de guardarlo (en oct-2026 se gastaron ~US$100
 // leyendo con Claude los pedidos de comida).
 // Costo: caché automático sobre la conversación, contexto que no se repite y tope de historial (se reinicia con un resumen).
-// Sin saldo: ajuste `agente_sin_saldo` (fecha); se avisa una vez (evento `agente_sin_saldo`) y el reintento espera 1 h.
+// Sin saldo o al tope de gasto del workspace: ajuste `agente_sin_saldo` (fecha); se avisa una vez (evento
+// `agente_sin_saldo`) y el reintento espera 1 h.
 // Secretos (Supabase → Edge Functions → Secrets):
 //   ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID, ZERNIO_WEBHOOK_SECRET, ANTHROPIC_API_KEY
 // SUPABASE_DB_URL lo pone Supabase automáticamente.
@@ -334,7 +335,9 @@ function sinRespuestaSeguidas(historial: any[]) {
   return n;
 }
 
-const esSinSaldo = (e: unknown) => /credit balance/i.test((e as Error)?.message ?? '');
+// Sin saldo en la organización ("credit balance is too low") o tope de gasto del workspace ("reached your specified
+// … API usage limits"): se trata igual, se avisa una vez y se espera.
+const esSinSaldo = (e: unknown) => /credit balance|usage limit/i.test((e as Error)?.message ?? '');
 
 // Un turno del agente. El historial solo crece (Sonnet/Haiku 5.5 rechazan turnos anteriores modificados): el contexto que
 // cambia entra como mensaje de sistema nuevo y las instrucciones fijas van en `system`. `ejecutor` decide qué hacen
