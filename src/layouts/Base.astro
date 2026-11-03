@@ -160,6 +160,14 @@ const graph = [
         const u: Record<string, string> = {};
         claves.forEach((k) => { const v = q.get(k); if (v) u[k] = v.slice(0, 200); });
         if (Object.keys(u).length) localStorage.setItem('id_utm', JSON.stringify({ u, t: Date.now(), landing: location.pathname }));
+        // Primera visita (30 días): de qué sitio venía y en qué página entró, aunque el enlace no traiga UTM
+        // (p. ej. desde rodrigocanseco.com, canseco.mx o un enlace compartido).
+        const o = JSON.parse(localStorage.getItem('id_origen') || 'null');
+        if (!o || Date.now() - o.t > 30 * 86400000) {
+          let ref = '';
+          try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h.replace(/^www\./, ''); } catch {}
+          localStorage.setItem('id_origen', JSON.stringify({ ref: ref || 'directo', entrada: location.pathname, t: Date.now() }));
+        }
       } catch {}
       let temas = {};
       try { temas = JSON.parse(document.getElementById('temas')?.textContent || '{}'); } catch {}

@@ -126,8 +126,11 @@ Deno.serve(async (req) => {
 
   const [org] = await sql`select valor from comunidad.ajustes where clave = 'organizador_meet'`;
   const organizador = org?.valor ?? 'rodrigo@canseco.mx';
+  // `pasada` de clases.json se calcula al publicar el sitio y se queda viejo: la vigencia se calcula aquí con la fecha
+  // de hoy en CDMX (por eso la clase del 29-oct-2026 se quedó sin sala: tomaba siempre las del 15 y el 22).
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
   const clases = ((await (await fetch(`${SITIO}/clases.json`)).json()).clases as any[])
-    .filter((c) => !c.pasada && (!solo || c.fecha === solo))
+    .filter((c) => c.fecha >= hoy && (!solo || c.fecha === solo))
     .slice(0, solo ? 1 : 2);
 
   const resultados: unknown[] = [];

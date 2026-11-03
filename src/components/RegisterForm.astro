@@ -98,6 +98,10 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       } catch {}
     }
     utm.landing = location.pathname;
+    try {
+      const o = JSON.parse(localStorage.getItem('id_origen') || 'null');
+      if (o) { utm.referrer = o.ref; utm.entrada = o.entrada; }
+    } catch {}
     const eventId = crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2);
     const body = {
       nombre: String(data.get('nombre') ?? '').trim(),

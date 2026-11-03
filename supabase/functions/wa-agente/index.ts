@@ -86,6 +86,9 @@ async function responder(conversacionId: string, texto: string) {
   return { ok: r.ok, status: r.status, id, detalle: r.ok ? null : cuerpo.slice(0, 300) };
 }
 
+// `pasada` de clases.json se calcula al publicar el sitio y se queda viejo: la vigencia va por la fecha de hoy en CDMX.
+const vigente = (c: any) => c.fecha >= new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+
 let clasesCache: { t: number; data: any } | null = null;
 async function clases() {
   if (clasesCache && Date.now() - clasesCache.t < 10 * 60_000) return clasesCache.data;
@@ -175,7 +178,7 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
   if (nombre === 'registrar_en_clase') {
     const data = await clases();
     const clase = (data.clases as any[]).find((c) => c.fecha === input.fecha);
-    if (!clase || clase.pasada) return { ok: false, error: 'Esa fecha no tiene clase disponible. Usa la próxima clase de la lista.' };
+    if (!clase || !vigente(clase)) return { ok: false, error: 'Esa fecha no tiene clase disponible. Usa la próxima clase de la lista.' };
     const [fila] = await sql`select public.id_wa_registrar(${sql.json({
       nombre: input.nombre, correo: input.correo, perfil: input.perfil, pauta: input.pauta,
       whatsapp: ctx.whatsapp, fecha: clase.fecha, clase: clase.slug, titulo: clase.titulo,
@@ -297,7 +300,7 @@ ${registrada}
 ${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
 
 Clases (usa solo esta información):
-${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url, registro: registroAbierto(fecha) })), null, 1)}
+${JSON.stringify((data.clases as any[]).filter(vigente).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url, registro: registroAbierto(fecha) })), null, 1)}
 Solo se registra en la clase con "registro": "abierto" (la de esta semana). Si preguntan por otra, cuéntales de qué trata y que su registro abre el viernes indicado.${await indicaciones()}`;
 }
 
@@ -392,7 +395,7 @@ async function probar(p: { id?: string; texto: string; persona?: string }) {
     : await sql`insert into comunidad.agente_pruebas (persona) values (${persona}) returning *`;
   if (!fila) return { ok: false, error: 'prueba' };
   const data = await clases();
-  const prox = (data.clases as any[]).find((c) => !c.pasada);
+  const prox = (data.clases as any[]).find(vigente);
   const enlace = `${SITIO}/clase?t=5f3a9c1e7b2d4a60`; // enlace de muestra: la prueba responde igual que el registro real
   const registrada = fila.persona === 'registrada' && prox
     ? `Esta persona YA está registrada como "Persona de prueba" en: ${prox.fecha} (${prox.titulo}). Su enlace personal es ${enlace} y para agregarla a su calendario: ${SITIO}/agendar?f=${prox.fecha}&t=5f3a9c1e7b2d4a60. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); el sistema le manda después la pregunta sobre su reto.`
@@ -455,9 +458,10 @@ async function atender(whatsapp: string) {
   }
   const nuevos = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
 
-  // Candado: el número también es el de la Expo Bienes Raíces (COPARMEX Hidalgo). No contestar automáticamente a
-  // contactos de la Expo que no tienen que ver con la comunidad (saludos, cadenas, imágenes), ni a imágenes/audios sueltos
-  // fuera de una plática activa. El chat queda en el panel para que una persona decida.
+  // Candado: el número también es el de la Expo Bienes Raíces (COPARMEX Hidalgo). A un contacto de la Expo que no está
+  // registrado en la comunidad nunca se le contesta nada de Inmobiliarios Digitales (decisión de Rodrigo, 3-nov), salvo que
+  // haya llegado por un anuncio de la comunidad. Tampoco a imágenes/audios sueltos fuera de una plática activa.
+  // El chat queda en el panel para que una persona decida.
   const soloMedia = pendientes.every((p) => String(p.texto).startsWith('[La persona envió'));
   const ultimos10 = whatsapp.replace(/\D/g, '').slice(-10);
   const [quien] = await sql`select
@@ -466,9 +470,8 @@ async function atender(whatsapp: string) {
         or exists (select 1 from public.guia_leads where right(regexp_replace(whatsapp, '[^0-9]', '', 'g'), 10) = ${ultimos10})) as de_expo,
       exists (select 1 from comunidad.mensajes where whatsapp = ${whatsapp} and autor in ('agente', 'sistema', 'persona')
                  and enviado_en > now() - interval '24 hours') as charla_activa`;
-  const temaComunidad = /clase|comunidad|regist|inscrib|webinar|inmobiliarios digitales|agente de ia|curso|taller|enlace|link|confirm/i.test(nuevos);
   const silencio = soloMedia && !quien.charla_activa ? 'solo_imagen_o_audio'
-    : quien.de_expo && !quien.en_comunidad && !conv.ctwa_clid && !conv.referral && !temaComunidad && !(conv.historial ?? []).length ? 'contacto_expo'
+    : quien.de_expo && !quien.en_comunidad && !conv.ctwa_clid && !conv.referral ? 'contacto_expo'
     : null;
   if (silencio) {
     await sql`update comunidad.conversaciones set agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
