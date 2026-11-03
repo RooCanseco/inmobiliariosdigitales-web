@@ -458,21 +458,12 @@ async function atender(whatsapp: string) {
   }
   const nuevos = pendientes.sort((a, b) => +a.recibido_en - +b.recibido_en).map((p) => p.texto).join('\n');
 
-  // Candado: el número también es el de la Expo Bienes Raíces (COPARMEX Hidalgo). A un contacto de la Expo que no está
-  // registrado en la comunidad nunca se le contesta nada de Inmobiliarios Digitales (decisión de Rodrigo, 3-nov), salvo que
-  // haya llegado por un anuncio de la comunidad. Tampoco a imágenes/audios sueltos fuera de una plática activa.
-  // El chat queda en el panel para que una persona decida.
+  // A este punto solo llegan registrados o quien vino por un anuncio (ver el filtro del webhook). Imágenes/audios sueltos
+  // fuera de una plática activa no se contestan: el chat queda en el panel para que una persona decida.
   const soloMedia = pendientes.every((p) => String(p.texto).startsWith('[La persona envió'));
-  const ultimos10 = whatsapp.replace(/\D/g, '').slice(-10);
-  const [quien] = await sql`select
-      exists (select 1 from comunidad.contactos where whatsapp = ${whatsapp}) as en_comunidad,
-      (exists (select 1 from public.registros where right(regexp_replace(whatsapp, '[^0-9]', '', 'g'), 10) = ${ultimos10})
-        or exists (select 1 from public.guia_leads where right(regexp_replace(whatsapp, '[^0-9]', '', 'g'), 10) = ${ultimos10})) as de_expo,
-      exists (select 1 from comunidad.mensajes where whatsapp = ${whatsapp} and autor in ('agente', 'sistema', 'persona')
+  const [quien] = await sql`select exists (select 1 from comunidad.mensajes where whatsapp = ${whatsapp} and autor in ('agente', 'sistema', 'persona')
                  and enviado_en > now() - interval '24 hours') as charla_activa`;
-  const silencio = soloMedia && !quien.charla_activa ? 'solo_imagen_o_audio'
-    : quien.de_expo && !quien.en_comunidad && !conv.ctwa_clid && !conv.referral ? 'contacto_expo'
-    : null;
+  const silencio = soloMedia && !quien.charla_activa ? 'solo_imagen_o_audio' : null;
   if (silencio) {
     await sql`update comunidad.conversaciones set agente_visto_en = now(), actualizado_en = now() where whatsapp = ${whatsapp}`;
     await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
@@ -612,6 +603,14 @@ async function atender(whatsapp: string) {
 // entró una persona del equipo. Se pausa el agente en ese chat, lo pendiente queda atendido y el mensaje se guarda como
 // del equipo; al reanudar, el agente recibe ese resumen una sola vez (ver `enPausa` en atender).
 const AUTOMATICOS = ['api', 'broadcast', 'sequence', 'workflow', 'comment_automation', 'bulk-api'];
+
+/** Registrado en la comunidad, o ya llegó alguna vez por un anuncio de Inmobiliarios Digitales. */
+async function esDelSistema(whatsapp: string) {
+  const [r] = await sql`select exists (select 1 from comunidad.contactos where whatsapp = ${whatsapp})
+    or exists (select 1 from comunidad.conversaciones where whatsapp = ${whatsapp} and (ctwa_clid is not null or referral is not null)) as si`;
+  return r.si as boolean;
+}
+
 async function mensajeSaliente(cuerpo: any) {
   const m = cuerpo.message ?? {};
   if (m.direction !== 'outgoing' || AUTOMATICOS.includes(m.sentVia)) return;
@@ -619,7 +618,7 @@ async function mensajeSaliente(cuerpo: any) {
   if (!numero) return;
   const [n] = await sql`select comunidad.normaliza_whatsapp(${numero}) as wa`;
   const whatsapp = n.wa as string | null;
-  if (!whatsapp) return;
+  if (!whatsapp || !(await esDelSistema(whatsapp))) return; // chats fuera del sistema (Expo, desconocidos): nada
   // Por si Zernio no marca como `api` lo que mandan el agente o el panel: si ya lo registramos, es nuestro.
   await new Promise((r) => setTimeout(r, 5000));
   const texto = String(m.text ?? '').trim() || '[Mensaje con archivo]';
@@ -702,6 +701,11 @@ Deno.serve(async (req) => {
   // Botón de un mensaje interactivo (p. ej. "Ahí estaré"): llega como título o como su id.
   if (!texto) texto = hurgar(cuerpo.message as unknown, ['title', 'interactiveTitle', 'interactiveId', 'payload']) ?? '';
   if (!texto) texto = '[La persona envió un audio, imagen o archivo. Pídele amablemente que lo escriba en texto.]';
+
+  // Solo entra al sistema quien está registrado en la comunidad o llega por un anuncio de Inmobiliarios Digitales (ahora o
+  // antes). El número también es el de la Expo (COPARMEX Hidalgo): sus contactos y los desconocidos ni se guardan ni
+  // aparecen en el panel, y el agente no les contesta (decisión de Rodrigo, 3-nov-2026). Se atienden desde el WhatsApp.
+  if (!ctwaClid && !referral && !(await esDelSistema(whatsapp))) return Response.json({ ok: true, fueraDelSistema: true });
 
   await sql`insert into comunidad.conversaciones (whatsapp, conversacion_id, nombre_perfil, ctwa_clid, entrada_anuncio_en, referral)
     values (${whatsapp}, ${conversacionId}, ${nombre}, ${ctwaClid}, ${ctwaClid ? new Date() : null}, ${referral ? sql.json(referral) : null})
