@@ -7,6 +7,11 @@
 // Indicaciones del equipo: comunidad.agente_notas activas, se agregan al contexto de cada turno.
 // Encendido: ajuste `agente_activo` = 'si' en comunidad.ajustes. Apagado, guarda lo que llega (queda "nuevo" en el panel)
 // pero no llama a Claude ni contesta: así no se gasta saldo en respuestas que no salen.
+// Cuenta: Zernio manda aquí los mensajes de todas las cuentas conectadas (también el WhatsApp de Tulipanes); solo se
+// procesa lo que llega a ZERNIO_ACCOUNT_ID. Lo demás se descarta antes de guardarlo (en oct-2026 se gastaron ~US$100
+// leyendo con Claude los pedidos de comida).
+// Costo: caché automático sobre la conversación, contexto que no se repite y tope de historial (se reinicia con un resumen).
+// Sin saldo: ajuste `agente_sin_saldo` (fecha); se avisa una vez (evento `agente_sin_saldo`) y el reintento espera 1 h.
 // Secretos (Supabase → Edge Functions → Secrets):
 //   ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID, ZERNIO_WEBHOOK_SECRET, ANTHROPIC_API_KEY
 // SUPABASE_DB_URL lo pone Supabase automáticamente.
@@ -18,6 +23,9 @@ const ZERNIO = 'https://zernio.com/api/v1';
 const SITIO = 'https://inmobiliariosdigitales.com';
 const MODELO = 'claude-sonnet-5-5'; // Sonnet 5.5: sigue mejor las instrucciones; Haiku 5.5 (más barato) se puede reevaluar en la prueba del panel
 const ESPERA_MS = 7000; // agrupa los mensajes que la persona manda seguidos
+const TOPE_HISTORIAL = 40_000; // caracteres (~10 mil tokens): al pasarlo, la conversación se reinicia con un resumen
+const MAX_SIN_RESPUESTA = 4; // [SIN_RESPUESTA] seguidos: no es prospecto, se pausa y deja de llamar a Claude
+const ESPERA_SIN_SALDO_MS = 60 * 60_000;
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
 const claude = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
@@ -292,19 +300,63 @@ ${JSON.stringify((data.clases as any[]).filter((c) => !c.pasada).map(({ fecha, f
 Solo se registra en la clase con "registro": "abierto" (la de esta semana). Si preguntan por otra, cuéntales de qué trata y que su registro abre el viernes indicado.${await indicaciones()}`;
 }
 
+const CONTEXTO_IGUAL = '(El resto del contexto sigue igual que en el último mensaje de sistema.)';
+
+/** Texto que dijo cada lado en un mensaje del historial (sin herramientas ni mensajes de sistema). */
+function textoDe(m: any): string {
+  if (typeof m.content === 'string') return m.content;
+  return (m.content ?? []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n');
+}
+
+// Conversación demasiado larga: se reinicia con los últimos intercambios en texto. Es una conversación nueva para Claude
+// (no se modifican turnos anteriores) y lo importante del registro ya llega en el contexto desde la base.
+function resumir(historial: any[]) {
+  const lineas = historial
+    .filter((m) => m.role === 'user' || m.role === 'assistant')
+    .map((m) => [m.role === 'user' ? 'Persona' : 'Tú', textoDe(m).trim()] as const)
+    .filter(([, t]) => t && !t.includes('[SIN_RESPUESTA]'))
+    .slice(-12)
+    .map(([quien, t]) => `${quien}: ${t.slice(0, 600)}`);
+  return [{ role: 'user', content: `[Nota del sistema: la conversación anterior era larga y se resumió. Últimos mensajes:\n${lineas.join('\n')}]` }];
+}
+
+/** Cuántas respuestas finales seguidas del agente fueron [SIN_RESPUESTA] (de la más reciente hacia atrás). */
+function sinRespuestaSeguidas(historial: any[]) {
+  let n = 0;
+  for (let i = historial.length - 1; i >= 0; i--) {
+    const m = historial[i];
+    if (m.role !== 'assistant') continue;
+    const t = textoDe(m).trim();
+    if (!t) continue; // turno que solo usó herramientas
+    if (!t.includes('[SIN_RESPUESTA]')) break;
+    n++;
+  }
+  return n;
+}
+
+const esSinSaldo = (e: unknown) => /credit balance/i.test((e as Error)?.message ?? '');
+
 // Un turno del agente. El historial solo crece (Sonnet/Haiku 5.5 rechazan turnos anteriores modificados): el contexto que
 // cambia entra como mensaje de sistema nuevo y las instrucciones fijas van en `system`. `ejecutor` decide qué hacen
 // las herramientas (reales en WhatsApp, simuladas en la prueba del panel).
 async function conversar(historial: any[], contexto: string, texto: string, ejecutor: (nombre: string, input: any) => Promise<unknown>) {
+  if (JSON.stringify(historial).length > TOPE_HISTORIAL) historial.splice(0, historial.length, ...resumir(historial));
   // El mensaje de sistema no puede ir en la posición 0: va después del mensaje de la persona.
+  // La primera línea (fecha y hora) va siempre; el resto (clases, registro, indicaciones) solo si cambió desde el último.
+  const [hora, ...resto] = contexto.split('\n');
+  const fijo = resto.join('\n');
+  const previo = historial.findLast((m) => m.role === 'system' && !String(m.content).endsWith(CONTEXTO_IGUAL));
+  const igual = previo && String(previo.content).slice(String(previo.content).indexOf('\n') + 1) === fijo;
   historial.push({ role: 'user', content: texto });
-  historial.push({ role: 'system', content: contexto });
+  historial.push({ role: 'system', content: igual ? `${hora}\n${CONTEXTO_IGUAL}` : contexto });
   const usadas: string[] = [];
   for (let vuelta = 0; vuelta < 5; vuelta++) {
     const r = await claude.beta.messages.create({
       model: MODELO,
       max_tokens: 4000,
       output_config: { effort: 'low' },
+      // Caché automático: el punto de caché avanza solo y cada llamada lee del caché lo ya enviado (5 % del precio).
+      cache_control: { type: 'ephemeral' },
       system: [{ type: 'text', text: INSTRUCCIONES, cache_control: { type: 'ephemeral' } }],
       tools: HERRAMIENTAS,
       messages: historial,
@@ -359,6 +411,10 @@ async function atender(whatsapp: string) {
   if (activo?.valor !== 'si') return;
   const [conv] = await sql`select * from comunidad.conversaciones where whatsapp = ${whatsapp}`;
   if (!conv || conv.pausado) return;
+  // Candado: números del equipo y de la familia (ajuste `agente_ignorar`, separados por coma). Nunca pasan por Claude.
+  const [ignorar] = await sql`select valor from comunidad.ajustes where clave = 'agente_ignorar'`;
+  const ultimos = (s: string) => s.replace(/\D/g, '').slice(-10);
+  if (String(ignorar?.valor ?? '').split(',').some((n) => n.trim() && ultimos(n) === ultimos(whatsapp))) return;
 
   // Lo que pasó mientras el chat estuvo con una persona del equipo (en pausa), para que el agente no repita ni contradiga.
   const enPausa = conv.agente_visto_en ? await sql`
@@ -501,9 +557,28 @@ async function atender(whatsapp: string) {
     // Si Claude falla (sin saldo, caída), lo recibido vuelve a quedar pendiente: se reintenta (cron `wa-reintento`)
     // y en el panel aparece como "nuevo" para que una persona lo vea.
     await sql`update comunidad.entrantes set procesado = false where id in ${sql(pendientes.map((p) => p.id))}`;
-    await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
-              values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'error_agente', ${sql.json({ whatsapp, error: (e as Error).message.slice(0, 300) })})`;
+    if (esSinSaldo(e)) {
+      // Sin saldo: se avisa una sola vez (evento) y el reintento espera una hora antes de volver a probar.
+      const [ya] = await sql`select 1 from comunidad.ajustes where clave = 'agente_sin_saldo'`;
+      await sql`insert into comunidad.ajustes (clave, valor, actualizado_en) values ('agente_sin_saldo', ${new Date().toISOString()}, now())
+                on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()`;
+      if (!ya) await sql`insert into comunidad.eventos (tipo, datos) values ('agente_sin_saldo', ${sql.json({ whatsapp, error: (e as Error).message.slice(0, 300) })})`;
+    } else {
+      await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
+                values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'error_agente', ${sql.json({ whatsapp, error: (e as Error).message.slice(0, 300) })})`;
+    }
     throw e;
+  }
+  await sql`delete from comunidad.ajustes where clave = 'agente_sin_saldo'`; // Claude contestó: hay saldo otra vez
+
+  // Varias veces seguidas sin nada que contestar: no es prospecto (familia, cadenas, otro tema). Se pausa para no seguir
+  // pagando por leer cada mensaje; queda en el panel por si una persona quiere retomarlo.
+  if (sinRespuestaSeguidas(historial) >= MAX_SIN_RESPUESTA) {
+    await sql`update comunidad.conversaciones set pausado = true, historial = ${sql.json(historial)}, agente_visto_en = now(), actualizado_en = now()
+              where whatsapp = ${whatsapp}`;
+    await sql`insert into comunidad.eventos (contacto_id, tipo, datos)
+              values ((select id from comunidad.contactos where whatsapp = ${whatsapp}), 'pausa_sin_respuesta', ${sql.json({ whatsapp, seguidas: MAX_SIN_RESPUESTA })})`;
+    return;
   }
 
   // Tras confirmar un registro, la pregunta sobre su reto va aparte (solo si todavía no lo conocemos).
@@ -543,11 +618,18 @@ Deno.serve(async (req) => {
       try { return Response.json(await probar(cuerpo.prueba)); }
       catch (e) { return Response.json({ ok: false, error: (e as Error).message.slice(0, 300) }); }
     }
+    const [sinSaldo] = await sql`select valor from comunidad.ajustes where clave = 'agente_sin_saldo'`;
+    if (sinSaldo && Date.now() - +new Date(sinSaldo.valor) < ESPERA_SIN_SALDO_MS) return Response.json({ ok: true, sinSaldo: sinSaldo.valor });
     const pend = await sql`select distinct e.whatsapp from comunidad.entrantes e join comunidad.conversaciones v on v.whatsapp = e.whatsapp
                             where not e.procesado and not v.pausado
                               and e.recibido_en < now() - interval '1 minute' and e.recibido_en > now() - interval '23 hours'`;
     let ok = 0;
-    for (const p of pend) { try { await atender(p.whatsapp); ok++; } catch (e) { console.error('[wa-agente] reintento', (e as Error).message); } }
+    for (const p of pend) {
+      try { await atender(p.whatsapp); ok++; } catch (e) {
+        console.error('[wa-agente] reintento', (e as Error).message);
+        if (esSinSaldo(e)) break; // sigue sin saldo: no tiene caso probar con los demás
+      }
+    }
     return Response.json({ ok: true, pendientes: pend.length, atendidos: ok });
   }
 
@@ -559,6 +641,9 @@ Deno.serve(async (req) => {
   try { cuerpo = JSON.parse(crudo); } catch { return new Response('ok'); }
   const evento = String(cuerpo.event ?? '');
   if (evento && !evento.includes('message.received')) return Response.json({ ok: true, ignorado: evento });
+  // Solo el número de Inmobiliarios Digitales: lo de otras cuentas de Zernio (p. ej. Tulipanes) ni se guarda.
+  const cuenta = (cuerpo.account as any)?.accountId ?? (cuerpo.account as any)?.id;
+  if (!cuenta || cuenta !== Deno.env.get('ZERNIO_ACCOUNT_ID')) return Response.json({ ok: true, otraCuenta: cuenta ?? null });
 
   const numero = hurgar(cuerpo, ['participantId', 'from', 'phone', 'waId']);
   if (!numero) return Response.json({ ok: true, sinNumero: true });
