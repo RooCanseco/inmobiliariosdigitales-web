@@ -1,0 +1,22 @@
+---
+// "¿Te suena?": escenas de dolor en la página de registro de la clase (modelo: webinars de Marblism).
+import { ESCENAS } from '../data/site';
+---
+<div class="pain">
+  <h2>¿Te suena?</h2>
+  <p class="pain__sub">Casi nunca faltan leads. Se pierden en el camino.</p>
+  <div class="pain__grid">
+    {ESCENAS.map((e) => (<article class="pain__c"><span class="pain__tag">{e.tag}</span><p>{e.d}</p></article>))}
+  </div>
+  <p class="pain__end">En esta clase vemos dónde pasa en tu caso y qué hacer al día siguiente.</p>
+</div>
+<style>
+  .pain h2 { font-size: 22px; letter-spacing: -0.02em; }
+  .pain__sub { font-size: 17px; font-weight: 600; margin-top: 6px; }
+  .pain__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .pain__c { background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 20px; display: grid; gap: 10px; align-content: start; }
+  .pain__tag { justify-self: start; font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--red); background: var(--red-soft); padding: 6px 10px; border-radius: 8px; }
+  .pain__c p { font-size: 15px; line-height: 1.45; color: var(--ink); }
+  .pain__end { margin-top: 16px; font-weight: 600; }
+  @media (max-width: 560px) { .pain__grid { grid-template-columns: 1fr; } }
+</style>

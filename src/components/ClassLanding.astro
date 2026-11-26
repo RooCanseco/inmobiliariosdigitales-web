@@ -4,6 +4,8 @@ import { render } from 'astro:content';
 import ClassCover from './ClassCover.astro';
 import ClassCard from './ClassCard.astro';
 import RegisterForm from './RegisterForm.astro';
+import ClassPain from './ClassPain.astro';
+import ClassVs from './ClassVs.astro';
 import { CLASE } from '../data/site';
 import { labels, horasHTML } from '../lib/clase';
 import type { Clase } from '../lib/clases';
@@ -35,6 +37,8 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           <p class="lead">{d.resumen}</p>
         </div>
 
+        {!clase.pasada && <div class="cl__block"><ClassPain /></div>}
+
         <div class="cl__block">
           <h2>Acerca de la clase</h2>
           <div class="prose"><Content /></div>
@@ -44,6 +48,8 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           <h2>Qué vas a aprender</h2>
           <ul class="learn">{d.aprenderas.map((a) => <li>{a}</li>)}</ul>
         </div>
+
+        {!clase.pasada && <div class="cl__block"><ClassVs /></div>}
 
         <div class="cl__block">
           <h2>Para quién es</h2>

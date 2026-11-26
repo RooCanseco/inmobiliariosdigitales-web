@@ -118,7 +118,7 @@ export const ESCENAS = [
   { tag: '"Son leads basura"', d: 'Los asesores culpan a los prospectos, marketing culpa a los asesores y nadie mide en qué paso se pierden.' },
 ];
 
-// "Si no vas / Si vas", antes del registro.
+// "Si no vas / Si vas", en la página de registro de la clase.
 export const SI_NO_VAS = [
   'Sigues pagando por leads sin saber en qué paso se pierden.',
   'El prospecto de las 11 de la noche se lo queda quien contesta primero.',
