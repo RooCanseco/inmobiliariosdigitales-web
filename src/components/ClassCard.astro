@@ -3,22 +3,79 @@ import ClassCover from './ClassCover.astro';
 import { labels } from '../lib/clase';
 import type { Clase } from '../lib/clases';
 // atenuada: clase futura que no es la siguiente (se ve, pero sin competir con la que sigue).
-interface Props { clase: Clase; destacada?: boolean; atenuada?: boolean }
-const { clase, atenuada = false } = Astro.props;
+interface Props { clase: Clase; destacada?: boolean; atenuada?: boolean; oculta?: boolean }
+const { clase, atenuada = false, oculta = false } = Astro.props;
 const l = labels(clase.start);
 const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : atenuada ? 'Próximamente' : 'La siguiente';
 ---
-<a href={`/clases/${clase.slug}`} class:list={['cc', { 'cc--off': atenuada }]} data-tema={clase.data.tema}>
+<a href={`/clases/${clase.slug}`} class:list={['cc', { 'cc--off': atenuada }]} data-tema={clase.data.tema} data-titulo={clase.data.titulo} data-start={clase.start.toISOString()} data-end={clase.end.toISOString()} data-yt={clase.data.youtubeId ? '1' : ''} hidden={oculta}>
   <ClassCover size="sm" titulo={clase.data.titulo} tema={clase.data.tema} fecha={`${l.fecha} · ${l.hora}`} ponente={clase.data.ponente} />
   <div class="cc__meta">
-    <span class:list={['cc__st', { 'cc__st--up': !clase.pasada }]}>{estado}</span>
+    <span class:list={['cc__st', { 'cc__st--up': !clase.pasada }]} data-cc-st>{estado}</span>
     <span>{clase.data.nivel}</span>
   </div>
   <h3>{clase.data.titulo}</h3>
   <p>{clase.data.resumen}</p>
-  <span class="cc__go">{clase.pasada ? (clase.data.youtubeId ? 'Ver la clase' : 'Ver detalles') : atenuada ? 'Ver de qué trata' : 'Reservar mi lugar'} →</span>
+  <span class="cc__go" data-cc-go>{clase.pasada ? (clase.data.youtubeId ? 'Ver la clase' : 'Ver detalles') : atenuada ? 'Ver de qué trata' : 'Reservar mi lugar'} →</span>
 </a>
+<script>
+  // El sitio es estático: el estado de cada tarjeta se calculó el día del build.
+  // Aquí se recalcula con la hora real para que nunca se vea como "próxima" una clase que ya pasó.
+  const now = Date.now();
+  const cards = [...document.querySelectorAll<HTMLElement>('.cc[data-end]')];
+  const pasada = (c: HTMLElement) => new Date(c.dataset.end!).getTime() < now;
+  const start = (c: HTMLElement) => new Date(c.dataset.start!).getTime();
+  const marcar = (c: HTMLElement, estado: 'siguiente' | 'proxima' | 'pasada') => {
+    const st = c.querySelector<HTMLElement>('[data-cc-st]');
+    const go = c.querySelector<HTMLElement>('[data-cc-go]');
+    const yt = c.dataset.yt === '1';
+    c.classList.toggle('cc--off', estado === 'proxima');
+    st?.classList.toggle('cc__st--up', estado !== 'pasada');
+    if (st) st.textContent = estado === 'pasada' ? (yt ? 'Grabada' : 'Ya pasó') : estado === 'proxima' ? 'Próximamente' : 'La siguiente';
+    if (go) go.textContent = (estado === 'pasada' ? (yt ? 'Ver la clase' : 'Ver detalles') : estado === 'proxima' ? 'Ver de qué trata' : 'Reservar mi lugar') + ' →';
+  };
+
+  // Tarjetas sueltas (por ejemplo, "la siguiente clase" en la página de una clase): solo se corrige el estado.
+  cards.filter((c) => !c.closest('[data-cc-grid]') && pasada(c)).forEach((c) => marcar(c, 'pasada'));
+
+  // Inicio: una tarjeta por tema (la siguiente fecha de cada clase, o la última si ya pasaron todas), máximo 3.
+  document.querySelectorAll<HTMLElement>('[data-cc-grid="inicio"]').forEach((grid) => {
+    const mine = cards.filter((c) => grid.contains(c));
+    const porTitulo = new Map<string, HTMLElement>();
+    for (const c of mine) {
+      const t = c.dataset.titulo!;
+      const prev = porTitulo.get(t);
+      if (!prev) { porTitulo.set(t, c); continue; }
+      const a = !pasada(prev), b = !pasada(c);
+      if (b && (!a || start(c) < start(prev))) porTitulo.set(t, c);
+      else if (!a && !b && start(c) > start(prev)) porTitulo.set(t, c);
+    }
+    const elegidas = [...porTitulo.values()];
+    const prox = elegidas.filter((c) => !pasada(c)).sort((x, y) => start(x) - start(y));
+    const past = elegidas.filter(pasada).sort((x, y) => start(y) - start(x));
+    const orden = [...prox, ...past].slice(0, 3);
+    mine.forEach((c) => (c.hidden = !orden.includes(c)));
+    orden.forEach((c, i) => { grid.appendChild(c); marcar(c, pasada(c) ? 'pasada' : i === 0 ? 'siguiente' : 'proxima'); });
+    const sec = grid.closest('section');
+    const eb = sec?.querySelector<HTMLElement>('[data-cc-eyebrow]');
+    const h = sec?.querySelector<HTMLElement>('[data-cc-title]');
+    if (eb) eb.textContent = prox.length ? 'Próximas clases' : 'Biblioteca';
+    if (h) h.textContent = prox.length ? 'Lo que viene en las clases.' : 'Clases anteriores.';
+  });
+
+  // /clases: las que ya pasaron se mueven de "Próximas" a "Grabadas".
+  const gProx = document.querySelector<HTMLElement>('[data-cc-grid="proximas"]');
+  const gPas = document.querySelector<HTMLElement>('[data-cc-grid="pasadas"]');
+  if (gProx && gPas) {
+    const movidas = [...gProx.querySelectorAll<HTMLElement>('.cc')].filter(pasada).sort((x, y) => start(y) - start(x));
+    movidas.reverse().forEach((c) => gPas.prepend(c));
+    [...gProx.querySelectorAll<HTMLElement>('.cc')].forEach((c, i) => marcar(c, i === 0 ? 'siguiente' : 'proxima'));
+    [...gPas.querySelectorAll<HTMLElement>('.cc')].forEach((c) => marcar(c, 'pasada'));
+    for (const g of [gProx, gPas]) { const vacio = !g.querySelector('.cc'); g.hidden = vacio; (g.previousElementSibling as HTMLElement | null)?.toggleAttribute('hidden', vacio); }
+  }
+</script>
 <style>
+  .cc[hidden] { display: none; }
   .cc { display: grid; gap: 12px; align-content: start; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 22px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
   .cc:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
   .cc__meta { display: flex; gap: 8px; padding-inline: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }

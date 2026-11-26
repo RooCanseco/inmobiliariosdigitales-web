@@ -34,8 +34,8 @@ const schema = [
         </div>
       )}
 
-      {proximas.length > 0 && (<><h2>Próximas</h2><div class="grid">{proximas.map((c, i) => <ClassCard clase={c} atenuada={i > 0} />)}</div></>)}
-      {pasadas.length > 0 && (<><h2>Grabadas</h2><div class="grid">{pasadas.map((c) => <ClassCard clase={c} />)}</div></>)}
+      {(<><h2 hidden={proximas.length === 0}>Próximas</h2><div class="grid" data-cc-grid="proximas" hidden={proximas.length === 0}>{proximas.map((c, i) => <ClassCard clase={c} atenuada={i > 0} />)}</div></>)}
+      {(<><h2 hidden={pasadas.length === 0}>Grabadas</h2><div class="grid" data-cc-grid="pasadas" hidden={pasadas.length === 0}>{pasadas.map((c) => <ClassCard clase={c} />)}</div></>)}
     </div>
   </section>
 </Base>
@@ -53,6 +53,7 @@ const schema = [
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
   .filters button { font: inherit; font-size: 14px; font-weight: 700; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
   .filters button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .grid[hidden], h2[hidden] { display: none; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }

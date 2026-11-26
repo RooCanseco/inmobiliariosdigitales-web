@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import NextClass from '../components/NextClass.astro';
 import ClassCard from '../components/ClassCard.astro';
 import Faq from '../components/Faq.astro';
-import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS } from '../data/site';
+import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS, ESCENAS, SI_NO_VAS, SI_VAS } from '../data/site';
 import { getClases } from '../lib/clases';
 import taller from '../assets/comunidad-taller.jpg';
 import generacion from '../assets/comunidad-generacion.jpg';
@@ -15,7 +15,15 @@ import expoSala from '../assets/expo-sala.jpg';
 import speaker from '../assets/speaker.jpg';
 
 const clases = await getClases();
-const destacadas = [...clases.filter((c) => !c.pasada), ...clases.filter((c) => c.pasada).reverse()].slice(0, 3);
+// Una tarjeta por tema: la siguiente fecha de cada clase (o la última, si ya pasaron todas). Máximo 3.
+// El navegador vuelve a hacer esta selección con la hora real (ver ClassCard), porque el sitio es estático.
+const porTema = new Map<string, (typeof clases)[number]>();
+for (const c of clases) {
+  const prev = porTema.get(c.data.titulo);
+  if (!prev || (prev.pasada && (!c.pasada || c.start > prev.start))) porTema.set(c.data.titulo, c);
+}
+const unicas = [...porTema.values()];
+const destacadas = [...unicas.filter((c) => !c.pasada), ...unicas.filter((c) => c.pasada).reverse()].slice(0, 3);
 const fotos = [
   { src: taller, alt: 'Taller de marketing inmobiliario con asistentes levantando la mano', cls: 'f1', pos: '50% 40%' },
   { src: generacion, alt: 'Generación de un taller del sector inmobiliario con sus constancias', cls: 'f2', pos: '50% 50%' },
@@ -53,6 +61,21 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     <div class="mq__track">{[...marquee, ...marquee, ...marquee].map((m) => <span>{m}<i>✦</i></span>)}</div>
   </div>
 
+  <!-- ¿Te suena? -->
+  <section class="section pain" id="te-suena">
+    <div class="wrap">
+      <span class="eyebrow">¿Te suena?</span>
+      <h2 class="h2" style="margin-top:14px;max-width:760px">Casi nunca faltan leads. Se pierden en el camino.</h2>
+      <div class="pain__grid">
+        {ESCENAS.map((e) => (<article class="pain__c"><span class="pain__tag">{e.tag}</span><p>{e.d}</p></article>))}
+      </div>
+      <div class="pain__end">
+        <p>Cada jueves vemos una de estas con un caso real y lo que puedes hacer al día siguiente.</p>
+        <a href="#proxima" class="btn btn--red">Reserva tu lugar gratis</a>
+      </div>
+    </div>
+  </section>
+
   <!-- Qué recibes -->
   <section class="section" id="recibes">
     <div class="wrap">
@@ -77,6 +100,21 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
       <span class="eyebrow">Para quién es</span>
       <h2 class="h2" style="margin-top:14px;max-width:760px">Si vendes inmuebles, esta comunidad es para ti.</h2>
       <div class="who">{PERFILES.map((p) => (<article><h3>{p.t}</h3><p>{p.d}</p></article>))}</div>
+    </div>
+  </section>
+
+  <!-- Si no vas / Si vas -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap vs">
+      <div class="vs__c vs__c--no">
+        <span class="vs__h">Si no vas</span>
+        <ul>{SI_NO_VAS.map((t) => <li><i aria-hidden="true">✕</i>{t}</li>)}</ul>
+      </div>
+      <div class="vs__c vs__c--si">
+        <span class="vs__h">Si vas</span>
+        <ul>{SI_VAS.map((t) => <li><i aria-hidden="true">✓</i>{t}</li>)}</ul>
+        <a href="#proxima" class="btn btn--red">Reserva tu lugar gratis</a>
+      </div>
     </div>
   </section>
 
@@ -123,12 +161,12 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
       <div class="wrap">
         <div class="libhead">
           <div>
-            <span class="eyebrow">{destacadas.some((c) => !c.pasada) ? 'Próximas clases' : 'Biblioteca'}</span>
-            <h2 class="h2" style="margin-top:14px">Lo que viene en las clases.</h2>
+            <span class="eyebrow" data-cc-eyebrow>{destacadas.some((c) => !c.pasada) ? 'Próximas clases' : 'Biblioteca'}</span>
+            <h2 class="h2" style="margin-top:14px" data-cc-title>{destacadas.some((c) => !c.pasada) ? 'Lo que viene en las clases.' : 'Clases anteriores.'}</h2>
           </div>
           <a href="/clases" class="btn btn--ghost">Ver todas las clases →</a>
         </div>
-        <div class="libgrid">{destacadas.map((c) => <ClassCard clase={c} atenuada={!c.pasada && c.slug !== destacadas.find((x) => !x.pasada)?.slug} />)}</div>
+        <div class="libgrid" data-cc-grid="inicio">{clases.map((c) => <ClassCard clase={c} oculta={!destacadas.includes(c)} atenuada={!c.pasada && c.slug !== destacadas.find((x) => !x.pasada)?.slug} />)}</div>
       </div>
     </section>
   )}
@@ -257,11 +295,35 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   .close__in { display: grid; justify-items: center; text-align: center; gap: 18px; }
   .close h2 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.05em; }
 
+  /* ¿Te suena? */
+  .pain__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; }
+  .pain__c { background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 24px 22px; display: grid; gap: 10px; align-content: start; }
+  .pain__tag { justify-self: start; font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--red); background: var(--red-soft); padding: 6px 10px; border-radius: 8px; }
+  .pain__c p { font-size: 16px; line-height: 1.45; color: var(--ink); }
+  .pain__end { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-top: 28px; }
+  .pain__end p { font-size: 17px; font-weight: 600; max-width: 620px; }
+  /* Si no vas / Si vas */
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .vs__c { border-radius: var(--r); padding: clamp(26px, 4vw, 40px); display: grid; gap: 18px; align-content: start; }
+  .vs__c--no { background: #fff; border: 1px solid var(--line); }
+  .vs__c--si { background: var(--navy); color: #fff; }
+  .vs__h { font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .vs__c--si .vs__h { color: #ff8b95; }
+  .vs ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .vs li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 16px; line-height: 1.45; }
+  .vs i { font-style: normal; font-weight: 800; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; }
+  .vs__c--no i { background: var(--bg); color: var(--muted); }
+  .vs__c--no li { color: var(--muted); }
+  .vs__c--si i { background: var(--red); color: #fff; }
+  .vs__c--si .btn { justify-self: start; margin-top: 4px; }
+
   @media (max-width: 960px) {
+    .pain__grid { grid-template-columns: 1fr 1fr; }
     .rec, .who { grid-template-columns: 1fr 1fr; }
     .libgrid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 860px) {
+    .vs { grid-template-columns: 1fr; }
     .hero__grid, .host__grid, .how__grid { grid-template-columns: 1fr; }
     .hero__logo { display: none; }
     .collage { height: 360px; }
@@ -272,14 +334,16 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     .hero__ctas .btn { width: 100%; }
     .collage { height: 290px; }
     /* Tarjetas en carrusel deslizable para no hacer la página eterna */
-    .rec, .who, .libgrid {
+    .rec, .who, .libgrid, .pain__grid {
       grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%;
       overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
       margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter);
       padding-bottom: 6px;
     }
-    .rec::-webkit-scrollbar, .who::-webkit-scrollbar, .libgrid::-webkit-scrollbar { display: none; }
-    .rec > *, .who > *, .libgrid > * { scroll-snap-align: start; }
+    .rec::-webkit-scrollbar, .who::-webkit-scrollbar, .libgrid::-webkit-scrollbar, .pain__grid::-webkit-scrollbar { display: none; }
+    .rec > *, .who > *, .libgrid > *, .pain__grid > * { scroll-snap-align: start; }
+    .pain__grid { margin-top: 28px; }
+    .pain__end .btn, .vs__c--si .btn { width: 100%; }
     .rec__c { min-height: 0; }
     .rec { margin-top: 28px; }
     .who { margin-top: 24px; }

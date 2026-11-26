@@ -108,6 +108,30 @@ export const PERFILES = [
   { t: 'Equipos comerciales', d: 'Para gerentes que quieren medir a su equipo por conversaciones calificadas, no por leads.' },
 ];
 
+// "¿Te suena?": escenas concretas del día a día (modelo: webinars de Marblism, revisado 26-nov-2026).
+export const ESCENAS = [
+  { tag: '11:47 pm', d: 'Un prospecto pregunta el precio por WhatsApp. Le contestas a las 9 de la mañana y ya agendó en otro desarrollo.' },
+  { tag: 'Le escribió a cinco', d: 'El mismo prospecto le preguntó a cinco asesores por propiedades parecidas. Se quedó con el que contestó primero.' },
+  { tag: 'Se enfrió', d: '"Le doy seguimiento el lunes." Llegó el lunes, luego el jueves, y ya no contestó.' },
+  { tag: 'Leads baratísimos', d: 'El reporte dice que cada lead te sale baratísimo. Las ventas no se mueven y nadie sabe por qué.' },
+  { tag: '¿Qué anuncio vendió?', d: 'Pagaste la pauta del mes y no sabes qué anuncio trajo la venta. El mes siguiente repites a ciegas.' },
+  { tag: '"Son leads basura"', d: 'Los asesores culpan a los prospectos, marketing culpa a los asesores y nadie mide en qué paso se pierden.' },
+];
+
+// "Si no vas / Si vas", antes del registro.
+export const SI_NO_VAS = [
+  'Sigues pagando por leads sin saber en qué paso se pierden.',
+  'El prospecto de las 11 de la noche se lo queda quien contesta primero.',
+  'La IA se queda en algo que ves en redes, no en tu operación.',
+  'Sigues preguntándote cómo le hacen los que sí venden con IA.',
+];
+export const SI_VAS = [
+  'Ves un caso real, con números, del anuncio a la cita.',
+  'Sabes qué atender primero: respuesta, seguimiento, calificación o medición.',
+  'Te llevas algo que puedes aplicar al día siguiente en tu inmobiliaria.',
+  'Haces tus preguntas en vivo, sobre tu caso.',
+];
+
 export const PASOS = [
   { t: 'Reserva tu lugar', d: 'Te registras en un minuto. Es gratis.' },
   { t: 'Confirma por WhatsApp', d: 'Ahí recibes tu enlace de acceso y los recordatorios.' },
