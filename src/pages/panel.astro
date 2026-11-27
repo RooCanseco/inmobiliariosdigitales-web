@@ -931,12 +931,12 @@ const API = `${DB.url}/functions/v1/id-panel`;
       $('an-nota').textContent = todos.length ? `Gasto de por vida de cada anuncio (MXN). Se actualiza cada 2 horas · última: ${fHora(todos[0]?.actualizado_en)}.` : '';
       $('an-lista').innerHTML = v.map((a) => {
         const ctr = a.impresiones ? (a.clics / a.impresiones) * 100 : 0;
-        return `<article class="ad ${a.ad_id === ganador ? 'ad--win' : ''}">
-          ${a.miniatura ? `<img src="${esc(a.miniatura)}" alt="" loading="lazy" />` : '<div class="ad__ph"></div>'}
-          <div class="ad__body">
-            <div class="ad__top"><b>${esc(a.nombre)}</b><span class="row">${a.ad_id === ganador ? '<span class="tag ok">★ Ganador · costo por calificado</span>' : ''}<span class="tag ${a.estado === 'ACTIVE' ? 'ok' : ''}">${a.estado === 'ACTIVE' ? 'Activo' : 'Apagado'}</span></span></div>
+        return `<article class="anc ${a.ad_id === ganador ? 'anc--win' : ''}">
+          ${a.miniatura ? `<img src="${esc(a.miniatura)}" alt="" loading="lazy" />` : '<div class="anc__ph"></div>'}
+          <div class="anc__body">
+            <div class="anc__top"><b>${esc(a.nombre)}</b><span class="row">${a.ad_id === ganador ? '<span class="tag ok">★ Ganador · costo por calificado</span>' : ''}<span class="tag ${a.estado === 'ACTIVE' ? 'ok' : ''}">${a.estado === 'ACTIVE' ? 'Activo' : 'Apagado'}</span></span></div>
             <div class="small muted">Conjunto: ${esc(a.conjunto ?? '—')} · Campaña: ${esc(a.campana ?? '—')}</div>
-            <dl class="ad__m">
+            <dl class="anc__m">
               <div><dt>Gasto</dt><dd>${mxn(a.gasto)}</dd></div>
               <div><dt>Impr.</dt><dd>${(a.impresiones ?? 0).toLocaleString('es-MX')}</dd></div>
               <div><dt>CTR</dt><dd>${ctr.toFixed(2)}%</dd></div>
@@ -1220,16 +1220,16 @@ const API = `${DB.url}/functions/v1/id-panel`;
     .seg button { font: inherit; font-size: 13px; font-weight: 700; border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 9px; cursor: pointer; }
     .seg button.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,34,51,.12); }
     .ads { display: grid; gap: 12px; }
-    .ad { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
-    .ad--win { border-color: #8fd3a9; box-shadow: 0 0 0 2px #e3f6ea inset; background: #fff; }
-    .ad img, .ad__ph { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: #dfe5ec; }
-    .ad__top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .ad__m { display: grid; grid-template-columns: repeat(7, minmax(0, auto)); gap: 4px 22px; margin: 10px 0 0; justify-content: start; }
-    .ad__m dt { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    .ad__m dd { margin: 0; font-weight: 800; font-family: ui-monospace, monospace; font-size: 15px; }
+    .anc { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .anc--win { border-color: #8fd3a9; box-shadow: 0 0 0 2px #e3f6ea inset; background: #fff; }
+    .anc img, .anc__ph { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: #dfe5ec; }
+    .anc__top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .anc__m { display: grid; grid-template-columns: repeat(7, minmax(0, auto)); gap: 4px 22px; margin: 10px 0 0; justify-content: start; }
+    .anc__m dt { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .anc__m dd { margin: 0; font-weight: 800; font-family: ui-monospace, monospace; font-size: 15px; }
     .c-or { color: #c77700; } .c-mo { color: #6b3fd1; } .c-rd { color: var(--red); } .c-ok { color: #1b7a3f; }
     .center { text-align: center; }
-    @media (max-width: 760px) { .ad__m { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .anc__m { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .sec { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
     .sec > li { padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
     .sec > li.sec--hecho { background: #f8f9fb; }
