@@ -1,12 +1,14 @@
 ---
 // "¿Te suena?": escenas de dolor en la página de registro de la clase (modelo: webinars de Marblism).
 import { ESCENAS } from '../data/site';
+interface Props { escenas?: { tag: string; d: string }[] }
+const lista = Astro.props.escenas?.length ? Astro.props.escenas : ESCENAS;
 ---
 <div class="pain">
   <h2>¿Te suena?</h2>
   <p class="pain__sub">Casi nunca faltan leads. Se pierden en el camino.</p>
   <div class="pain__grid">
-    {ESCENAS.map((e) => (<article class="pain__c"><span class="pain__tag">{e.tag}</span><p>{e.d}</p></article>))}
+    {lista.map((e) => (<article class="pain__c"><span class="pain__tag">{e.tag}</span><p>{e.d}</p></article>))}
   </div>
   <p class="pain__end">En esta clase vemos dónde pasa en tu caso y qué hacer al día siguiente.</p>
 </div>

@@ -37,7 +37,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           <p class="lead">{d.resumen}</p>
         </div>
 
-        {!clase.pasada && <div class="cl__block"><ClassPain /></div>}
+        {!clase.pasada && <div class="cl__block"><ClassPain escenas={d.escenas} /></div>}
 
         <div class="cl__block">
           <h2>Acerca de la clase</h2>

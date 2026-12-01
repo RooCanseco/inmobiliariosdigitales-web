@@ -20,6 +20,8 @@ const clases = defineCollection({
     }),
     serie: z.object({ nombre: z.string(), parte: z.number() }).optional(),
     youtubeId: z.string().optional(), // grabación (después de la clase)
+    // Escenas "¿Te suena?" propias de la clase; si no hay, se usan las generales (ESCENAS en data/site.ts).
+    escenas: z.array(z.object({ tag: z.string(), d: z.string() })).optional(),
     materiales: z.array(z.object({ t: z.string(), url: z.string() })).default([]),
     borrador: z.boolean().default(false),
   }),
