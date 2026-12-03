@@ -91,7 +91,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
         ) : (
           <div class="box">
             <h2>{d.youtubeId ? '¿Te gustó esta clase?' : 'Esta clase ya pasó'}</h2>
-            <p class="muted small">Cada jueves hay una nueva clase en vivo, gratis. Reserva tu lugar en la siguiente.</p>
+            <p class="muted small">Cada martes hay una nueva clase en vivo, gratis. Reserva tu lugar en la siguiente.</p>
             {siguiente ? <a class="btn btn--red full" href={`/clases/${siguiente.slug}`}>Ver la próxima clase</a> : <a class="btn btn--red full" href="/clase-en-vivo">Reservar la próxima clase</a>}
           </div>
         )}
@@ -128,10 +128,10 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
       if (titulo) { c.querySelector('h2')!.textContent = titulo; c.querySelector('p')!.textContent = texto!; }
       document.querySelector('.stick')?.remove();
     };
-    // La página se genera al publicar: si la clase ya terminó (jueves desde las 9 pm CDMX), ya no se registra.
+    // La página se genera al publicar: si la clase ya terminó (desde las 9 pm CDMX del día de la clase), ya no se registra.
     const horaCdmx = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', hour: 'numeric', hour12: false }));
     if (fecha < hoy || (fecha === hoy && horaCdmx >= 21)) {
-      cerrar('Esta clase ya pasó', 'Cada jueves hay una clase nueva en vivo y gratis. Reserva tu lugar en la de esta semana.');
+      cerrar('Esta clase ya pasó', 'Cada martes hay una clase nueva en vivo y gratis. Reserva tu lugar en la de esta semana.');
     } else if (abre.toISOString().slice(0, 10) > hoy) {
       caja.querySelector<HTMLElement>('[data-abre]')!.textContent = abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
       cerrar();

@@ -7,7 +7,7 @@ const clases = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/clases' }),
   schema: z.object({
     titulo: z.string(),
-    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // jueves de la clase (hora CDMX según CLASE)
+    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // día de la clase (hora CDMX según CLASE)
     resumen: z.string().max(220),
     tema: z.enum(['Agentes de IA', 'Pauta digital', 'Seguimiento y CRM', 'Atribución', 'Contenido con IA', 'Mercado', 'Ventas']),
     nivel: z.enum(['Básico', 'Intermedio', 'Avanzado']).default('Básico'),

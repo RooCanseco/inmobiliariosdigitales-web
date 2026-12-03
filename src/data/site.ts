@@ -5,7 +5,7 @@ export const SITE = {
   url: 'https://inmobiliariosdigitales.com',
   title: 'Inmobiliarios Digitales | Clases de IA para vender inmuebles',
   description:
-    'Clases en vivo y gratis cada jueves sobre IA, publicidad y ventas inmobiliarias para asesores, brokers, inmobiliarias y desarrolladores de México y LATAM.',
+    'Clases en vivo y gratis cada martes sobre IA, publicidad y ventas inmobiliarias para asesores, brokers, inmobiliarias y desarrolladores de México y LATAM.',
   host: { name: 'Rodrigo Canseco', url: 'https://rodrigocanseco.com' },
   // Número de WhatsApp comercial con lada, sin + ni espacios (ej. 5217711234567). Vacío = se ocultan los botones de WhatsApp.
   whatsapp: '525594486140',
@@ -20,16 +20,16 @@ export const SITE = {
   gtmLoader: 'https://www.googletagmanager.com',
 };
 
-// Clase en vivo: todos los jueves a las 7:00 pm, hora del centro de México.
+// Clase en vivo: todos los martes a las 7:00 pm, hora del centro de México.
 export const CLASE = {
-  weekday: 4, // jueves
+  weekday: 2, // martes (desde dic-2026; antes jueves)
   hour: 19,
   minute: 0,
   durationMin: 75,
   timeZone: 'America/Mexico_City',
-  // Primera clase de la comunidad y jueves sin clase (AAAA-MM-DD).
+  // Primera clase de la comunidad y martes sin clase (AAAA-MM-DD).
   inicio: '2026-10-15',
-  sinClase: ['2026-12-10', '2026-12-24', '2026-12-31'] as string[],
+  sinClase: ['2026-12-29'] as string[],
   // Dónde se transmite (se muestra en el sitio). El enlace se envía al registrarse.
   plataforma: 'En vivo por Google Meet',
   temaPorDefecto: {
@@ -93,7 +93,7 @@ export const LADAS = [
 ];
 
 export const RECIBES = [
-  { t: 'Una clase en vivo cada jueves', d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
+  { t: 'Una clase en vivo cada martes', d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
   { t: 'Clases grabadas', d: 'Cada clase queda en la biblioteca para que la veas o la repases cuando quieras.' },
   { t: 'Casos y herramientas', d: 'Casos reales con números, prompts y flujos que puedes aplicar en tu inmobiliaria al día siguiente.' },
   { t: 'Una red del sector', d: 'Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo juntos.' },
@@ -135,13 +135,13 @@ export const SI_VAS = [
 export const PASOS = [
   { t: 'Reserva tu lugar', d: 'Te registras en un minuto. Es gratis.' },
   { t: 'Confirma por WhatsApp', d: 'Ahí recibes tu enlace de acceso y los recordatorios.' },
-  { t: 'Conéctate el jueves', d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
+  { t: 'Conéctate el martes', d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
 ];
 
 export const FAQ = [
-  { q: '¿Qué es Inmobiliarios Digitales?', a: 'Es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada jueves da una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias, con casos reales y preguntas al final.' },
-  { q: '¿Cuánto cuesta?', a: 'Nada. Las clases en vivo de los jueves son gratuitas. Solo necesitas registrarte para recibir el enlace.' },
-  { q: '¿A qué hora es?', a: 'Todos los jueves a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.' },
+  { q: '¿Qué es Inmobiliarios Digitales?', a: 'Es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada martes da una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias, con casos reales y preguntas al final.' },
+  { q: '¿Cuánto cuesta?', a: 'Nada. Las clases en vivo de los martes son gratuitas. Solo necesitas registrarte para recibir el enlace.' },
+  { q: '¿A qué hora es?', a: 'Todos los martes a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.' },
   { q: '¿Cómo me llega el enlace?', a: 'Al registrarte confirmas por WhatsApp y ahí te entregamos tu enlace. También te llega a tu correo.' },
   { q: '¿Para quién es?', a: 'Para asesores, brokers, inmobiliarias y desarrolladores que quieren vender más usando inteligencia artificial y datos.' },
   { q: '¿Necesito saber de tecnología?', a: 'No. Todo se explica desde lo práctico: qué hacer, con qué herramienta y cómo medir si funcionó.' },

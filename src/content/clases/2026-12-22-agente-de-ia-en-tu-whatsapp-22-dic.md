@@ -1,6 +1,6 @@
 ---
 titulo: 'Un agente de IA en tu WhatsApp: qué contesta, qué no y cuándo pasa a un asesor'
-fecha: '2026-12-03'
+fecha: '2026-12-22'
 resumen: '48 % de las consultas inmobiliarias nunca recibe respuesta. Aprende cómo un agente de IA atiende tu WhatsApp al instante: qué puede resolver solo, dónde debe detenerse y cuándo le pasa la conversación a tu asesor.'
 tema: 'Agentes de IA'
 nivel: 'Básico'

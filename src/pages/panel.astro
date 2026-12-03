@@ -421,7 +421,12 @@ const API = `${DB.url}/functions/v1/id-panel`;
     $('px-filtro').addEventListener('change', pintarPxRegistros);
     $('px-csv').addEventListener('click', () => descargarCsv(pxVisibles(), pxFecha));
     async function pintarProxima(s: any, hoy: string) {
-      if (!s) { $('px-hero').innerHTML = '<p class="muted">No hay clases próximas cargadas. Agrega la siguiente en el sitio.</p>'; return; }
+      if (!s) {
+        $('px-hero').innerHTML = '<p class="muted">No hay clases próximas cargadas. Agrega la siguiente en el sitio.</p>';
+        $('px-sec-clase').textContent = '';
+        $('px-sec').innerHTML = '<p class="muted small">No hay próxima clase.</p>';
+        return;
+      }
       const f = String(s.fecha).slice(0, 10);
       const r = await api('registros', { fecha: f });
       const rows: any[] = r.filas ?? [];
@@ -862,7 +867,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       adImagen = img;
       llenarAngulo();
       // Anuncios evergreen: sin fecha, solo el día y la hora (las autorizaciones de Meta pueden tardar).
-      ($('ad-pie1') as HTMLInputElement).value = 'Clase gratis en vivo · Jueves · 7 pm 🇲🇽';
+      ($('ad-pie1') as HTMLInputElement).value = 'Clase gratis en vivo · Martes · 7 pm 🇲🇽';
       ($('ad-pie2') as HTMLInputElement).value = '';
       $('ad-msg').textContent = '';
       $('im-modal').hidden = false;
