@@ -309,7 +309,7 @@ ${registrada}${await indicaciones()}`,
     clases: `${MARCA_CLASES}
 ${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
 ${JSON.stringify((data.clases as any[]).filter(vigente).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url, registro: registroAbierto(fecha) })), null, 1)}
-Solo se registra en la clase con "registro": "abierto" (la de esta semana). Si preguntan por otra, cuéntales de qué trata y que su registro abre el viernes indicado.`,
+Solo se registra en la clase con "registro": "abierto" (la de esta semana). Si preguntan por otra, cuéntales de qué trata y que su registro abre el día indicado en "registro".`,
   };
 }
 
