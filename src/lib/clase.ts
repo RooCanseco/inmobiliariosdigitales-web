@@ -1,4 +1,4 @@
-// Calcula la próxima clase en vivo (martes 7:00 pm, hora del centro de México).
+// Calcula la próxima clase en vivo (martes o jueves según el switch del panel, 7:00 pm, hora del centro de México).
 // Se usa en el build (HTML inicial y schema) y en el navegador (siempre actualizado).
 import { CLASE, TEMAS, PAISES } from '../data/site';
 

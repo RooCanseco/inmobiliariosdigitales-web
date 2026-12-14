@@ -39,7 +39,7 @@ import { DB } from '../data/site';
         $('go-eye').textContent = 'Próxima clase';
         return show('Todavía no empieza', `La clase es el ${fmt(s.inicio)} (CDMX). Vuelve a este mismo enlace 10 minutos antes.`);
       }
-      show('No hay una clase en vivo ahora', 'Reserva tu lugar en la próxima clase del martes.');
+      show('No hay una clase en vivo ahora', 'Reserva tu lugar en la próxima clase.');
     } catch {
       show('No pudimos conectarte', 'Revisa tu conexión y vuelve a intentar.');
     }

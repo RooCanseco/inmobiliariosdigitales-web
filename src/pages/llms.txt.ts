@@ -14,11 +14,11 @@ export const GET: APIRoute = async () => {
 
 > ${SITE.description}
 
-${SITE.name} es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada martes a las 7:00 pm (hora del centro de México) da una clase en vivo y gratuita por Google Meet sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. El ponente titular es ${SITE.host.name} (${SITE.host.url}).
+${SITE.name} es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada ${CLASE.dia} a las 7:00 pm (hora del centro de México) da una clase en vivo y gratuita por Google Meet sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. El ponente titular es ${SITE.host.name} (${SITE.host.url}).
 
 ## Datos clave
 
-- Frecuencia: una clase en vivo cada martes, ${CLASE.durationMin} minutos.
+- Frecuencia: una clase en vivo cada ${CLASE.dia}, ${CLASE.durationMin} minutos.
 - Hora: 7:00 pm del centro de México (8:00 pm en Colombia, Perú, Ecuador y Panamá; 10:00 pm en Chile, Argentina, Uruguay y Paraguay).
 - Plataforma: ${CLASE.plataforma}.
 - Costo: gratis. Para entrar se reserva un lugar en ${SITE.url}/clase-en-vivo y se confirma por WhatsApp, donde se entrega el enlace personal.

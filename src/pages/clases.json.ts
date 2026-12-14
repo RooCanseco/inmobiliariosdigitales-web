@@ -7,7 +7,8 @@ import { CLASE } from '../data/site';
 export const GET: APIRoute = async () => {
   const clases = await getClases();
   const data = {
-    horario: 'Todos los martes a las 7:00 pm (hora del centro de México)',
+    horario: `Todos los ${CLASE.dia} a las 7:00 pm (hora del centro de México)`,
+    dia: CLASE.dia,
     plataforma: CLASE.plataforma,
     inicio: CLASE.inicio,
     sinClase: CLASE.sinClase,

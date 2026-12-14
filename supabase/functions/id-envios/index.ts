@@ -5,8 +5,8 @@
 // - Plantilla de WhatsApp de confirmación por Zernio, unos minutos después del registro en la landing, solo si la persona
 //   no nos escribió (ajustes `plantilla_confirmacion` = nombre aprobado en Meta, vacío = apagado; `plantilla_confirmacion_minutos`).
 //   Su botón de respuesta rápida "Confirmar mi lugar" lo contesta wa-agente con un mensaje fijo.
-// - Secuencia de la semana (ajuste `secuencia_activa` = 'si'), con clase en martes (desde dic-2026): viernes 10 am adelanto
-//   (foto/video), lunes 8 pm "mañana" (foto/video + "¿te aparto el material?"; sin material, "¿te aviso cuando empecemos?"),
+// - Secuencia de la semana (ajuste `secuencia_activa` = 'si'). Día de la clase: ajuste `clase_dia` (martes | jueves, switch del panel).
+//   Con martes: viernes 10 am adelanto (foto/video), lunes 8 pm "mañana" (con jueves: martes 10 am y miércoles 8 pm) (foto/video + "¿te aparto el material?"; sin material, "¿te aviso cuando empecemos?"),
 //   martes 10 am "hoy" (botón "Ahí estaré"), 6 pm "falta una hora" (foto/video) y en vivo 7:00, 7:10 y 7:25 solo a quien
 //   no ha entrado con su enlace. Si la persona nos escribió en las últimas 23 h va como mensaje normal; si no, plantilla.
 //
@@ -55,7 +55,7 @@ type Datos = { nombre: string; titulo: string; adelanto: string; material: strin
 // Respuestas rápidas: texto del botón (lo contesta wa-agente con mensaje fijo).
 const RAPIDAS: Record<string, string> = { ahi_estare: 'Ahí estaré', lo_quiero: 'Sí, lo quiero', avisame: 'Sí, avísame' };
 const SECUENCIA: Paso[] = [
-  // Viernes 10 am (clase en martes). El paso conserva su nombre interno para no duplicar envíos ya registrados.
+  // Adelanto: viernes 10 am con clase en martes, martes 10 am con clase en jueves (ver desdePaso). Conserva su nombre interno.
   { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_adelanto', media: 'martes',
     texto: 'Hola {{1}}, estamos preparando la próxima clase 🙌\n\nTe adelanto lo que vamos a ver: {{2}}.\n\nNos vemos el {{3}} a las 7:00 pm (CDMX).',
     vars: (d) => [d.nombre, d.adelanto, d.dia] },
@@ -81,6 +81,10 @@ const SECUENCIA: Paso[] = [
     texto: 'Hola {{1}}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:',
     vars: (d) => [d.nombre] },
 ];
+// Minutos respecto al inicio de la clase. Solo el adelanto depende del día: con martes sale el viernes (4 días 9 h antes),
+// con jueves el martes (2 días 9 h antes). El resto es relativo a la hora de la clase y sirve igual para los dos días.
+const desdePaso = (p: Paso, dia: string) => p.paso === 'calentamiento_martes' ? (dia === 'jueves' ? -(2 * 24 + 9) * 60 : -(4 * 24 + 9) * 60) : p.desde;
+
 const MEDIA_FIJA = { url: `${SITIO}/whatsapp/rodrigo.jpg`, tipo: 'image' as const }; // si el equipo no sube nada esa semana
 const MUESTRA_VIDEO = `${SITIO}/whatsapp/muestra.mp4`; // solo para que Meta apruebe las plantillas con video
 const llenar = (t: string, v: string[]) => t.replace(/\{\{(\d)\}\}/g, (_, n) => v[Number(n) - 1] ?? '');
@@ -225,11 +229,13 @@ async function enviarPlantilla(m: any): Promise<{ ok: boolean; id?: string; erro
 async function programarSecuencia() {
   const [a] = await sql`select valor from comunidad.ajustes where clave = 'secuencia_activa'`;
   if (a?.valor !== 'si') return 0;
+  const [cd] = await sql`select valor from comunidad.ajustes where clave = 'clase_dia'`;
+  const dia = cd?.valor === 'jueves' ? 'jueves' : 'martes';
   const sesiones = await sql`select id, inicio from comunidad.sesiones where inicio between now() - interval '1 hour' and now() + interval '5 days'`;
   let n = 0;
   for (const s of sesiones) {
     for (const p of SECUENCIA) {
-      const t = new Date(+new Date(s.inicio) + p.desde * 60_000);
+      const t = new Date(+new Date(s.inicio) + desdePaso(p, dia) * 60_000);
       if (Date.now() < +t || Date.now() > +t + 15 * 60_000) continue;
       const costo = p.categoria === 'MARKETING' ? 0.0397 : 0.0085;
       const r = await sql`

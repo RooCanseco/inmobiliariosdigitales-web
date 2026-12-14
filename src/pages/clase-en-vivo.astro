@@ -16,7 +16,7 @@ const l = labels(n.start, n.today, n.tomorrow);
   <ClassLanding clase={clase} siguiente={siguiente} similares={similares} />
 </Base>
 ) : (
-<Base title="Clase en vivo gratis: IA para inmobiliarios" description="Reserva tu lugar en la clase en vivo de cada martes, 7:00 pm (CDMX). Inteligencia artificial, pauta y ventas inmobiliarias. Gratis." bare>
+<Base title="Clase en vivo gratis: IA para inmobiliarios" description={`Reserva tu lugar en la clase en vivo de cada ${CLASE.dia}, 7:00 pm (CDMX). Inteligencia artificial, pauta y ventas inmobiliarias. Gratis.`} bare>
   <section class="reg">
     <div class="wrap reg__grid">
       <div class="reg__head">

@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node tools/config-clase.mjs && astro build",
     "preview": "astro preview"
   },
   "dependencies": {

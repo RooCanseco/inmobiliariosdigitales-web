@@ -1,6 +1,7 @@
 // Arma los anuncios: inserta las fotos en la plantilla, genera la página de revisión y exporta cada creativo a PNG.
 //
-// Uso:   node tools/imagenes/componer.mjs [docs/anuncios/anuncios-clase-15.tpl.html]
+// Uso:   node tools/imagenes/componer.mjs [--dia martes|jueves] [docs/anuncios/anuncios-clase-15.tpl.html]
+//        --dia (default martes) llena __Dia__ / __dia__ de la plantilla y deja los PNG en docs/anuncios/png/<dia>/.
 // En la plantilla:
 //   __FOTO__            → foto fija de Rodrigo (src/assets/speaker.jpg)
 //   __IMG:<escena>__    → foto generada con generar.mjs (tools/imagenes/salida/<escena>-4x5.jpg; en 9:16 usa -9x16 si existe)
@@ -19,7 +20,11 @@ import { fileURLToPath } from 'node:url';
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = resolve(AQUI, '../..');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const plantilla = resolve(RAIZ, process.argv[2] ?? 'docs/anuncios/anuncios-clase-15.tpl.html');
+const args = process.argv.slice(2);
+const iDia = args.indexOf('--dia');
+const dia = (iDia >= 0 ? args.splice(iDia, 2)[1] : 'martes').toLowerCase();
+const Dia = dia.charAt(0).toUpperCase() + dia.slice(1);
+const plantilla = resolve(RAIZ, args[0] ?? 'docs/anuncios/anuncios-clase-15.tpl.html');
 const tmp = mkdtempSync(join(tmpdir(), 'anuncios-'));
 
 // Foto a data URI, reducida para que la página pese poco (en el PNG final se ve igual a 1080 px).
@@ -29,7 +34,7 @@ function dataUri(ruta, ancho = 1080) {
   return `data:image/jpeg;base64,${readFileSync(salida).toString('base64')}`;
 }
 
-let html = readFileSync(plantilla, 'utf8');
+let html = readFileSync(plantilla, 'utf8').replaceAll('__Dia__', Dia).replaceAll('__dia__', dia);
 const foto = dataUri(join(RAIZ, 'src/assets/speaker.jpg'));
 const escenas = (formato) => (_, escena) => {
   const preferida = join(AQUI, 'salida', `${escena}-${formato}.jpg`);
@@ -41,7 +46,7 @@ const escenas = (formato) => (_, escena) => {
 const conFotos = (h, formato) => h.replaceAll('__FOTO__', foto).replace(/__IMG:([\w-]+)__/g, escenas(formato));
 
 // 1) Página de revisión.
-const pagina = plantilla.replace(/\.tpl\.html$/, '.html');
+const pagina = plantilla.replace(/\.tpl\.html$/, `-${dia}.html`);
 writeFileSync(pagina, conFotos(html, '1x1'));
 console.log(`Página de revisión → ${pagina}`);
 
@@ -49,7 +54,7 @@ console.log(`Página de revisión → ${pagina}`);
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
 const fuentes = html.match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)?.[0] ?? '';
 const creativos = [...html.matchAll(/<!--ad:([\w-]+)-->([\s\S]*?)<!--\/ad-->/g)];
-const dirPng = join(dirname(plantilla), 'png');
+const dirPng = join(dirname(plantilla), 'png', dia);
 mkdirSync(dirPng, { recursive: true });
 const VERSIONES = { landing: (h) => h, whatsapp: (h) => h.replace(/(<span class="ad__cta">)[^<]*(<\/span>)/g, '$1Regístrate por WhatsApp$2') };
 for (const [, nombre, adBase] of creativos) for (const [version, aplicar] of Object.entries(VERSIONES)) {

@@ -101,7 +101,7 @@ async function clases() {
 // ---------------------------------------------------------------------------
 // Instrucciones y herramientas
 
-const INSTRUCCIONES = `Eres el asistente de WhatsApp de Inmobiliarios Digitales, una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada martes hay una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. El ponente titular es Rodrigo Canseco.
+const INSTRUCCIONES = `Eres el asistente de WhatsApp de Inmobiliarios Digitales, una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada semana hay una clase en vivo y gratuita (el día y la hora vienen en la lista de clases) sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. El ponente titular es Rodrigo Canseco.
 
 Tu trabajo:
 1. Resolver dudas sobre la comunidad y las clases (tema, fecha, hora, para quién es, cómo se entra).
@@ -187,7 +187,7 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
     })}) as r`;
     const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean; calificado?: boolean };
     if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.'
-      : r.error === 'aun_no_abre' ? 'El registro a esa clase todavía no abre (abre el viernes anterior). Registra a la persona en la clase con registro abierto.'
+      : r.error === 'aun_no_abre' ? 'El registro a esa clase todavía no abre (abre 6 días antes de la clase). Registra a la persona en la clase con registro abierto.'
       : `No se pudo registrar (${r.error}).` };
     // Quien se registra por WhatsApp ya está en WhatsApp: cuenta como confirmado.
     await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
@@ -285,7 +285,7 @@ async function indicaciones() {
     : '';
 }
 
-// El registro a una clase abre el viernes anterior a las 00:00 (CDMX); lo valida también id_registrar.
+// El registro a una clase abre 6 días antes a las 00:00 (CDMX); lo valida también id_registrar.
 function registroAbierto(fecha: string) {
   const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
   const abre = new Date(fecha + 'T12:00:00Z'); abre.setUTCDate(abre.getUTCDate() - 6);

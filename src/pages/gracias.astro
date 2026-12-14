@@ -37,7 +37,7 @@ import { SITE } from '../data/site';
   if (n) document.getElementById('ty-name')!.textContent = n;
   // Mensaje prellenado: abre la conversación (ventana de 24 h) y el agente le entrega su enlace.
   const f = q.get('f');
-  const dia = f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) : 'del martes';
+  const dia = f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) : 'de esta semana';
   const wa = document.getElementById('ty-wa') as HTMLAnchorElement;
   wa.href += `?text=${encodeURIComponent(`Hola, confirmo mi registro a la clase ${f ? 'del ' + dia : dia}.${n ? ` Soy ${n}.` : ''}`)}`;
   // La tarjeta y el calendario muestran la clase en la que se registró (no siempre la próxima). Corre después del
@@ -59,7 +59,7 @@ import { SITE } from '../data/site';
     document.querySelectorAll<HTMLAnchorElement>('[data-cal="google"]').forEach((a) => (a.href = cal.google));
     document.querySelectorAll<HTMLAnchorElement>('[data-cal="ics"]').forEach((a) => (a.href = cal.ics));
   });
-  const msg = `Me registré a la clase en vivo de IA para inmobiliarios de este martes. Es gratis: ${location.origin}/clase-en-vivo`;
+  const msg = `Me registré a la clase en vivo de IA para inmobiliarios de esta semana. Es gratis: ${location.origin}/clase-en-vivo`;
   (document.getElementById('ty-share') as HTMLAnchorElement).href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
 </script>
 

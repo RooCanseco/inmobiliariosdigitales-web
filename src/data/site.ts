@@ -1,11 +1,31 @@
 // Fuente única de datos del sitio. Edita aquí; el resto de páginas lo lee.
 
+// Día de la clase: lo controla el switch del panel (Control operativo → Día de la clase), guardado en la base.
+// tools/config-clase.mjs lo descarga antes de cada build y lo escribe en clase-config.json.
+import claseConfig from './clase-config.json';
+export const DIA = (claseConfig.dia === 'jueves' ? 'jueves' : 'martes') as 'martes' | 'jueves';
+export const DIA_CAP = DIA.charAt(0).toUpperCase() + DIA.slice(1);
+const WEEKDAY = DIA === 'jueves' ? 4 : 2;
+// Lleva una fecha (AAAA-MM-DD) al día de la clase de esa misma semana (lunes a domingo). Así, si el switch cambia
+// de martes a jueves, cada clase cargada se mueve a su semana sin editar archivos. Solo mueve las clases desde la
+// semana del último cambio del switch (`desde`): las anteriores ya se dieron en su día y se quedan como están.
+const lunes = (fecha: string) => {
+  const [y, m, d] = fecha.split('-').map(Number);
+  const t = Date.UTC(y, m - 1, d);
+  return t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000;
+};
+export function alDiaDeClase(fecha: string) {
+  const inicioSemana = lunes(fecha);
+  if (inicioSemana < lunes(String(claseConfig.desde ?? '2026-12-01'))) return fecha;
+  return new Date(inicioSemana + ((WEEKDAY + 6) % 7) * 86400000).toISOString().slice(0, 10);
+}
+
 export const SITE = {
   name: 'Inmobiliarios Digitales',
   url: 'https://inmobiliariosdigitales.com',
   title: 'Inmobiliarios Digitales | Clases de IA para vender inmuebles',
   description:
-    'Clases en vivo y gratis cada martes sobre IA, publicidad y ventas inmobiliarias para asesores, brokers, inmobiliarias y desarrolladores de México y LATAM.',
+    `Clases en vivo y gratis cada ${DIA} sobre IA, publicidad y ventas inmobiliarias para asesores, brokers, inmobiliarias y desarrolladores de México y LATAM.`,
   host: { name: 'Rodrigo Canseco', url: 'https://rodrigocanseco.com' },
   // Número de WhatsApp comercial con lada, sin + ni espacios (ej. 5217711234567). Vacío = se ocultan los botones de WhatsApp.
   whatsapp: '525594486140',
@@ -20,16 +40,18 @@ export const SITE = {
   gtmLoader: 'https://www.googletagmanager.com',
 };
 
-// Clase en vivo: todos los martes a las 7:00 pm, hora del centro de México.
+// Clase en vivo: todos los martes o jueves (según el switch) a las 7:00 pm, hora del centro de México.
 export const CLASE = {
-  weekday: 2, // martes (desde dic-2026; antes jueves)
+  weekday: WEEKDAY,
+  dia: DIA,
+  Dia: DIA_CAP,
   hour: 19,
   minute: 0,
   durationMin: 75,
   timeZone: 'America/Mexico_City',
-  // Primera clase de la comunidad y martes sin clase (AAAA-MM-DD).
+  // Primera clase de la comunidad y semanas sin clase (cualquier fecha de esa semana, AAAA-MM-DD).
   inicio: '2026-10-15',
-  sinClase: ['2026-12-29'] as string[],
+  sinClase: ['2026-12-29'].map(alDiaDeClase) as string[],
   // Dónde se transmite (se muestra en el sitio). El enlace se envía al registrarse.
   plataforma: 'En vivo por Google Meet',
   temaPorDefecto: {
@@ -93,7 +115,7 @@ export const LADAS = [
 ];
 
 export const RECIBES = [
-  { t: 'Una clase en vivo cada martes', d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
+  { t: `Una clase en vivo cada ${DIA}`, d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
   { t: 'Clases grabadas', d: 'Cada clase queda en la biblioteca para que la veas o la repases cuando quieras.' },
   { t: 'Casos y herramientas', d: 'Casos reales con números, prompts y flujos que puedes aplicar en tu inmobiliaria al día siguiente.' },
   { t: 'Una red del sector', d: 'Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo juntos.' },
@@ -135,13 +157,13 @@ export const SI_VAS = [
 export const PASOS = [
   { t: 'Reserva tu lugar', d: 'Te registras en un minuto. Es gratis.' },
   { t: 'Confirma por WhatsApp', d: 'Ahí recibes tu enlace de acceso y los recordatorios.' },
-  { t: 'Conéctate el martes', d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
+  { t: `Conéctate el ${DIA}`, d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
 ];
 
 export const FAQ = [
-  { q: '¿Qué es Inmobiliarios Digitales?', a: 'Es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada martes da una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias, con casos reales y preguntas al final.' },
-  { q: '¿Cuánto cuesta?', a: 'Nada. Las clases en vivo de los martes son gratuitas. Solo necesitas registrarte para recibir el enlace.' },
-  { q: '¿A qué hora es?', a: 'Todos los martes a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.' },
+  { q: '¿Qué es Inmobiliarios Digitales?', a: `Es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada ${DIA} da una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias, con casos reales y preguntas al final.` },
+  { q: '¿Cuánto cuesta?', a: `Nada. Las clases en vivo de los ${DIA} son gratuitas. Solo necesitas registrarte para recibir el enlace.` },
+  { q: '¿A qué hora es?', a: `Todos los ${DIA} a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.` },
   { q: '¿Cómo me llega el enlace?', a: 'Al registrarte confirmas por WhatsApp y ahí te entregamos tu enlace. También te llega a tu correo.' },
   { q: '¿Para quién es?', a: 'Para asesores, brokers, inmobiliarias y desarrolladores que quieren vender más usando inteligencia artificial y datos.' },
   { q: '¿Necesito saber de tecnología?', a: 'No. Todo se explica desde lo práctico: qué hacer, con qué herramienta y cómo medir si funcionó.' },
