@@ -6,7 +6,7 @@ import type { Clase } from '../lib/clases';
 interface Props { clase: Clase; destacada?: boolean; atenuada?: boolean; oculta?: boolean }
 const { clase, atenuada = false, oculta = false } = Astro.props;
 const l = labels(clase.start);
-const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : atenuada ? 'Próximamente' : 'La siguiente';
+const estado = clase.pasada ? 'Ya pasó' : atenuada ? 'Próximamente' : 'La siguiente';
 ---
 <a href={`/clases/${clase.slug}`} class:list={['cc', { 'cc--off': atenuada }]} data-tema={clase.data.tema} data-titulo={clase.data.titulo} data-start={clase.start.toISOString()} data-end={clase.end.toISOString()} data-yt={clase.data.youtubeId ? '1' : ''} hidden={oculta}>
   <ClassCover size="sm" titulo={clase.data.titulo} tema={clase.data.tema} fecha={`${l.fecha} · ${l.hora}`} ponente={clase.data.ponente} />
@@ -16,7 +16,7 @@ const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : 
   </div>
   <h3>{clase.data.titulo}</h3>
   <p>{clase.data.resumen}</p>
-  <span class="cc__go" data-cc-go>{clase.pasada ? (clase.data.youtubeId ? 'Ver la clase' : 'Ver detalles') : atenuada ? 'Ver de qué trata' : 'Reservar mi lugar'} →</span>
+  <span class="cc__go" data-cc-go>{clase.pasada ? 'Ver de qué trató' : atenuada ? 'Ver de qué trata' : 'Reservar mi lugar'} →</span>
 </a>
 <script>
   // El sitio es estático: el estado de cada tarjeta se calculó el día del build.
@@ -28,11 +28,10 @@ const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : 
   const marcar = (c: HTMLElement, estado: 'siguiente' | 'proxima' | 'pasada') => {
     const st = c.querySelector<HTMLElement>('[data-cc-st]');
     const go = c.querySelector<HTMLElement>('[data-cc-go]');
-    const yt = c.dataset.yt === '1';
     c.classList.toggle('cc--off', estado === 'proxima');
     st?.classList.toggle('cc__st--up', estado !== 'pasada');
-    if (st) st.textContent = estado === 'pasada' ? (yt ? 'Grabada' : 'Ya pasó') : estado === 'proxima' ? 'Próximamente' : 'La siguiente';
-    if (go) go.textContent = (estado === 'pasada' ? (yt ? 'Ver la clase' : 'Ver detalles') : estado === 'proxima' ? 'Ver de qué trata' : 'Reservar mi lugar') + ' →';
+    if (st) st.textContent = estado === 'pasada' ? 'Ya pasó' : estado === 'proxima' ? 'Próximamente' : 'La siguiente';
+    if (go) go.textContent = (estado === 'pasada' ? 'Ver de qué trató' : estado === 'proxima' ? 'Ver de qué trata' : 'Reservar mi lugar') + ' →';
   };
 
   // Tarjetas sueltas (por ejemplo, "la siguiente clase" en la página de una clase): solo se corrige el estado.
@@ -59,11 +58,11 @@ const estado = clase.pasada ? (clase.data.youtubeId ? 'Grabada' : 'Ya pasó') : 
     const sec = grid.closest('section');
     const eb = sec?.querySelector<HTMLElement>('[data-cc-eyebrow]');
     const h = sec?.querySelector<HTMLElement>('[data-cc-title]');
-    if (eb) eb.textContent = prox.length ? 'Próximas clases' : 'Biblioteca';
+    if (eb) eb.textContent = prox.length ? 'Próximas clases' : 'Clases anteriores';
     if (h) h.textContent = prox.length ? 'Lo que viene en las clases.' : 'Clases anteriores.';
   });
 
-  // /clases: las que ya pasaron se mueven de "Próximas" a "Grabadas".
+  // /clases: las que ya pasaron se mueven de "Próximas" a "Clases anteriores".
   const gProx = document.querySelector<HTMLElement>('[data-cc-grid="proximas"]');
   const gPas = document.querySelector<HTMLElement>('[data-cc-grid="pasadas"]');
   if (gProx && gPas) {

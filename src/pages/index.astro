@@ -31,7 +31,7 @@ const fotos = [
   { src: audiencia, alt: 'Asistentes atentos a una conferencia', cls: 'f4', pos: '50% 50%' },
   { src: expoSala, alt: 'Sala llena en una conferencia del sector inmobiliario', cls: 'f5', pos: '45% 50%' },
 ]
-const marquee = [`Clase en vivo cada ${CLASE.dia}`, 'Clases grabadas', 'Casos reales con datos', 'Herramientas de IA aplicables', 'México y Latinoamérica', '100 % gratis'];
+const marquee = [`Clase en vivo cada ${CLASE.dia}`, 'Preguntas en vivo', 'Casos reales con datos', 'Herramientas de IA aplicables', 'México y Latinoamérica', '100 % gratis'];
 const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 ---
 <Base schema={[faqSchema]} evento>
@@ -41,7 +41,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
       <div class="hero__copy">
         <img src="/icono.png" alt="" width="56" height="56" class="hero__logo" />
         <h1>La comunidad de IA del sector <span class="hl">inmobiliario</span>.</h1>
-        <p class="lead">Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo a vender con inteligencia artificial. Una clase en vivo cada {CLASE.dia}, clases grabadas y una red que comparte lo que sí funciona. Gratis.</p>
+        <p class="lead">Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo a vender con inteligencia artificial. Una clase en vivo cada {CLASE.dia} y una red que comparte lo que sí funciona. Gratis.</p>
         <div class="hero__ctas">
           <a href="/clase-en-vivo" data-c-link class="btn btn--red">Únete gratis</a>
           <a href="#proxima" class="btn btn--ghost">Próxima clase en vivo ↓</a>
@@ -125,13 +125,13 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     </div>
   </section>
 
-  <!-- Biblioteca -->
+  <!-- Clases (próximas o anteriores) -->
   {destacadas.length > 0 && (
     <section class="section" style="padding-top:0">
       <div class="wrap">
         <div class="libhead">
           <div>
-            <span class="eyebrow" data-cc-eyebrow>{destacadas.some((c) => !c.pasada) ? 'Próximas clases' : 'Biblioteca'}</span>
+            <span class="eyebrow" data-cc-eyebrow>{destacadas.some((c) => !c.pasada) ? 'Próximas clases' : 'Clases anteriores'}</span>
             <h2 class="h2" style="margin-top:14px" data-cc-title>{destacadas.some((c) => !c.pasada) ? 'Lo que viene en las clases.' : 'Clases anteriores.'}</h2>
           </div>
           <a href="/clases" class="btn btn--ghost">Ver todas las clases →</a>

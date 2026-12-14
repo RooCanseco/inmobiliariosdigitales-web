@@ -79,7 +79,7 @@ async function resumen() {
   const [lista, sesiones, totales, paises, origen, gasto, facturas, chats, meet] = await Promise.all([
     clases(),
     sql`select s.id, s.fecha, s.slug, s.titulo, s.inicio, s.fin, s.meet_url, s.invitacion_activada_en, s.sala_creada_en, s.sala_error, s.google_event_id,
-          s.google_space, s.asistencia_importada_en, s.asistencia_error,
+          s.google_space, s.asistencia_importada_en, s.asistencia_error, s.finalizada_en,
           (select count(*) from comunidad.meet_participantes p where p.sesion_id = s.id and p.coincidencia is distinct from 'anfitrion')::int as en_meet,
           (select count(*) from comunidad.meet_participantes p where p.sesion_id = s.id and p.contacto_id is null and p.coincidencia is distinct from 'anfitrion' and p.coincidencia is distinct from 'manual')::int as sin_identificar,
           (select count(*) from comunidad.registros r where r.sesion_id = s.id)::int as registros,
@@ -346,6 +346,28 @@ Deno.serve(async (req) => {
                     on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()`;
         }
         return json({ ok: true });
+      }
+      // "Sesión finalizada": importa la asistencia de Meet y programa el "Gracias por asistir" (WhatsApp y correo)
+      // para quien entró a la clase (clic en su enlace o minutos en Meet). Lo manda id-envios en el siguiente minuto.
+      case 'finalizar_sesion': {
+        const [s] = await sql`select id, fecha, finalizada_en from comunidad.sesiones where fecha = ${b.fecha}::date`;
+        if (!s) return json({ ok: false, error: 'No hay sesión para esa fecha.' }, 404);
+        if (s.finalizada_en) return json({ ok: false, error: 'Esta sesión ya se marcó como finalizada.' }, 409);
+        const imp = await asistencia({ fecha: b.fecha, forzar: true }).catch(() => null);
+        await sql`update comunidad.sesiones set finalizada_en = now() where id = ${s.id}`;
+        const wa = await sql`
+          insert into comunidad.mensajes (contacto_id, sesion_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, estado, enviar_en, autor)
+          select c.id, ${s.id}, c.whatsapp, 'whatsapp', 'gracias', 'marketing', 'plantilla', 0.0397, 'pendiente', now(), 'sistema'
+            from comunidad.contactos c where c.id in (select a.contacto_id from comunidad.asistencias a where a.sesion_id = ${s.id} and (a.clic_en is not null or coalesce(a.minutos, 0) > 0)) and c.whatsapp is not null and c.baja_en is null
+             and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = 'gracias' and m.canal = 'whatsapp')
+          returning id`;
+        const em = await sql`
+          insert into comunidad.mensajes (contacto_id, sesion_id, canal, plantilla, estado, enviar_en, autor)
+          select c.id, ${s.id}, 'email', 'gracias', 'pendiente', now(), 'sistema'
+            from comunidad.contactos c where c.id in (select a.contacto_id from comunidad.asistencias a where a.sesion_id = ${s.id} and (a.clic_en is not null or coalesce(a.minutos, 0) > 0)) and c.correo is not null and c.baja_en is null
+             and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = 'gracias' and m.canal = 'email')
+          returning id`;
+        return json({ ok: true, whatsapp: wa.length, correo: em.length, asistencia: imp?.ok ?? null });
       }
       case 'activar_invitacion': {
         const [s] = await sql`select comunidad.asegura_sesion(${b.fecha}::date, ${b.slug ?? null}, ${b.titulo ?? null}) as id`;

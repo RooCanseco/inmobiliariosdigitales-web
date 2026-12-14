@@ -1,5 +1,5 @@
 ---
-// Formato único de página de clase: antes de la fecha es la landing de registro; después, la grabación.
+// Formato único de página de clase: antes de la fecha es la landing de registro; después queda como historial (sin grabación).
 import { render } from 'astro:content';
 import ClassCover from './ClassCover.astro';
 import ClassCard from './ClassCard.astro';
@@ -23,16 +23,11 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
     <nav class="cl__crumb" aria-label="Ruta"><a href="/clases">Clases</a> <span>›</span> <span>{d.tema}</span></nav>
     <div class="cl__grid">
       <div class="cl__main">
-        {clase.pasada && d.youtubeId ? (
-          <div class="cl__video">
-            <iframe src={`https://www.youtube-nocookie.com/embed/${d.youtubeId}`} title={d.titulo} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-          </div>
-        ) : (
-          <ClassCover titulo={d.titulo} tema={d.tema} fecha={`${l.fecha} · ${l.hora} (CDMX)`} ponente={d.ponente} />
-        )}
+        <ClassCover titulo={d.titulo} tema={d.tema} fecha={`${l.fecha} · ${l.hora} (CDMX)`} ponente={d.ponente} />
+
 
         <div class="cl__head">
-          <div class="cl__chips"><span class="chip chip--red">{clase.pasada ? (d.youtubeId ? 'Clase grabada' : 'Clase pasada') : 'Clase en vivo · Gratis'}</span>{d.serie && <span class="chip chip--navy">{d.serie.nombre}</span>}<span class="chip">{d.tema}</span><span class="chip">{d.nivel}</span></div>
+          <div class="cl__chips"><span class="chip chip--red">{clase.pasada ? 'Clase pasada' : 'Clase en vivo · Gratis'}</span>{d.serie && <span class="chip chip--navy">{d.serie.nombre}</span>}<span class="chip">{d.tema}</span><span class="chip">{d.nivel}</span></div>
           <h1>{d.titulo}</h1>
           <p class="lead">{d.resumen}</p>
         </div>
@@ -90,7 +85,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           </div>
         ) : (
           <div class="box">
-            <h2>{d.youtubeId ? '¿Te gustó esta clase?' : 'Esta clase ya pasó'}</h2>
+            <h2>Esta clase ya pasó</h2>
             <p class="muted small">Cada {CLASE.dia} hay una nueva clase en vivo, gratis. Reserva tu lugar en la siguiente.</p>
             {siguiente ? <a class="btn btn--red full" href={`/clases/${siguiente.slug}`}>Ver la próxima clase</a> : <a class="btn btn--red full" href="/clase-en-vivo">Reservar la próxima clase</a>}
           </div>

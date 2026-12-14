@@ -20,7 +20,7 @@ const schema = [
   },
 ];
 ---
-<Base title="Clases de IA para el sector inmobiliario" description="Todas las clases de Inmobiliarios Digitales: próximas clases en vivo y grabaciones sobre IA, pauta, WhatsApp y ventas inmobiliarias." schema={schema}>
+<Base title="Clases de IA para el sector inmobiliario" description="Todas las clases de Inmobiliarios Digitales: próximas clases en vivo y clases anteriores sobre IA, pauta, WhatsApp y ventas inmobiliarias." schema={schema}>
   <section class="lib">
     <div class="wrap">
       <span class="eyebrow">Aprende · Gratis</span>
@@ -35,7 +35,7 @@ const schema = [
       )}
 
       {(<><h2 hidden={proximas.length === 0}>Próximas</h2><div class="grid" data-cc-grid="proximas" hidden={proximas.length === 0}>{proximas.map((c, i) => <ClassCard clase={c} atenuada={i > 0} />)}</div></>)}
-      {(<><h2 hidden={pasadas.length === 0}>Grabadas</h2><div class="grid" data-cc-grid="pasadas" hidden={pasadas.length === 0}>{pasadas.map((c) => <ClassCard clase={c} />)}</div></>)}
+      {(<><h2 hidden={pasadas.length === 0}>Clases anteriores</h2><div class="grid" data-cc-grid="pasadas" hidden={pasadas.length === 0}>{pasadas.map((c) => <ClassCard clase={c} />)}</div></>)}
     </div>
   </section>
 </Base>

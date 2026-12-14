@@ -8,7 +8,7 @@ export default defineConfig({
   build: { format: 'file' },
   integrations: [
     sitemap({
-      filter: (page) => !['gracias', 'aviso-de-privacidad', 'panel', 'clase', 'clase-en-vivo', 'agendar'].includes(new URL(page).pathname.replace(/^\/|\/$/g, '')),
+      filter: (page) => !['gracias', 'aviso-de-privacidad', 'panel', 'clase', 'clase-en-vivo', 'agendar', 'oferta'].includes(new URL(page).pathname.replace(/^\/|\/$/g, '')),
       lastmod: new Date(),
     }),
   ],

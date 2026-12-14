@@ -116,7 +116,7 @@ export const LADAS = [
 
 export const RECIBES = [
   { t: `Una clase en vivo cada ${DIA}`, d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
-  { t: 'Clases grabadas', d: 'Cada clase queda en la biblioteca para que la veas o la repases cuando quieras.' },
+  { t: 'Historial de clases', d: 'Todas las clases quedan en el historial: de qué trató cada una y cuál sigue.' },
   { t: 'Casos y herramientas', d: 'Casos reales con números, prompts y flujos que puedes aplicar en tu inmobiliaria al día siguiente.' },
   { t: 'Una red del sector', d: 'Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo juntos.' },
 ]
@@ -175,6 +175,13 @@ export const FAQ = [
 
 // Supabase (proyecto expo-bienes-raices, esquema `comunidad`). La clave es PUBLICABLE: solo puede llamar
 // las funciones id_registrar e id_entrar; las tablas no son accesibles desde el navegador.
+// Oferta al final de la clase (página /oferta, sin indexar; llega con el "Gracias por asistir"). Pega aquí los enlaces de
+// pago de la comunidad cuando estén; vacío = el botón dice "Muy pronto". Qué incluye cada plan se define después.
+export const OFERTA = {
+  mensual: { nombre: 'Pago mensual', url: '' },
+  anual: { nombre: 'Pago anual', url: '' },
+};
+
 export const DB = {
   url: 'https://rkuveeimojmhdkajzpca.supabase.co',
   key: 'sb_publishable_nDpdeU1_TPRJvkCJsDbfTg_bYLY89RT',

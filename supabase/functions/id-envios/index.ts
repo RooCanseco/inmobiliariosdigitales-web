@@ -46,11 +46,13 @@ const PLANTILLA_CONFIRMACION = {
 type Paso = {
   paso: string; desde: number; categoria: 'MARKETING' | 'UTILITY'; plantilla: string; texto: string;
   media?: 'martes' | 'miercoles' | 'jueves'; boton?: Boton; soloSinEntrar?: boolean;
+  // Versión por correo (mismo momento que el WhatsApp). Sin `correo`, el paso solo va por WhatsApp.
+  correo?: { asunto: (d: Datos) => string; texto: (d: Datos) => string; boton?: 'entrar' | 'oferta' };
   vars: (d: Datos) => string[];
   // Versión cuando la clase no tiene material cargado (miércoles).
   sinMaterial?: { plantilla: string; texto: string; boton: Boton; vars: (d: Datos) => string[] };
 };
-type Boton = 'url' | 'ahi_estare' | 'lo_quiero' | 'avisame';
+type Boton = 'url' | 'oferta' | 'ahi_estare' | 'lo_quiero' | 'avisame';
 type Datos = { nombre: string; titulo: string; adelanto: string; material: string; dia: string; Dia: string };
 // Respuestas rápidas: texto del botón (lo contesta wa-agente con mensaje fijo).
 const RAPIDAS: Record<string, string> = { ahi_estare: 'Ahí estaré', lo_quiero: 'Sí, lo quiero', avisame: 'Sí, avísame' };
@@ -58,22 +60,32 @@ const SECUENCIA: Paso[] = [
   // Adelanto: viernes 10 am con clase en martes, martes 10 am con clase en jueves (ver desdePaso). Conserva su nombre interno.
   { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_adelanto', media: 'martes',
     texto: 'Hola {{1}}, estamos preparando la próxima clase 🙌\n\nTe adelanto lo que vamos a ver: {{2}}.\n\nNos vemos el {{3}} a las 7:00 pm (CDMX).',
-    vars: (d) => [d.nombre, d.adelanto, d.dia] },
+    vars: (d) => [d.nombre, d.adelanto, d.dia],
+    correo: { asunto: (d) => `Lo que vamos a ver el ${d.dia}`, boton: 'entrar',
+      texto: (d) => `Hola ${d.nombre}, estamos preparando la próxima clase.\n\nTe adelanto lo que vamos a ver: ${d.adelanto}.\n\nNos vemos el ${d.dia} a las 7:00 pm (CDMX). Con este botón entras directo:` } },
   // Lunes 8 pm: quien contesta después de las 7:25 pm tiene la ventana de 24 h abierta durante toda la clase del martes.
   { paso: 'recordatorio_manana', desde: -23 * 60, categoria: 'MARKETING', plantilla: 'id_manana', media: 'miercoles', boton: 'lo_quiero',
     texto: 'Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪\n\n*{{2}}*\n🕖 {{3}}, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {{4}}. ¿Quieres que te lo aparte?',
     vars: (d) => [d.nombre, d.titulo, d.Dia, d.material],
+    correo: { asunto: (d) => `Mañana es la clase: ${d.titulo}`, boton: 'entrar',
+      texto: (d) => `Hola ${d.nombre}, estoy ultimando detalles para la clase de mañana.\n\n${d.titulo}\n${d.Dia}, 7:00 pm (CDMX), en vivo por Google Meet.${d.material ? `\n\nEn la clase voy a compartir ${d.material}.` : ''}\n\nGuarda tu enlace personal para entrar:` },
     sinMaterial: { plantilla: 'id_manana_aviso', boton: 'avisame', vars: (d) => [d.nombre, d.titulo, d.Dia],
       texto: 'Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪\n\n*{{2}}*\n🕖 {{3}}, 7:00 pm (CDMX)\n\n¿Quieres que te avise por aquí cuando estemos por empezar?' } },
   { paso: 'recordatorio_hoy', desde: -9 * 60, categoria: 'UTILITY', plantilla: 'id_hoy', boton: 'ahi_estare',
     texto: '¡Buen día, {{1}}! Hoy es la clase:\n\n*{{2}}*\n🕖 7:00 pm (CDMX)\n\nUnos minutos antes te mando por aquí el enlace para entrar.',
-    vars: (d) => [d.nombre, d.titulo] },
+    vars: (d) => [d.nombre, d.titulo],
+    correo: { asunto: () => 'Hoy es la clase, 7:00 pm (CDMX)', boton: 'entrar',
+      texto: (d) => `¡Buen día, ${d.nombre}! Hoy es la clase:\n\n${d.titulo}\n7:00 pm (CDMX), en vivo por Google Meet.\n\nEste es tu enlace personal para entrar:` } },
   { paso: 'recordatorio_1h', desde: -60, categoria: 'UTILITY', plantilla: 'id_falta_hora', media: 'jueves',
     texto: 'Hola {{1}}, falta una hora para la clase ⏰ Ya estoy preparando todo.\n\nBusca un lugar tranquilo y algo para anotar. Unos minutos antes de empezar te mando el enlace por aquí.',
-    vars: (d) => [d.nombre] },
+    vars: (d) => [d.nombre],
+    correo: { asunto: () => 'Falta una hora para la clase', boton: 'entrar',
+      texto: (d) => `Hola ${d.nombre}, falta una hora para la clase. Ya estoy preparando todo.\n\nBusca un lugar tranquilo y algo para anotar. A las 7:00 pm (CDMX) entras con tu enlace personal:` } },
   { paso: 'en_vivo_inicio', desde: 0, categoria: 'MARKETING', plantilla: 'id_empezamos', boton: 'url', soloSinEntrar: true,
     texto: '🔴 Ya empezamos, {{1}}. Te esperamos, entra con el botón de abajo:',
-    vars: (d) => [d.nombre] },
+    vars: (d) => [d.nombre],
+    correo: { asunto: () => 'Ya empezamos: entra a la clase', boton: 'entrar',
+      texto: (d) => `${d.nombre}, ya empezamos. Te esperamos: entra con tu enlace personal.` } },
   { paso: 'en_vivo_10', desde: 10, categoria: 'MARKETING', plantilla: 'id_en_vivo', boton: 'url', soloSinEntrar: true,
     texto: 'Ya estamos en vivo, {{1}}, y hay varios conectados. Todavía estás a tiempo de entrar:',
     vars: (d) => [d.nombre] },
@@ -81,11 +93,20 @@ const SECUENCIA: Paso[] = [
     texto: 'Hola {{1}}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:',
     vars: (d) => [d.nombre] },
 ];
+// "Gracias por asistir": no tiene hora fija. Lo programa id-panel cuando el equipo marca la sesión como finalizada,
+// solo para quien entró a la clase (clic en su enlace o minutos en Meet). Invita a la comunidad (/oferta).
+const GRACIAS: Paso = { paso: 'gracias', desde: 0, categoria: 'MARKETING', plantilla: 'id_gracias', boton: 'oferta',
+  texto: '¡Gracias por estar en la clase, {{1}}! 🙌\n\nComo te comenté al final, aquí tienes la invitación para unirte a la comunidad de Inmobiliarios Digitales:',
+  vars: (d) => [d.nombre],
+  correo: { asunto: () => 'Gracias por estar en la clase', boton: 'oferta',
+    texto: (d) => `¡Gracias por estar en la clase, ${d.nombre}!\n\nComo te comenté al final, aquí tienes la invitación para unirte a la comunidad de Inmobiliarios Digitales:` } };
+const PASOS = [...SECUENCIA, GRACIAS];
+
 // Minutos respecto al inicio de la clase. Solo el adelanto depende del día: con martes sale el viernes (4 días 9 h antes),
 // con jueves el martes (2 días 9 h antes). El resto es relativo a la hora de la clase y sirve igual para los dos días.
 const desdePaso = (p: Paso, dia: string) => p.paso === 'calentamiento_martes' ? (dia === 'jueves' ? -(2 * 24 + 9) * 60 : -(4 * 24 + 9) * 60) : p.desde;
 
-const MEDIA_FIJA = { url: `${SITIO}/whatsapp/rodrigo.jpg`, tipo: 'image' as const }; // si el equipo no sube nada esa semana
+const MEDIA_FIJA = { url: `${SITIO}/whatsapp/rodrigo.jpg`, tipo: 'image' as const }; // solo de muestra para que Meta apruebe las plantillas con foto
 const MUESTRA_VIDEO = `${SITIO}/whatsapp/muestra.mp4`; // solo para que Meta apruebe las plantillas con video
 const llenar = (t: string, v: string[]) => t.replace(/\{\{(\d)\}\}/g, (_, n) => v[Number(n) - 1] ?? '');
 
@@ -94,17 +115,21 @@ const llenar = (t: string, v: string[]) => t.replace(/\{\{(\d)\}\}/g, (_, n) => 
 function plantillasSecuencia() {
   const ej: Datos = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor', material: 'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor', dia: 'martes 15 de diciembre', Dia: 'Martes 15 de diciembre' };
   const defs: any[] = [];
-  const variantes = SECUENCIA.flatMap((p) => [p, ...(p.sinMaterial ? [{ ...p, ...p.sinMaterial }] : [])]);
+  const variantes = PASOS.flatMap((p) => [p, ...(p.sinMaterial ? [{ ...p, ...p.sinMaterial }] : [])]);
   for (const p of variantes) {
     const cuerpo = { type: 'body', text: p.texto, example: { body_text: [p.vars(ej)] } };
     const botones = p.boton === 'url'
       ? [{ type: 'buttons', buttons: [{ type: 'url', text: 'Entrar a la clase', url: `${SITIO}/clase?t={{1}}`, example: ['5f3a9c1e7b2d4a60'] }] }]
+      : p.boton === 'oferta'
+      ? [{ type: 'buttons', buttons: [{ type: 'url', text: 'Unirme a la comunidad', url: `${SITIO}/oferta?t={{1}}`, example: ['5f3a9c1e7b2d4a60'] }] }]
       : p.boton ? [{ type: 'buttons', buttons: [{ type: 'quick_reply', text: RAPIDAS[p.boton] }] }] : [];
     const base = { category: p.categoria, language: 'es_MX' };
     if (p.media) {
       for (const [suf, format, muestra] of [['foto', 'image', MEDIA_FIJA.url], ['video', 'video', MUESTRA_VIDEO]]) {
         defs.push({ ...base, name: `${p.plantilla}_${suf}`, components: [{ type: 'header', format, example: { header_handle: [muestra] } }, cuerpo, ...botones] });
       }
+      // Sin foto ni video cargados en el panel, sale esta versión sin encabezado.
+      defs.push({ ...base, name: `${p.plantilla}_texto`, components: [cuerpo, ...botones] });
     } else defs.push({ ...base, name: p.plantilla, components: [cuerpo, ...botones] });
   }
   return defs;
@@ -182,6 +207,49 @@ async function enviarCorreo(m: any) {
   return r.ok ? { ok: true, id: j.id as string } : { ok: false, error: `resend_${r.status}: ${JSON.stringify(j).slice(0, 200)}` };
 }
 
+// Correo de un paso de la secuencia (o del "Gracias por asistir"). Mismo diseño que la confirmación; si el equipo subió
+// una FOTO para ese paso, va arriba (los videos no se mandan por correo).
+async function enviarCorreoPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string }> {
+  const [d] = await sql`
+    select c.nombre, c.correo, c.baja_en, c.token, s.titulo, s.inicio, s.adelanto, s.material, s.media,
+           exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = s.id and x.clic_en is not null) as entro
+      from comunidad.contactos c join comunidad.sesiones s on s.id = ${m.sesion_id}
+     where c.id = ${m.contacto_id}`;
+  if (!d?.correo || d.baja_en) return { ok: false, omitido: true, error: 'sin_correo_o_baja' };
+  if (p.soloSinEntrar && d.entro) return { ok: false, omitido: true, error: 'ya_entro' };
+  if (p.paso !== 'gracias' && Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
+  if (p.paso === 'calentamiento_martes' && !d.adelanto) return { ok: false, omitido: true, error: 'sin_adelanto' };
+  const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d.inicio));
+  const datos: Datos = { nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '',
+    dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1) };
+  const c = p.correo!;
+  const texto = c.texto(datos);
+  const url = c.boton === 'oferta' ? `${SITIO}/oferta?t=${d.token}` : `${SITIO}/clase?t=${d.token}`;
+  const boton = c.boton === 'oferta' ? 'Unirme a la comunidad' : 'Entrar a la clase';
+  const foto = p.media && d.media?.[p.media]?.url && d.media[p.media].tipo !== 'video' ? d.media[p.media].url : null;
+  const parrafos = texto.split('\n\n').map((t) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#33475a">${esc(t).replace(/\n/g, '<br>')}</p>`).join('');
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#0f2233">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden">
+<tr><td style="background:#0b3550;padding:22px 28px;color:#ffffff;font-size:16px;font-weight:700">Inmobiliarios <span style="color:#ff8b95">Digitales</span></td></tr>
+${foto ? `<tr><td><img src="${esc(foto)}" alt="" width="560" style="display:block;width:100%;height:auto"></td></tr>` : ''}
+<tr><td style="padding:28px">${parrafos}
+<p style="margin:4px 0 8px"><a href="${url}" style="display:inline-block;background:#e42939;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:999px">${boton}</a></p>
+<p style="margin:0;font-size:13px;color:#7a8896">${url.replace('https://', '')}</p>
+</td></tr>
+<tr><td style="padding:18px 28px;background:#f8f9fb;font-size:12px;color:#7a8896;line-height:1.5">Recibes este correo porque te registraste en una clase de Inmobiliarios Digitales, comunidad educativa del sector inmobiliario. Si no quieres recibir más avisos, responde a este correo con la palabra "baja". <a href="${SITIO}/aviso-de-privacidad" style="color:#7a8896">Aviso de privacidad</a>.</td></tr>
+</table></td></tr></table></body></html>`;
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': `id-${m.id}` },
+    body: JSON.stringify({ from: REMITENTE, to: [d.correo], reply_to: RESPONDER_A, subject: c.asunto(datos), html,
+      text: `${texto}\n\n${boton}: ${url}\n\nInmobiliarios Digitales`, tags: [{ name: 'plantilla', value: p.paso }] }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const j = await r.json().catch(() => ({}));
+  return r.ok ? { ok: true, id: j.id as string, texto: `${c.asunto(datos)}\n\n${texto}` } : { ok: false, error: `resend_${r.status}: ${JSON.stringify(j).slice(0, 200)}` };
+}
+
 async function enviarPlantilla(m: any): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string }> {
   const aj = Object.fromEntries((await sql`select clave, valor from comunidad.ajustes
                                             where clave in ('plantilla_confirmacion', 'plantilla_idioma')`).map((a) => [a.clave, a.valor]));
@@ -243,10 +311,20 @@ async function programarSecuencia() {
         select c.id, ${s.id}, c.whatsapp, 'whatsapp', ${p.paso}, ${p.categoria.toLowerCase()}, 'plantilla', ${costo}, 'pendiente', now(), 'sistema'
           from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id
          where r.sesion_id = ${s.id} and r.creado_en < ${t} and c.whatsapp is not null and c.baja_en is null
-           and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = ${p.paso})
+           and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = ${p.paso} and m.canal = 'whatsapp')
            and (${!p.soloSinEntrar} or not exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = ${s.id} and x.clic_en is not null))
         returning id`;
       n += r.length;
+      if (!p.correo) continue;
+      const rc = await sql`
+        insert into comunidad.mensajes (contacto_id, sesion_id, canal, plantilla, estado, enviar_en, autor)
+        select c.id, ${s.id}, 'email', ${p.paso}, 'pendiente', now(), 'sistema'
+          from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id
+         where r.sesion_id = ${s.id} and r.creado_en < ${t} and c.correo is not null and c.baja_en is null
+           and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = ${p.paso} and m.canal = 'email')
+           and (${!p.soloSinEntrar} or not exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = ${s.id} and x.clic_en is not null))
+        returning id`;
+      n += rc.length;
     }
   }
   return n;
@@ -262,7 +340,7 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
      where c.id = ${m.contacto_id}`;
   if (!d?.whatsapp || d.baja_en) return { ok: false, omitido: true, error: 'sin_whatsapp_o_baja' };
   if (p.soloSinEntrar && d.entro) return { ok: false, omitido: true, error: 'ya_entro' };
-  if (Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
+  if (p.paso !== 'gracias' && Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
   if (p.paso === 'calentamiento_martes' && !d.adelanto) return { ok: false, omitido: true, error: 'sin_adelanto' };
 
   if (p.sinMaterial && !d.material) p = { ...p, ...p.sinMaterial };
@@ -270,7 +348,9 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
   const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d.inicio));
   const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '', dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1) });
   const enlace = `${SITIO}/clase?t=${d.token}`;
-  const media = p.media ? (d.media?.[p.media]?.url ? d.media[p.media] : MEDIA_FIJA) : null;
+  // Foto o video que subió el equipo para ese paso; si no hay, sale la versión sin encabezado (`_texto`).
+  const media = p.media && d.media?.[p.media]?.url ? d.media[p.media] : null;
+  const ofertaUrl = `${SITIO}/oferta?t=${d.token}`;
   const cuerpo = llenar(p.texto, vars);
   const cab = { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': `id-${m.id}` };
   const cuenta = Deno.env.get('ZERNIO_ACCOUNT_ID');
@@ -278,7 +358,7 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
   const ventana = !!d.conversacion_id && !!d.ultimo_entrante && Date.now() - +new Date(d.ultimo_entrante) < 23 * 3600_000;
   let r: Response, texto: string;
   if (ventana) {
-    texto = p.boton === 'url' ? `${cuerpo}\n${enlace}` : cuerpo;
+    texto = p.boton === 'url' ? `${cuerpo}\n${enlace}` : p.boton === 'oferta' ? `${cuerpo}\n${ofertaUrl}` : cuerpo;
     r = await fetch(`${ZERNIO}/inbox/conversations/${encodeURIComponent(d.conversacion_id)}/messages`, {
       method: 'POST', headers: cab, signal: AbortSignal.timeout(30_000),
       body: JSON.stringify({
@@ -288,14 +368,14 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
       }),
     });
   } else {
-    texto = cuerpo + (p.boton === 'url' ? '\n\n[Botón: Entrar a la clase]' : p.boton ? `\n\n[Botón: ${RAPIDAS[p.boton]}]` : '');
+    texto = cuerpo + (p.boton === 'url' ? '\n\n[Botón: Entrar a la clase]' : p.boton === 'oferta' ? '\n\n[Botón: Unirme a la comunidad]' : p.boton ? `\n\n[Botón: ${RAPIDAS[p.boton]}]` : '');
     r = await fetch(`${ZERNIO}/inbox/conversations`, {
       method: 'POST', headers: cab, signal: AbortSignal.timeout(30_000),
       body: JSON.stringify({
         accountId: cuenta, participantId: d.whatsapp.replace(/\D/g, ''),
-        templateName: media ? `${p.plantilla}_${media.tipo === 'video' ? 'video' : 'foto'}` : p.plantilla,
+        templateName: p.media ? `${p.plantilla}_${media ? (media.tipo === 'video' ? 'video' : 'foto') : 'texto'}` : p.plantilla,
         templateLanguage: 'es_MX',
-        templateParams: [...vars, ...(p.boton === 'url' ? [d.token] : [])],
+        templateParams: [...vars, ...(p.boton === 'url' || p.boton === 'oferta' ? [d.token] : [])],
         ...(media ? { headerMedia: { type: media.tipo, link: media.url } } : {}),
       }),
     });
@@ -368,9 +448,10 @@ Deno.serve(async (req) => {
   await Promise.all(Array.from({ length: 8 }, async () => { for (let m = cola.shift(); m; m = cola.shift()) await procesar(m); }));
   async function procesar(m: any) {
     let r: { ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean };
-    const paso = SECUENCIA.find((p) => p.paso === m.plantilla);
+    const paso = PASOS.find((p) => p.paso === m.plantilla);
     try {
-      r = m.canal !== 'whatsapp' ? await enviarCorreo(m) : paso ? await enviarPaso(m, paso) : await enviarPlantilla(m);
+      r = m.canal !== 'whatsapp' ? (paso?.correo ? await enviarCorreoPaso(m, paso) : await enviarCorreo(m))
+        : paso ? await enviarPaso(m, paso) : await enviarPlantilla(m);
     } catch (e) { r = { ok: false, error: (e as Error).message }; }
     if (r.ok) ok++; else if (!r.omitido) fallidos++;
     const estado = r.ok ? 'enviado' : r.omitido ? 'omitido' : 'fallido';

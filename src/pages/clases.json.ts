@@ -27,7 +27,6 @@ export const GET: APIRoute = async () => {
         ponente: c.data.ponente.nombre,
         url: `https://inmobiliariosdigitales.com/clases/${c.slug}`,
         pasada: c.pasada,
-        grabacion: c.data.youtubeId ? `https://www.youtube.com/watch?v=${c.data.youtubeId}` : null,
       };
     }),
   };

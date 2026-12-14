@@ -354,6 +354,14 @@ const API = `${DB.url}/functions/v1/id-panel`;
       await cargar();
     }
 
+    // "Sesión finalizada": el día de la clase (o hasta 2 días después) aparece el botón; al marcarlo se manda el
+    // "Gracias por asistir" con la invitación a la comunidad a quien entró. Una vez marcada, queda la hora.
+    function finalizar(s: any, f: string, hoy: string) {
+      if (s.finalizada_en) return `<span class="tag ok">Finalizada · gracias enviado ${fHora(s.finalizada_en)}</span> `;
+      const dias = Math.round((+new Date(hoy + 'T12:00:00') - +new Date(f + 'T12:00:00')) / 86400000);
+      return dias >= 0 && dias <= 2 ? `<button class="btn btn--red sm" data-fin="${f}">Sesión finalizada · enviar gracias</button> ` : '';
+    }
+
     async function cargar() {
       await cargarDia();
       datos = await api('resumen');
@@ -380,7 +388,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
             <td>${s.entraron} <small class="muted">${pct(s.entraron, s.registros)}</small></td>
             <td>${s.asistencia_importada_en ? `${s.con_minutos} <small class="muted">${pct(s.con_minutos, s.registros)}</small><div class="small muted">${s.en_meet} en la sala${s.sin_identificar ? ` · <b style="color:var(--red)">${s.sin_identificar} sin identificar</b>` : ''}</div>` : s.asistencia_error ? `<span class="small" style="color:var(--red)">${esc(s.asistencia_error).slice(0, 80)}</span>` : '<span class="muted">—</span>'}</td>
             <td>${s.en_invitacion}</td><td>${s.clic_aplicar}</td><td>${s.solicitudes}</td>
-            <td class="acts"><button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>${s.google_space ? `<button class="btn btn--ghost sm" data-asis="${f}">Asistencia</button>` : ''}
+            <td class="acts">${finalizar(s, f, hoy)}<button class="btn btn--ghost sm" data-ver="${f}">Ver registros</button>${s.google_space ? `<button class="btn btn--ghost sm" data-asis="${f}">Asistencia</button>` : ''}
             ${s.invitacion_activada_en ? `<span class="tag ok">Invitación ${fHora(s.invitacion_activada_en)}</span>` : esHoy ? `<button class="btn btn--red sm" data-inv="${f}" data-slug="${esc(s.slug ?? '')}" data-titulo="${esc(s.titulo ?? '')}">Activar invitación</button>` : ''}</td></tr>`;
         }).join('') || '<tr><td colspan="12" class="muted">Aún no hay clases.</td></tr>'
       }</tbody>`;
@@ -448,7 +456,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       $('px-hero').innerHTML = `<div><p class="px-eye">${dias === 0 ? 'Hoy · 7:00 pm' : dias === 1 ? 'Mañana · 7:00 pm' : `Faltan ${dias} días`}</p>
           <h2>${esc(s.titulo ?? '')}</h2><p class="muted">${fFecha(f)} · 7:00 pm (CDMX)</p></div>
         <div class="row">${s.meet_url ? `<a class="btn btn--ghost sm" href="${esc(s.meet_url)}" target="_blank" rel="noopener">Abrir sala de Meet</a>` : '<span class="tag bad">Sala pendiente</span>'}
-          <button class="btn btn--ghost sm" data-ver-todas="${f}">Ver registros</button>
+          ${finalizar(s, f, hoy)}<button class="btn btn--ghost sm" data-ver-todas="${f}">Ver registros</button>
           ${s.invitacion_activada_en ? `<span class="tag ok">Invitación ${fHora(s.invitacion_activada_en)}</span>` : dias === 0 ? `<button class="btn btn--red sm" data-inv="${f}" data-slug="${esc(s.slug ?? '')}" data-titulo="${esc(s.titulo ?? '')}">Activar invitación</button>` : ''}</div>`;
       const h24 = rows.filter((x) => Date.now() - +new Date(x.registrado_en) < 86400000).length;
       $('px-kpis').innerHTML = [
@@ -684,6 +692,12 @@ const API = `${DB.url}/functions/v1/id-panel`;
       if (b.dataset.verTodas) { abrirPestana('clases'); await cargarRegistros(b.dataset.verTodas); $('t-reg').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       if (b.dataset.asis) { await cargarAsistencia(b.dataset.asis); $('asis').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       if (b.dataset.ver) { await cargarRegistros(b.dataset.ver); $('t-reg').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (b.dataset.fin && confirm('¿Marcar la sesión como finalizada? Se importa la asistencia de Meet y se manda el "Gracias por asistir" con la invitación a la comunidad a quienes entraron. Solo se puede hacer una vez.')) {
+        b.disabled = true; b.textContent = 'Enviando…';
+        const r = await api('finalizar_sesion', { fecha: b.dataset.fin });
+        alert(r.ok ? `Listo: ${r.whatsapp} WhatsApp y ${r.correo} correos en camino (salen en el siguiente minuto).` : (r.error ?? 'No se pudo.'));
+        await cargar();
+      }
       if (b.dataset.inv && confirm('¿Activar la invitación para esta clase? Queda registrada la hora exacta.')) {
         b.disabled = true; await api('activar_invitacion', { fecha: b.dataset.inv, slug: b.dataset.slug, titulo: b.dataset.titulo }); await cargar();
       }
@@ -1125,6 +1139,9 @@ const API = `${DB.url}/functions/v1/id-panel`;
       confirmacion: 'Confirmación de registro', calentamiento: 'Calentamiento diario', recordatorio_dia: 'Recordatorio un día antes',
       recordatorio_hora: 'Recordatorio una hora antes', enlace: 'Enlace 6:50 pm', invitacion: 'Invitación', gracias: 'Gracias por asistir',
       te_la_perdiste: 'Te la perdiste', respuesta_agente: 'Respuestas del agente', respuesta_equipo: 'Respuestas del equipo',
+      calentamiento_martes: 'Adelanto de la clase', recordatorio_manana: 'Mañana es la clase', recordatorio_hoy: 'Hoy es la clase',
+      recordatorio_1h: 'Falta una hora', en_vivo_inicio: 'Ya empezamos', en_vivo_10: 'Todavía llegas', en_vivo_25: 'Lo más importante',
+      gracias: 'Gracias por asistir',
     };
     // ---- Switch del día de la clase
     function pintarDia(actualizado?: string | null) {

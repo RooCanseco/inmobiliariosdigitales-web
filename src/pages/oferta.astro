@@ -1,0 +1,39 @@
+---
+// Invitación a la comunidad (no indexable). Llega solo con el "Gracias por asistir" (?t=token de la persona).
+// Contenido provisional: los enlaces de pago y qué incluye cada plan se configuran en OFERTA (data/site.ts).
+import Base from '../layouts/Base.astro';
+import { OFERTA } from '../data/site';
+const planes = [OFERTA.mensual, OFERTA.anual];
+---
+<Base title="Únete a la comunidad" noindex bare>
+  <section class="of">
+    <div class="wrap of__in">
+      <span class="eyebrow">Gracias por estar en la clase</span>
+      <h1>Únete a la comunidad de Inmobiliarios Digitales.</h1>
+      <p class="lead">Elige cómo quieres unirte.</p>
+      <div class="of__planes">
+        {planes.map((p) => (
+          <article class="of__plan">
+            <h2>{p.nombre}</h2>
+            {p.url
+              ? <a class="btn btn--red" href={p.url} data-plan={p.nombre}>Unirme</a>
+              : <span class="btn btn--ghost" aria-disabled="true">Muy pronto</span>}
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  // Guarda el token de quien llega (para atribuir la compra a la clase cuando haya pago).
+  try { const t = new URLSearchParams(location.search).get('t'); if (t) localStorage.setItem('id_oferta_t', JSON.stringify({ t, en: Date.now() })); } catch {}
+</script>
+<style>
+  .of { padding-block: clamp(48px, 9vw, 110px); }
+  .of__in { display: grid; gap: 18px; max-width: 860px; }
+  h1 { font-size: clamp(34px, 5vw, 56px); letter-spacing: -0.045em; line-height: 1.05; }
+  .of__planes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .of__plan { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 28px; display: grid; gap: 18px; justify-items: start; }
+  .of__plan h2 { font-size: 22px; letter-spacing: -0.02em; }
+  @media (max-width: 640px) { .of__planes { grid-template-columns: 1fr; } .of__plan .btn { width: 100%; } }
+</style>
