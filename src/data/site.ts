@@ -1,24 +1,9 @@
 // Fuente única de datos del sitio. Edita aquí; el resto de páginas lo lee.
 
-// Día de la clase: lo controla el switch del panel (Control operativo → Día de la clase), guardado en la base.
-// tools/config-clase.mjs lo descarga antes de cada build y lo escribe en clase-config.json.
-import claseConfig from './clase-config.json';
-export const DIA = (claseConfig.dia === 'jueves' ? 'jueves' : 'martes') as 'martes' | 'jueves';
-export const DIA_CAP = DIA.charAt(0).toUpperCase() + DIA.slice(1);
-const WEEKDAY = DIA === 'jueves' ? 4 : 2;
-// Lleva una fecha (AAAA-MM-DD) al día de la clase de esa misma semana (lunes a domingo). Así, si el switch cambia
-// de martes a jueves, cada clase cargada se mueve a su semana sin editar archivos. Solo mueve las clases desde la
-// semana del último cambio del switch (`desde`): las anteriores ya se dieron en su día y se quedan como están.
-const lunes = (fecha: string) => {
-  const [y, m, d] = fecha.split('-').map(Number);
-  const t = Date.UTC(y, m - 1, d);
-  return t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000;
-};
-export function alDiaDeClase(fecha: string) {
-  const inicioSemana = lunes(fecha);
-  if (inicioSemana < lunes(String(claseConfig.desde ?? '2026-12-01'))) return fecha;
-  return new Date(inicioSemana + ((WEEKDAY + 6) % 7) * 86400000).toISOString().slice(0, 10);
-}
+// La clase es todos los martes a las 7:00 pm (CDMX).
+export const DIA = 'martes';
+export const DIA_CAP = 'Martes';
+const WEEKDAY = 2;
 
 export const SITE = {
   name: 'Inmobiliarios Digitales',
@@ -40,7 +25,7 @@ export const SITE = {
   gtmLoader: 'https://www.googletagmanager.com',
 };
 
-// Clase en vivo: todos los martes o jueves (según el switch) a las 7:00 pm, hora del centro de México.
+// Clase en vivo: todos los martes a las 7:00 pm, hora del centro de México.
 export const CLASE = {
   weekday: WEEKDAY,
   dia: DIA,
@@ -51,7 +36,7 @@ export const CLASE = {
   timeZone: 'America/Mexico_City',
   // Primera clase de la comunidad y semanas sin clase (cualquier fecha de esa semana, AAAA-MM-DD).
   inicio: '2026-10-15',
-  sinClase: ['2026-12-29'].map(alDiaDeClase) as string[],
+  sinClase: ['2026-12-29'] as string[],
   // Dónde se transmite (se muestra en el sitio). El enlace se envía al registrarse.
   plataforma: 'En vivo por Google Meet',
   temaPorDefecto: {
@@ -134,7 +119,7 @@ export const PERFILES = [
 export const ESCENAS = [
   { tag: '11:47 pm', d: 'Un prospecto pregunta el precio por WhatsApp. Le contestas a las 9 de la mañana y ya agendó en otro desarrollo.' },
   { tag: 'Le escribió a cinco', d: 'El mismo prospecto le preguntó a cinco asesores por propiedades parecidas. Se quedó con el que contestó primero.' },
-  { tag: 'Se enfrió', d: '"Le doy seguimiento el lunes." Llegó el lunes, luego el jueves, y ya no contestó.' },
+  { tag: 'Se enfrió', d: '"Le doy seguimiento el lunes." Llegó el lunes, luego el viernes, y ya no contestó.' },
   { tag: 'Leads baratísimos', d: 'El reporte dice que cada lead te sale baratísimo. Las ventas no se mueven y nadie sabe por qué.' },
   { tag: '¿Qué anuncio vendió?', d: 'Pagaste la pauta del mes y no sabes qué anuncio trajo la venta. El mes siguiente repites a ciegas.' },
   { tag: '"Son leads basura"', d: 'Los asesores culpan a los prospectos, marketing culpa a los asesores y nadie mide en qué paso se pierden.' },

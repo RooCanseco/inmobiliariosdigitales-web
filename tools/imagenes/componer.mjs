@@ -1,6 +1,6 @@
 // Arma los anuncios: inserta las fotos en la plantilla, genera la página de revisión y exporta cada creativo a PNG.
 //
-// Uso:   node tools/imagenes/componer.mjs [--dia martes|jueves] [docs/anuncios/anuncios-clase-15.tpl.html]
+// Uso:   node tools/imagenes/componer.mjs [--dia martes] [docs/anuncios/anuncios-clase-15.tpl.html]
 //        --dia (default martes) llena __Dia__ / __dia__ de la plantilla y deja los PNG en docs/anuncios/png/<dia>/.
 // En la plantilla:
 //   __FOTO__            → foto fija de Rodrigo (src/assets/speaker.jpg)

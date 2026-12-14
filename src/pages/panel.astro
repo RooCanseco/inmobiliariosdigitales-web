@@ -261,17 +261,6 @@ const API = `${DB.url}/functions/v1/id-panel`;
 
     <!-- Control operativo: envíos, gasto y ajustes -->
     <div class="pane" data-pane="control" hidden>
-      <section class="card" id="dia-card">
-        <div class="head"><h2>Día de la clase</h2><span class="muted small">Cambia el sitio, los mensajes de WhatsApp, el agente y las imágenes de los anuncios.</span></div>
-        <div class="row">
-          <div class="seg" id="dia-seg" role="group" aria-label="Día de la clase">
-            <button type="button" data-dia="martes">Martes 7 pm</button>
-            <button type="button" data-dia="jueves">Jueves 7 pm</button>
-          </div>
-          <span class="msg" id="dia-msg"></span>
-        </div>
-        <div class="muted small mt" id="dia-ayuda"></div>
-      </section>
       <section class="card">
         <div class="head"><h2>Seguimiento de envíos</h2><span class="muted small">Por tipo de mensaje: confirmación, calentamiento, recordatorios, enlace, invitación…</span></div>
         <div class="tablewrap"><table id="t-msg-tipos"></table></div>
@@ -363,7 +352,6 @@ const API = `${DB.url}/functions/v1/id-panel`;
     }
 
     async function cargar() {
-      await cargarDia();
       datos = await api('resumen');
       if (!datos.ok) return;
       const t = datos.totales;
@@ -525,14 +513,10 @@ const API = `${DB.url}/functions/v1/id-panel`;
       { paso: 'en_vivo_25', desde: 25, nombre: '{clase} 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
         texto: 'Hola {nombre}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:' },
     ] as { paso: string; desde: number; alRegistrarse?: boolean; nombre: string; media?: string; quien: string; texto: string; boton?: string; sinMaterial?: string; botonSin?: string }[];
-    // Día de la clase (switch de Control operativo). Cambia los nombres de los pasos y la hora del adelanto.
-    let claseDia: 'martes' | 'jueves' = 'martes';
-    const DIAS_SEMANA = {
-      martes: { adelanto: 'Viernes', manana: 'Lunes', clase: 'Martes' },
-      jueves: { adelanto: 'Martes', manana: 'Miércoles', clase: 'Jueves' },
-    };
-    const nombrePaso = (p: { nombre: string }) => p.nombre.replace(/\{(adelanto|manana|clase)\}/g, (_, k) => (DIAS_SEMANA[claseDia] as any)[k]);
-    const desdePaso = (p: { paso: string; desde: number }) => p.paso === 'calentamiento_martes' ? (claseDia === 'jueves' ? -(2 * 24 + 9) * 60 : -(4 * 24 + 9) * 60) : p.desde;
+    // La clase es el martes: adelanto el viernes, "mañana es la clase" el lunes.
+    const DIAS = { adelanto: 'Viernes', manana: 'Lunes', clase: 'Martes' };
+    const nombrePaso = (p: { nombre: string }) => p.nombre.replace(/\{(adelanto|manana|clase)\}/g, (_, k) => (DIAS as any)[k]);
+    const desdePaso = (p: { paso: string; desde: number }) => p.desde;
     // Vista previa del mensaje: gris = lo pone el sistema; amarillo = lo personalizas tú (rojo si falta).
     function vistaPrevia(p: (typeof PASOS_SEMANA)[number], v: { titulo: string; fecha?: string; adelanto: string; material: string }) {
       const sinMat = !!p.sinMaterial && !v.material.trim();
@@ -770,7 +754,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
       try { localStorage.setItem('id-panel-tab', t); localStorage.setItem('id-panel-herramienta', herramienta); } catch {}
       if (t === 'chats') cargarChats();
       if (t === 'anuncios') cargarAnuncios();
-      if (t === 'control') { cargarDia(); cargarMensajes(); }
+      if (t === 'control') { cargarMensajes(); }
       if (t === 'herramientas') (herramienta === 'agente' ? cargarNotas : cargarImagenes)();
     }
     document.querySelectorAll<HTMLElement>('.subtab').forEach((b) => b.addEventListener('click', () => { herramienta = b.dataset.sub!; abrirPestana('herramientas'); }));
@@ -858,7 +842,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
           <figcaption class="small muted">${esc(i.formato)}${i.con_persona === false ? ' · sin ti' : ''} · ${esc(String(i.descripcion).slice(0, 90))}${String(i.descripcion).length > 90 ? '…' : ''}</figcaption>
           ${i.estado === 'lista' ? `<div class="im-item__acciones">
             <button type="button" class="boton2" data-bajar="${i.id}">Descargar</button>
-            <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="martes">${DIAS_SEMANA[claseDia].adelanto} 10 am</option><option value="miercoles">${DIAS_SEMANA[claseDia].manana} 8 pm</option><option value="jueves">${DIAS_SEMANA[claseDia].clase} 6 pm</option></select>
+            <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="martes">${DIAS.adelanto} 10 am</option><option value="miercoles">${DIAS.manana} 8 pm</option><option value="jueves">${DIAS.clase} 6 pm</option></select>
             <button type="button" class="boton2" data-anuncio="${i.id}">Usar en anuncio</button>
             <button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Borrar</button></div>` : i.estado === 'fallida' ? `<div class="im-item__acciones"><button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Quitar</button></div>` : ''}
         </figure>`).join('') || '<p class="muted small">Todavía no hay imágenes. Sube tus fotos y genera la primera.</p>';
@@ -1143,31 +1127,6 @@ const API = `${DB.url}/functions/v1/id-panel`;
       recordatorio_1h: 'Falta una hora', en_vivo_inicio: 'Ya empezamos', en_vivo_10: 'Todavía llegas', en_vivo_25: 'Lo más importante',
       gracias: 'Gracias por asistir',
     };
-    // ---- Switch del día de la clase
-    function pintarDia(actualizado?: string | null) {
-      $('dia-seg').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('is-on', b.dataset.dia === claseDia));
-      const D = DIAS_SEMANA[claseDia];
-      $('dia-ayuda').innerHTML = `Clase: <b>${D.clase.toLowerCase()} 7:00 pm</b> (CDMX) · adelanto ${D.adelanto.toLowerCase()} 10 am · "mañana es la clase" ${D.manana.toLowerCase()} 8 pm.${actualizado ? ` Último cambio: ${fHora(actualizado)}.` : ''}
-        <br>Imágenes de anuncios con "${D.clase} · 7 pm": <a href="/anuncios/v5/${claseDia}/que-contesta-landing-1x1.png" target="_blank" rel="noopener">ver</a> (carpeta <code>/anuncios/v5/${claseDia}/</code>). En Meta se cambian aparte: pídeselo a Claude o súbelas en el Administrador de anuncios.`;
-    }
-    async function cargarDia() {
-      const r = await api('config').catch(() => null);
-      if (r?.ok) { claseDia = r.dia; pintarDia(r.actualizado_en); }
-    }
-    $('dia-seg').addEventListener('click', async (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-dia]');
-      if (!b || b.dataset.dia === claseDia) return;
-      const dia = b.dataset.dia as 'martes' | 'jueves';
-      if (!confirm(`¿Cambiar la clase a ${dia} 7 pm? Las clases cargadas se mueven al ${dia} de su misma semana.`)) return;
-      $('dia-msg').textContent = 'Guardando…';
-      const r = await api('guardar_dia', { dia });
-      if (!r.ok) { $('dia-msg').textContent = r.error ?? 'Error'; return; }
-      claseDia = r.dia; pintarDia(new Date().toISOString());
-      $('dia-msg').textContent = r.publicado === true ? 'Listo. El sitio se está publicando (unos minutos).'
-        : r.publicado === false ? 'Guardado, pero no se pudo publicar el sitio solo: da Deploy en Easypanel.'
-        : 'Guardado. Mensajes y agente ya usan el día nuevo. Para el sitio, da Deploy en Easypanel.';
-    });
-
     async function cargarMensajes() {
       const r = await api('mensajes');
       $('t-msg-tipos').innerHTML = `<thead><tr><th>Mensaje</th><th>Canal</th><th>En cola</th><th>Enviados</th><th>Entregados</th><th>Leídos</th><th>Fallidos</th><th>Respondieron</th></tr></thead><tbody>${

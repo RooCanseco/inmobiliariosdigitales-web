@@ -1,4 +1,4 @@
-// Calcula la próxima clase en vivo (martes o jueves según el switch del panel, 7:00 pm, hora del centro de México).
+// Calcula la próxima clase en vivo (martes 7:00 pm, hora del centro de México).
 // Se usa en el build (HTML inicial y schema) y en el navegador (siempre actualizado).
 import { CLASE, TEMAS, PAISES } from '../data/site';
 
@@ -40,8 +40,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function labels(start: Date, today = false, tomorrow = false) {
   const tz = CLASE.timeZone;
-  const fecha = cap(new Intl.DateTimeFormat('es-MX', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(start)).replace('.', '');
-  const fechaLarga = cap(new Intl.DateTimeFormat('es-MX', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(start));
+  // Las clases de antes de diciembre fueron en jueves: en esas se muestra solo la fecha, sin el día de la semana.
+  const enMartes = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(start) === 'Tue';
+  const wd = enMartes ? { weekday: 'long' as const } : {};
+  const fecha = cap(new Intl.DateTimeFormat('es-MX', { timeZone: tz, ...wd, day: 'numeric', month: 'short' }).format(start)).replace('.', '');
+  const fechaLarga = cap(new Intl.DateTimeFormat('es-MX', { timeZone: tz, ...wd, day: 'numeric', month: 'long' }).format(start));
   const hora = (z: string) =>
     new Intl.DateTimeFormat('es-MX', { timeZone: z, hour: 'numeric', minute: '2-digit', hour12: true }).format(start).replace(/\s?a\.?\s?m\.?/i, ' am').replace(/\s?p\.?\s?m\.?/i, ' pm');
   const dia = today ? 'Hoy' : tomorrow ? 'Mañana' : fecha;

@@ -236,7 +236,7 @@ async function anuncios() {
   return { anuncios: lista, origen };
 }
 
-// Mensajes de la semana (id-envios los manda): adelanto, foto/video de martes y jueves y cómo va cada paso.
+// Mensajes de la semana (id-envios los manda): adelanto, foto/video de cada paso y cómo va cada paso.
 async function secuencia(fecha: string) {
   const [s] = await sql`select id, inicio, adelanto, material, media from comunidad.sesiones where fecha = ${fecha}::date`;
   const [a] = await sql`select valor from comunidad.ajustes where clave = 'secuencia_activa'`;
@@ -306,11 +306,6 @@ Deno.serve(async (req) => {
   const email = String(b.email ?? '').trim().toLowerCase();
 
   try {
-    // Pública (la lee el sitio al construirse): día de la clase que marca el switch del panel.
-    if (b.accion === 'config') {
-      const [cd] = await sql`select valor, actualizado_en from comunidad.ajustes where clave = 'clase_dia'`;
-      return json({ ok: true, dia: cd?.valor === 'jueves' ? 'jueves' : 'martes', actualizado_en: cd?.actualizado_en ?? null });
-    }
     if (b.accion === 'pedir_codigo') { await pedirCodigo(email); return json({ ok: true }); }
     if (b.accion === 'verificar') {
       const token = await verificar(email, String(b.codigo ?? '').replace(/\D/g, ''));
@@ -322,18 +317,6 @@ Deno.serve(async (req) => {
 
     switch (b.accion) {
       case 'resumen': return json({ ok: true, admin, ...(await resumen()) });
-      // Switch del día de la clase (martes | jueves). Lo usan id-envios (al momento) y el sitio (en el siguiente build).
-      // Si existe el secreto EASYPANEL_DEPLOY_URL (webhook de despliegue de Easypanel), publica el sitio solo.
-      case 'guardar_dia': {
-        const dia = b.dia === 'jueves' ? 'jueves' : b.dia === 'martes' ? 'martes' : null;
-        if (!dia) return json({ ok: false, error: 'dia' }, 400);
-        await sql`insert into comunidad.ajustes (clave, valor) values ('clase_dia', ${dia})
-                  on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()`;
-        const hook = Deno.env.get('EASYPANEL_DEPLOY_URL');
-        let publicado: boolean | null = null;
-        if (hook) { try { publicado = (await fetch(hook, { method: 'POST', signal: AbortSignal.timeout(15000) })).ok; } catch { publicado = false; } }
-        return json({ ok: true, dia, publicado });
-      }
       case 'registros': return json({ ok: true, filas: await registros(b.fecha ?? null) });
       case 'guardar_meet': {
         const url = String(b.meet_url ?? '').trim();

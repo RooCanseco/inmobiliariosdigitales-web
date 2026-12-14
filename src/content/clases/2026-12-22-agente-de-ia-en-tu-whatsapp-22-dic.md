@@ -17,7 +17,7 @@ escenas:
   - { tag: 'Fin de semana', d: 'El sábado llegan quince mensajes. El lunes nadie sabe quién preguntó qué ni a quién había que contestar primero.' }
   - { tag: 'El bot que agenda a todos', d: 'Pusiste un bot que contesta todo y agenda a cualquiera. Llegan citas que no se presentan.' }
   - { tag: '"¿Eres un robot?"', d: 'El prospecto pregunta si habla con una máquina, nadie le responde bien y deja de contestar.' }
-  - { tag: 'Se enfrió', d: '"Le doy seguimiento el lunes." Llegó el lunes, luego el jueves, y ya no contestó.' }
+  - { tag: 'Se enfrió', d: '"Le doy seguimiento el lunes." Llegó el lunes, luego el viernes, y ya no contestó.' }
 ---
 
 **El problema.** 48 % de las consultas inmobiliarias nunca recibe respuesta, y en LATAM contestar una puede tardar de 4 a 6 horas. Para entonces, el prospecto ya habló con otra inmobiliaria.

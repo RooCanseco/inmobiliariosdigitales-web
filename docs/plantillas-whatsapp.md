@@ -1,5 +1,7 @@
 # Plantillas de WhatsApp: Inmobiliarios Digitales
 
+> **Histórico (octubre–noviembre, clase en jueves).** Desde diciembre la clase es el martes 7 pm: viernes 10 am adelanto, lunes 8 pm "mañana es la clase", martes 10 am hoy, 6 pm falta una hora, 7:00/7:10/7:25 en vivo y "gracias" al marcar la sesión finalizada. Los textos vigentes están en `supabase/functions/id-envios/index.ts`.
+
 Para dar de alta en Zernio (WhatsApp Cloud API) con el número de la Expo. Idioma: **Español (MX) · es_MX**.
 
 - **Utilidad:** avisos sobre algo que la persona ya pidió (su registro a la clase). Más baratas.

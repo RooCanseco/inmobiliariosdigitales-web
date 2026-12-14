@@ -7,7 +7,7 @@
 **DNS (Hostinger):** `A @` y `A www` → `76.13.224.116`; registros de Resend (DKIM `resend._domainkey`, SPF/MX en `send.`, DMARC). No tocar.
 
 ## Qué es
-Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo y gratuita **cada jueves 7:00 pm CDMX** por Google Meet. Rodrigo Canseco aparece como **ponente** (tono institucional). **Nunca vender GogoBot en el sitio**: la oferta va al final de la clase (invitación a `/aplicar`).
+Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo y gratuita **cada martes 7:00 pm CDMX** (desde el 15 de dic; hasta noviembre fue en jueves) por Google Meet. Rodrigo Canseco aparece como **ponente** (tono institucional). **Nunca vender GogoBot en el sitio**: la oferta va al final de la clase (invitación a `/aplicar`).
 
 ## Páginas
 | Ruta | Qué hace |
@@ -28,7 +28,7 @@ Solo se puede registrar a la clase de esta semana: el registro a cada clase **ab
 ## Cómo se agrega una clase
 Archivo `src/content/clases/AAAA-MM-DD-slug.md` (ver los existentes). **Mantener siempre 2 clases futuras cargadas**; si no, `/clase-en-vivo` muestra una clase pasada. Después: push + Deploy.
 Serie actual "Del anuncio a la venta": 1) 15 oct agente de IA en WhatsApp; 2) 22 oct más leads no es más ventas. Propuestas: 29 oct anuncios de la competencia; 5 nov seguimiento y CRM; 12 nov atribución.
-Fecha de inicio y jueves sin clase: `src/data/site.ts` → `CLASE.inicio`, `CLASE.sinClase`.
+Fecha de inicio y martes sin clase: `src/data/site.ts` → `CLASE.inicio`, `CLASE.sinClase`.
 
 ## Base de datos
 Supabase, proyecto **expo-bienes-raices** (`rkuveeimojmhdkajzpca`), esquema **`comunidad`** (separado de las tablas de la Expo en `public`). El plan gratis solo permite 2 proyectos activos y la Expo sigue registrando la Guía. Cuando el webinar genere ingresos: proyecto propio (Pro). Detalle en `supabase/README.md`.
