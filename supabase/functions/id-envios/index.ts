@@ -5,9 +5,9 @@
 // - Plantilla de WhatsApp de confirmación por Zernio, unos minutos después del registro en la landing, solo si la persona
 //   no nos escribió (ajustes `plantilla_confirmacion` = nombre aprobado en Meta, vacío = apagado; `plantilla_confirmacion_minutos`).
 //   Su botón de respuesta rápida "Confirmar mi lugar" lo contesta wa-agente con un mensaje fijo.
-// - Secuencia de la semana (ajuste `secuencia_activa` = 'si'): martes 10 am adelanto (foto/video), miércoles 8 pm "mañana"
-//   (foto/video + "¿te aparto el material?"; sin material, "¿te aviso cuando empecemos?"),
-//   jueves 10 am "hoy" (botón "Ahí estaré"), 6 pm "falta una hora" (foto/video) y en vivo 7:00, 7:10 y 7:25 solo a quien
+// - Secuencia de la semana (ajuste `secuencia_activa` = 'si'), con clase en martes (desde dic-2026): viernes 10 am adelanto
+//   (foto/video), lunes 8 pm "mañana" (foto/video + "¿te aparto el material?"; sin material, "¿te aviso cuando empecemos?"),
+//   martes 10 am "hoy" (botón "Ahí estaré"), 6 pm "falta una hora" (foto/video) y en vivo 7:00, 7:10 y 7:25 solo a quien
 //   no ha entrado con su enlace. Si la persona nos escribió en las últimas 23 h va como mensaje normal; si no, plantilla.
 //
 // Seguridad: solo responde si trae el encabezado x-cron-secret igual al secreto `id_cron` del Vault.
@@ -40,7 +40,8 @@ const PLANTILLA_CONFIRMACION = {
   ],
 };
 
-// Secuencia de la semana. `desde` = minutos respecto al inicio de la clase (jueves 7 pm CDMX). Los textos son los de
+// Secuencia de la semana. `desde` = minutos respecto al inicio de la clase (martes 7 pm CDMX; antes jueves).
+// Las plantillas del adelanto y de "mañana" llevan el día como variable, para no depender de qué día sea la clase. Los textos son los de
 // docs/plantillas-whatsapp.md; `{{n}}` se llena con `vars`. `categoria` = la que dejó Meta al aprobar (para el costo). `boton: 'url'` = botón "Entrar a la clase" con su enlace personal.
 type Paso = {
   paso: string; desde: number; categoria: 'MARKETING' | 'UTILITY'; plantilla: string; texto: string;
@@ -50,19 +51,20 @@ type Paso = {
   sinMaterial?: { plantilla: string; texto: string; boton: Boton; vars: (d: Datos) => string[] };
 };
 type Boton = 'url' | 'ahi_estare' | 'lo_quiero' | 'avisame';
-type Datos = { nombre: string; titulo: string; adelanto: string; material: string };
+type Datos = { nombre: string; titulo: string; adelanto: string; material: string; dia: string; Dia: string };
 // Respuestas rápidas: texto del botón (lo contesta wa-agente con mensaje fijo).
 const RAPIDAS: Record<string, string> = { ahi_estare: 'Ahí estaré', lo_quiero: 'Sí, lo quiero', avisame: 'Sí, avísame' };
 const SECUENCIA: Paso[] = [
-  { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_martes', media: 'martes',
-    texto: 'Hola {{1}}, estamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {{2}}.\n\nNos vemos el jueves a las 7:00 pm (CDMX).',
-    vars: (d) => [d.nombre, d.adelanto] },
-  // Miércoles 8 pm: quien contesta después de las 7:25 pm tiene la ventana de 24 h abierta durante toda la clase del jueves.
-  { paso: 'recordatorio_manana', desde: -23 * 60, categoria: 'MARKETING', plantilla: 'id_miercoles', media: 'miercoles', boton: 'lo_quiero',
-    texto: 'Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪\n\n*{{2}}*\n🕖 Jueves, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {{3}}. ¿Quieres que te lo aparte?',
-    vars: (d) => [d.nombre, d.titulo, d.material],
-    sinMaterial: { plantilla: 'id_miercoles_aviso', boton: 'avisame', vars: (d) => [d.nombre, d.titulo],
-      texto: 'Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪\n\n*{{2}}*\n🕖 Jueves, 7:00 pm (CDMX)\n\n¿Quieres que te avise por aquí cuando estemos por empezar?' } },
+  // Viernes 10 am (clase en martes). El paso conserva su nombre interno para no duplicar envíos ya registrados.
+  { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_adelanto', media: 'martes',
+    texto: 'Hola {{1}}, estamos preparando la próxima clase 🙌\n\nTe adelanto lo que vamos a ver: {{2}}.\n\nNos vemos el {{3}} a las 7:00 pm (CDMX).',
+    vars: (d) => [d.nombre, d.adelanto, d.dia] },
+  // Lunes 8 pm: quien contesta después de las 7:25 pm tiene la ventana de 24 h abierta durante toda la clase del martes.
+  { paso: 'recordatorio_manana', desde: -23 * 60, categoria: 'MARKETING', plantilla: 'id_manana', media: 'miercoles', boton: 'lo_quiero',
+    texto: 'Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪\n\n*{{2}}*\n🕖 {{3}}, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {{4}}. ¿Quieres que te lo aparte?',
+    vars: (d) => [d.nombre, d.titulo, d.Dia, d.material],
+    sinMaterial: { plantilla: 'id_manana_aviso', boton: 'avisame', vars: (d) => [d.nombre, d.titulo, d.Dia],
+      texto: 'Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪\n\n*{{2}}*\n🕖 {{3}}, 7:00 pm (CDMX)\n\n¿Quieres que te avise por aquí cuando estemos por empezar?' } },
   { paso: 'recordatorio_hoy', desde: -9 * 60, categoria: 'UTILITY', plantilla: 'id_hoy', boton: 'ahi_estare',
     texto: '¡Buen día, {{1}}! Hoy es la clase:\n\n*{{2}}*\n🕖 7:00 pm (CDMX)\n\nUnos minutos antes te mando por aquí el enlace para entrar.',
     vars: (d) => [d.nombre, d.titulo] },
@@ -86,7 +88,7 @@ const llenar = (t: string, v: string[]) => t.replace(/\{\{(\d)\}\}/g, (_, n) => 
 // Definiciones para Meta: una por paso; los de foto/video llevan dos (`_foto` y `_video`), porque Meta fija el tipo de
 // encabezado al aprobar (el archivo sí cambia en cada envío).
 function plantillasSecuencia() {
-  const ej: Datos = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor', material: 'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor' };
+  const ej: Datos = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor', material: 'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor', dia: 'martes 15 de diciembre', Dia: 'Martes 15 de diciembre' };
   const defs: any[] = [];
   const variantes = SECUENCIA.flatMap((p) => [p, ...(p.sinMaterial ? [{ ...p, ...p.sinMaterial }] : [])]);
   for (const p of variantes) {
@@ -223,7 +225,7 @@ async function enviarPlantilla(m: any): Promise<{ ok: boolean; id?: string; erro
 async function programarSecuencia() {
   const [a] = await sql`select valor from comunidad.ajustes where clave = 'secuencia_activa'`;
   if (a?.valor !== 'si') return 0;
-  const sesiones = await sql`select id, inicio from comunidad.sesiones where inicio between now() - interval '1 hour' and now() + interval '3 days'`;
+  const sesiones = await sql`select id, inicio from comunidad.sesiones where inicio between now() - interval '1 hour' and now() + interval '5 days'`;
   let n = 0;
   for (const s of sesiones) {
     for (const p of SECUENCIA) {
@@ -258,7 +260,9 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
   if (p.paso === 'calentamiento_martes' && !d.adelanto) return { ok: false, omitido: true, error: 'sin_adelanto' };
 
   if (p.sinMaterial && !d.material) p = { ...p, ...p.sinMaterial };
-  const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '' });
+  // Día de la clase en palabras ("martes 15 de diciembre"), para las plantillas que lo llevan como variable.
+  const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d.inicio));
+  const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '', dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1) });
   const enlace = `${SITIO}/clase?t=${d.token}`;
   const media = p.media ? (d.media?.[p.media]?.url ? d.media[p.media] : MEDIA_FIJA) : null;
   const cuerpo = llenar(p.texto, vars);

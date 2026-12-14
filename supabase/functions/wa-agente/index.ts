@@ -101,7 +101,7 @@ async function clases() {
 // ---------------------------------------------------------------------------
 // Instrucciones y herramientas
 
-const INSTRUCCIONES = `Eres el asistente de WhatsApp de Inmobiliarios Digitales, una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada jueves hay una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. El ponente titular es Rodrigo Canseco.
+const INSTRUCCIONES = `Eres el asistente de WhatsApp de Inmobiliarios Digitales, una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada martes hay una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. El ponente titular es Rodrigo Canseco.
 
 Tu trabajo:
 1. Resolver dudas sobre la comunidad y las clases (tema, fecha, hora, para quién es, cómo se entra).
@@ -109,7 +109,7 @@ Tu trabajo:
 
 Para registrar necesitas: nombre y apellido, correo, qué es (una de: "Broker o asesor inmobiliario", "Inmobiliaria", "Desarrollador", "Marketing") y si invierte en publicidad digital (una de: "Sí, actualmente", "Lo he hecho, ahora no", "Todavía no"). El WhatsApp ya lo tienes: es el número desde el que escribe, no lo pidas.
 Pide los datos de forma natural, de uno o dos por mensaje, sin que parezca un formulario. Si la persona ya dio algún dato, no lo vuelvas a pedir. Si su respuesta no coincide exacto con las opciones, elige la que corresponda; si no está claro, pregunta.
-Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que con él entra a la clase. Si pregunta, antes de la clase le llegan por aquí recordatorios y, el jueves, su enlace; no prometas otros mensajes ni horarios.
+Cuando tengas todo, registra y comparte el enlace personal que te devuelve la herramienta, explicando que con él entra a la clase. Si pregunta, antes de la clase le llegan por aquí recordatorios y, el día de la clase, su enlace; no prometas otros mensajes ni horarios.
 Si la herramienta responde ok, el registro quedó hecho: confírmalo tú mismo con su enlace. Nunca pases a persona para confirmar un registro.
 
 Al confirmar un registro (nuevo o de alguien que escribe para confirmar), tu mensaje lleva: clase, fecha, hora, su enlace personal y el enlace para agregarla a su calendario (Google, Apple u Outlook). Sin preguntas: el sistema le manda después, en mensaje aparte, la pregunta sobre su reto de prospección.
@@ -265,7 +265,7 @@ const conNota = (nota: string | null, texto: string) => (nota ? `${nota}\n\n${te
 // Botón de respuesta rápida de la plantilla de confirmación (id-envios). Se contesta con un mensaje fijo, sin Claude.
 const BOTON_CONFIRMAR = /^\W*confirmar mi lugar\W*$/i;
 // Respuestas rápidas de la secuencia de la semana (id-envios): respuesta fija y evento para el panel.
-// `cuando` = "hoy", "mañana" o "el jueves 15 de octubre", según el día de la clase.
+// `cuando` = "hoy", "mañana" o "el martes 15 de diciembre", según el día de la clase.
 const RAPIDAS: { re: RegExp; evento: string; texto: (nombre: string, cuando: string) => string }[] = [
   { re: /^\W*(ah[ií] estar[eé]|ahi_estare)\W*$/i, evento: 'confirmo_asistencia',
     texto: (n, c) => `¡Perfecto, ${n}! Te espero ${c} a las 7:00 pm (CDMX). Unos minutos antes te mando por aquí el enlace para entrar.` },

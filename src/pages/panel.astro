@@ -489,20 +489,20 @@ const API = `${DB.url}/functions/v1/id-panel`;
       // La confirmación no tiene día fijo: sale a cada persona 3 min después de registrarse en la landing (si no nos escribió).
       { paso: 'confirmacion', desde: 0, alRegistrarse: true, nombre: 'Al registrarse · Confirmación (a los 3 min)', quien: 'Quien se registra en la landing y no nos escribió', boton: 'Confirmar mi lugar',
         texto: 'Hola {nombre}, recibimos tu registro a la clase en vivo de Inmobiliarios Digitales:\n\n*{titulo}*\n📅 {fecha}, 7:00 pm (CDMX) por Google Meet\n\nToca el botón para confirmar tu lugar y aquí mismo te enviamos tu enlace de acceso.' },
-      { paso: 'calentamiento_martes', desde: -(2 * 24 + 9) * 60, nombre: 'Martes 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados',
-        texto: 'Hola {nombre}, estamos preparando la clase del jueves 🙌\n\nTe adelanto lo que vamos a ver: {adelanto}.\n\nNos vemos el jueves a las 7:00 pm (CDMX).' },
-      { paso: 'recordatorio_manana', desde: -23 * 60, nombre: 'Miércoles 8:00 pm · Ultimando detalles', media: 'miercoles', quien: 'Todos los registrados',
-        texto: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 Jueves, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {material}. ¿Quieres que te lo aparte?', boton: 'Sí, lo quiero',
-        sinMaterial: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 Jueves, 7:00 pm (CDMX)\n\n¿Quieres que te avise por aquí cuando estemos por empezar?', botonSin: 'Sí, avísame' },
-      { paso: 'recordatorio_hoy', desde: -9 * 60, nombre: 'Jueves 10:00 am · Hoy nos vemos', quien: 'Todos los registrados', boton: 'Ahí estaré',
+      { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, nombre: 'Viernes 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados',
+        texto: 'Hola {nombre}, estamos preparando la próxima clase 🙌\n\nTe adelanto lo que vamos a ver: {adelanto}.\n\nNos vemos el {dia} a las 7:00 pm (CDMX).' },
+      { paso: 'recordatorio_manana', desde: -23 * 60, nombre: 'Lunes 8:00 pm · Ultimando detalles', media: 'miercoles', quien: 'Todos los registrados',
+        texto: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 {Dia}, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {material}. ¿Quieres que te lo aparte?', boton: 'Sí, lo quiero',
+        sinMaterial: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 {Dia}, 7:00 pm (CDMX)\n\n¿Quieres que te avise por aquí cuando estemos por empezar?', botonSin: 'Sí, avísame' },
+      { paso: 'recordatorio_hoy', desde: -9 * 60, nombre: 'Martes 10:00 am · Hoy nos vemos', quien: 'Todos los registrados', boton: 'Ahí estaré',
         texto: '¡Buen día, {nombre}! Hoy es la clase:\n\n*{titulo}*\n🕖 7:00 pm (CDMX)\n\nUnos minutos antes te mando por aquí el enlace para entrar.' },
-      { paso: 'recordatorio_1h', desde: -60, nombre: 'Jueves 6:00 pm · Falta una hora', media: 'jueves', quien: 'Todos los registrados',
+      { paso: 'recordatorio_1h', desde: -60, nombre: 'Martes 6:00 pm · Falta una hora', media: 'jueves', quien: 'Todos los registrados',
         texto: 'Hola {nombre}, falta una hora para la clase ⏰ Ya estoy preparando todo.\n\nBusca un lugar tranquilo y algo para anotar. Unos minutos antes de empezar te mando el enlace por aquí.' },
-      { paso: 'en_vivo_inicio', desde: 0, nombre: 'Jueves 7:00 pm · Ya empezamos', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
+      { paso: 'en_vivo_inicio', desde: 0, nombre: 'Martes 7:00 pm · Ya empezamos', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
         texto: '🔴 Ya empezamos, {nombre}. Te esperamos, entra con el botón de abajo:' },
-      { paso: 'en_vivo_10', desde: 10, nombre: 'Jueves 7:10 pm · Todavía llegas', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
+      { paso: 'en_vivo_10', desde: 10, nombre: 'Martes 7:10 pm · Todavía llegas', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
         texto: 'Ya estamos en vivo, {nombre}, y hay varios conectados. Todavía estás a tiempo de entrar:' },
-      { paso: 'en_vivo_25', desde: 25, nombre: 'Jueves 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
+      { paso: 'en_vivo_25', desde: 25, nombre: 'Martes 7:25 pm · Lo más importante', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
         texto: 'Hola {nombre}, en unos minutos viene la parte más importante de la clase. Si todavía no entras, es el momento:' },
     ] as { paso: string; desde: number; alRegistrarse?: boolean; nombre: string; media?: string; quien: string; texto: string; boton?: string; sinMaterial?: string; botonSin?: string }[];
     // Vista previa del mensaje: gris = lo pone el sistema; amarillo = lo personalizas tú (rojo si falta).
@@ -514,6 +514,8 @@ const API = `${DB.url}/functions/v1/id-panel`;
         .replace(/\{nombre\}/g, '<span class="var var--auto" title="Lo pone el sistema">Laura</span>')
         .replace(/\{titulo\}/g, `<span class="var var--auto" title="Lo pone el sistema">${esc(v.titulo)}</span>`)
         .replace(/\{fecha\}/g, `<span class="var var--auto" title="Lo pone el sistema">${esc(v.fecha ?? '')}</span>`)
+        .replace(/\{dia\}/g, `<span class="var var--auto" title="Lo pone el sistema">${esc((v.fecha ?? '').toLowerCase())}</span>`)
+        .replace(/\{Dia\}/g, `<span class="var var--auto" title="Lo pone el sistema">${esc(v.fecha ?? '')}</span>`)
         .replace(/\{enlace\}/g, '<span class="var var--auto" title="Su enlace personal">↗</span>')
         .replace(/\{adelanto\}/g, v.adelanto.trim() ? `<span class="var var--tuya">${esc(v.adelanto.trim())}</span>` : '<span class="var var--falta">falta el adelanto: así no se manda</span>')
         .replace(/\{material\}/g, `<span class="var var--tuya">${esc(v.material.trim())}</span>`)
@@ -822,7 +824,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
           <figcaption class="small muted">${esc(i.formato)}${i.con_persona === false ? ' · sin ti' : ''} · ${esc(String(i.descripcion).slice(0, 90))}${String(i.descripcion).length > 90 ? '…' : ''}</figcaption>
           ${i.estado === 'lista' ? `<div class="im-item__acciones">
             <button type="button" class="boton2" data-bajar="${i.id}">Descargar</button>
-            <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="martes">Martes 10 am</option><option value="miercoles">Miércoles 8 pm</option><option value="jueves">Jueves 6 pm</option></select>
+            <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="martes">Viernes 10 am</option><option value="miercoles">Lunes 8 pm</option><option value="jueves">Martes 6 pm</option></select>
             <button type="button" class="boton2" data-anuncio="${i.id}">Usar en anuncio</button>
             <button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Borrar</button></div>` : i.estado === 'fallida' ? `<div class="im-item__acciones"><button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Quitar</button></div>` : ''}
         </figure>`).join('') || '<p class="muted small">Todavía no hay imágenes. Sube tus fotos y genera la primera.</p>';
