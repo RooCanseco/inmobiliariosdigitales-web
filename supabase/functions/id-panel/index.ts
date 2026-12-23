@@ -387,17 +387,17 @@ Deno.serve(async (req) => {
       }
       case 'secuencia': return json({ ok: true, ...(await secuencia(String(b.fecha))) });
       case 'guardar_adelanto': {
-        // Adelanto (martes) y material (miércoles): van a mitad de frase, sin punto final.
+        // Adelanto (viernes) y material (lunes): van a mitad de frase, sin punto final.
         const limpio = (x: unknown) => String(x ?? '').trim().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').slice(0, 300) || null;
         await sql`update comunidad.sesiones set adelanto = ${limpio(b.adelanto)}, material = ${limpio(b.material)} where fecha = ${b.fecha}::date`;
         return json({ ok: true });
       }
       case 'subida_media': {
-        if (!['martes', 'miercoles', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
+        if (!['adelanto', 'manana', 'hora'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
         return json(await subidaMedia(String(b.fecha), b.cual, String(b.tipo ?? ''), Number(b.tamano ?? 0)));
       }
       case 'guardar_media': {
-        if (!['martes', 'miercoles', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
+        if (!['adelanto', 'manana', 'hora'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
         const url = String(b.url ?? '');
         if (url && !url.startsWith(`${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/id-media/`)) return json({ ok: false, error: 'url' }, 400);
         const valor = url ? { url, tipo: b.tipo === 'video' ? 'video' : 'image', subido_en: new Date().toISOString(), por: admin } : null;

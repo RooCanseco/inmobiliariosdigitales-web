@@ -171,7 +171,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
           <h2>Asistencia <span id="asis-de" class="muted small"></span></h2>
           <div class="row"><button class="btn btn--navy" id="asis-act">Actualizar desde Meet</button><span class="msg" id="asis-msg"></span></div>
         </div>
-        <p class="muted small">Se importa sola el viernes (9 pm, 11 pm y 9 am). Cada persona se empareja por su nombre en Meet con su registro; si no se pudo, elige a quién corresponde en la columna "Registro".</p>
+        <p class="muted small">Se importa sola el martes (9 pm y 11 pm) y el miércoles (9 am). Cada persona se empareja por su nombre en Meet con su registro; si no se pudo, elige a quién corresponde en la columna "Registro".</p>
         <div class="tablewrap"><table id="t-asis"></table></div>
       </section>
 
@@ -497,14 +497,14 @@ const API = `${DB.url}/functions/v1/id-panel`;
       // La confirmación no tiene día fijo: sale a cada persona 3 min después de registrarse en la landing (si no nos escribió).
       { paso: 'confirmacion', desde: 0, alRegistrarse: true, nombre: 'Al registrarse · Confirmación (a los 3 min)', quien: 'Quien se registra en la landing y no nos escribió', boton: 'Confirmar mi lugar',
         texto: 'Hola {nombre}, recibimos tu registro a la clase en vivo de Inmobiliarios Digitales:\n\n*{titulo}*\n📅 {fecha}, 7:00 pm (CDMX) por Google Meet\n\nToca el botón para confirmar tu lugar y aquí mismo te enviamos tu enlace de acceso.' },
-      { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, nombre: '{adelanto} 10:00 am · Lo que estamos preparando', media: 'martes', quien: 'Todos los registrados',
+      { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, nombre: '{adelanto} 10:00 am · Lo que estamos preparando', media: 'adelanto', quien: 'Todos los registrados',
         texto: 'Hola {nombre}, estamos preparando la próxima clase 🙌\n\nTe adelanto lo que vamos a ver: {adelanto}.\n\nNos vemos el {dia} a las 7:00 pm (CDMX).' },
-      { paso: 'recordatorio_manana', desde: -23 * 60, nombre: '{manana} 8:00 pm · Ultimando detalles', media: 'miercoles', quien: 'Todos los registrados',
+      { paso: 'recordatorio_manana', desde: -23 * 60, nombre: '{manana} 8:00 pm · Ultimando detalles', media: 'manana', quien: 'Todos los registrados',
         texto: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 {Dia}, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {material}. ¿Quieres que te lo aparte?', boton: 'Sí, lo quiero',
         sinMaterial: 'Hola {nombre}, estoy ultimando detalles para la clase de mañana 💪\n\n*{titulo}*\n🕖 {Dia}, 7:00 pm (CDMX)\n\n¿Quieres que te avise por aquí cuando estemos por empezar?', botonSin: 'Sí, avísame' },
       { paso: 'recordatorio_hoy', desde: -9 * 60, nombre: '{clase} 10:00 am · Hoy nos vemos', quien: 'Todos los registrados', boton: 'Ahí estaré',
         texto: '¡Buen día, {nombre}! Hoy es la clase:\n\n*{titulo}*\n🕖 7:00 pm (CDMX)\n\nUnos minutos antes te mando por aquí el enlace para entrar.' },
-      { paso: 'recordatorio_1h', desde: -60, nombre: '{clase} 6:00 pm · Falta una hora', media: 'jueves', quien: 'Todos los registrados',
+      { paso: 'recordatorio_1h', desde: -60, nombre: '{clase} 6:00 pm · Falta una hora', media: 'hora', quien: 'Todos los registrados',
         texto: 'Hola {nombre}, falta una hora para la clase ⏰ Ya estoy preparando todo.\n\nBusca un lugar tranquilo y algo para anotar. Unos minutos antes de empezar te mando el enlace por aquí.' },
       { paso: 'en_vivo_inicio', desde: 0, nombre: '{clase} 7:00 pm · Ya empezamos', quien: 'Solo quien no ha entrado', boton: 'Entrar a la clase {enlace}',
         texto: '🔴 Ya empezamos, {nombre}. Te esperamos, entra con el botón de abajo:' },
@@ -842,7 +842,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
           <figcaption class="small muted">${esc(i.formato)}${i.con_persona === false ? ' · sin ti' : ''} · ${esc(String(i.descripcion).slice(0, 90))}${String(i.descripcion).length > 90 ? '…' : ''}</figcaption>
           ${i.estado === 'lista' ? `<div class="im-item__acciones">
             <button type="button" class="boton2" data-bajar="${i.id}">Descargar</button>
-            <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="martes">${DIAS.adelanto} 10 am</option><option value="miercoles">${DIAS.manana} 8 pm</option><option value="jueves">${DIAS.clase} 6 pm</option></select>
+            <select data-usar="${i.id}" aria-label="Usar en un mensaje de la semana"><option value="">Usar en mensaje…</option><option value="adelanto">${DIAS.adelanto} 10 am</option><option value="manana">${DIAS.manana} 8 pm</option><option value="hora">${DIAS.clase} 6 pm</option></select>
             <button type="button" class="boton2" data-anuncio="${i.id}">Usar en anuncio</button>
             <button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Borrar</button></div>` : i.estado === 'fallida' ? `<div class="im-item__acciones"><button type="button" class="boton2 boton2--suave" data-borrar-img="${i.id}">Quitar</button></div>` : ''}
         </figure>`).join('') || '<p class="muted small">Todavía no hay imágenes. Sube tus fotos y genera la primera.</p>';

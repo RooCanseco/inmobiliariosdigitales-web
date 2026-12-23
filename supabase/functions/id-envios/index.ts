@@ -41,15 +41,15 @@ const PLANTILLA_CONFIRMACION = {
 };
 
 // Secuencia de la semana. `desde` = minutos respecto al inicio de la clase (martes 7 pm CDMX).
-// Las plantillas del adelanto y de "mañana" llevan el día como variable, para no depender de qué día sea la clase. Los textos son los de
+// Las plantillas del adelanto y de "mañana" llevan el día como variable. Los textos son los de
 // docs/plantillas-whatsapp.md; `{{n}}` se llena con `vars`. `categoria` = la que dejó Meta al aprobar (para el costo). `boton: 'url'` = botón "Entrar a la clase" con su enlace personal.
 type Paso = {
   paso: string; desde: number; categoria: 'MARKETING' | 'UTILITY'; plantilla: string; texto: string;
-  media?: 'martes' | 'miercoles' | 'jueves'; boton?: Boton; soloSinEntrar?: boolean;
+  media?: 'adelanto' | 'manana' | 'hora'; boton?: Boton; soloSinEntrar?: boolean;
   // Versión por correo (mismo momento que el WhatsApp). Sin `correo`, el paso solo va por WhatsApp.
   correo?: { asunto: (d: Datos) => string; texto: (d: Datos) => string; boton?: 'entrar' | 'oferta' };
   vars: (d: Datos) => string[];
-  // Versión cuando la clase no tiene material cargado (miércoles).
+  // Versión cuando la clase no tiene material cargado (lunes).
   sinMaterial?: { plantilla: string; texto: string; boton: Boton; vars: (d: Datos) => string[] };
 };
 type Boton = 'url' | 'oferta' | 'ahi_estare' | 'lo_quiero' | 'avisame';
@@ -58,13 +58,13 @@ type Datos = { nombre: string; titulo: string; adelanto: string; material: strin
 const RAPIDAS: Record<string, string> = { ahi_estare: 'Ahí estaré', lo_quiero: 'Sí, lo quiero', avisame: 'Sí, avísame' };
 const SECUENCIA: Paso[] = [
   // Adelanto: viernes 10 am (4 días 9 h antes de la clase). Conserva su nombre interno.
-  { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_adelanto', media: 'martes',
+  { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_adelanto', media: 'adelanto',
     texto: 'Hola {{1}}, estamos preparando la próxima clase 🙌\n\nTe adelanto lo que vamos a ver: {{2}}.\n\nNos vemos el {{3}} a las 7:00 pm (CDMX).',
     vars: (d) => [d.nombre, d.adelanto, d.dia],
     correo: { asunto: (d) => `Lo que vamos a ver el ${d.dia}`, boton: 'entrar',
       texto: (d) => `Hola ${d.nombre}, estamos preparando la próxima clase.\n\nTe adelanto lo que vamos a ver: ${d.adelanto}.\n\nNos vemos el ${d.dia} a las 7:00 pm (CDMX). Con este botón entras directo:` } },
   // Lunes 8 pm: quien contesta después de las 7:25 pm tiene la ventana de 24 h abierta durante toda la clase del martes.
-  { paso: 'recordatorio_manana', desde: -23 * 60, categoria: 'MARKETING', plantilla: 'id_manana', media: 'miercoles', boton: 'lo_quiero',
+  { paso: 'recordatorio_manana', desde: -23 * 60, categoria: 'MARKETING', plantilla: 'id_manana', media: 'manana', boton: 'lo_quiero',
     texto: 'Hola {{1}}, estoy ultimando detalles para la clase de mañana 💪\n\n*{{2}}*\n🕖 {{3}}, 7:00 pm (CDMX)\n\nEn la clase voy a compartir {{4}}. ¿Quieres que te lo aparte?',
     vars: (d) => [d.nombre, d.titulo, d.Dia, d.material],
     correo: { asunto: (d) => `Mañana es la clase: ${d.titulo}`, boton: 'entrar',
@@ -76,7 +76,7 @@ const SECUENCIA: Paso[] = [
     vars: (d) => [d.nombre, d.titulo],
     correo: { asunto: () => 'Hoy es la clase, 7:00 pm (CDMX)', boton: 'entrar',
       texto: (d) => `¡Buen día, ${d.nombre}! Hoy es la clase:\n\n${d.titulo}\n7:00 pm (CDMX), en vivo por Google Meet.\n\nEste es tu enlace personal para entrar:` } },
-  { paso: 'recordatorio_1h', desde: -60, categoria: 'UTILITY', plantilla: 'id_falta_hora', media: 'jueves',
+  { paso: 'recordatorio_1h', desde: -60, categoria: 'UTILITY', plantilla: 'id_falta_hora', media: 'hora',
     texto: 'Hola {{1}}, falta una hora para la clase ⏰ Ya estoy preparando todo.\n\nBusca un lugar tranquilo y algo para anotar. Unos minutos antes de empezar te mando el enlace por aquí.',
     vars: (d) => [d.nombre],
     correo: { asunto: () => 'Falta una hora para la clase', boton: 'entrar',
@@ -101,8 +101,6 @@ const GRACIAS: Paso = { paso: 'gracias', desde: 0, categoria: 'MARKETING', plant
   correo: { asunto: () => 'Gracias por estar en la clase', boton: 'oferta',
     texto: (d) => `¡Gracias por estar en la clase, ${d.nombre}!\n\nComo te comenté al final, aquí tienes la invitación para unirte a la comunidad de Inmobiliarios Digitales:` } };
 const PASOS = [...SECUENCIA, GRACIAS];
-
-
 
 const MEDIA_FIJA = { url: `${SITIO}/whatsapp/rodrigo.jpg`, tipo: 'image' as const }; // solo de muestra para que Meta apruebe las plantillas con foto
 const MUESTRA_VIDEO = `${SITIO}/whatsapp/muestra.mp4`; // solo para que Meta apruebe las plantillas con video

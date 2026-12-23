@@ -6,7 +6,7 @@
 //   emparejar quedan "sin identificar" y se vinculan a mano desde el panel (coincidencia = 'manual' se respeta).
 // - Llena comunidad.asistencias (entrada, salida, minutos, presente_en_invitacion) y el evento 'asistencia'.
 //
-// Se invoca por pg_cron (viernes 9 pm, 11 pm y 9 am CDMX) o desde el panel; exige x-cron-secret = Vault `id_cron`.
+// Se invoca por pg_cron (martes 9 pm y 11 pm, miércoles 9 am CDMX) o desde el panel; exige x-cron-secret = Vault `id_cron`.
 // Body opcional: { fecha: 'AAAA-MM-DD', forzar: true } (forzar = importar aunque la clase no haya terminado).
 // Secreto GOOGLE_SA_KEY; permiso delegado meetings.space.readonly.
 

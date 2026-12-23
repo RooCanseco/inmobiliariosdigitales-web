@@ -1,13 +1,13 @@
 # inmobiliariosdigitales.com: estado del proyecto
 
-**Última actualización:** 8 de octubre de 2026
+**Última actualización:** 23 de diciembre de 2026
 **En línea:** https://inmobiliariosdigitales.com (HTTPS Let's Encrypt)
 **Código:** este repositorio → GitHub privado `RooCanseco/inmobiliariosdigitales-web`
 **Deploy:** Easypanel `vps_canseco` → app `inmobiliariosdigitales-web` (Dockerfile, puerto 80). El Auto Deploy no es confiable: **después de cada push hay que dar Deploy**.
 **DNS (Hostinger):** `A @` y `A www` → `76.13.224.116`; registros de Resend (DKIM `resend._domainkey`, SPF/MX en `send.`, DMARC). No tocar.
 
 ## Qué es
-Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo y gratuita **cada martes 7:00 pm CDMX** (desde el 15 de dic; hasta noviembre fue en jueves) por Google Meet. Rodrigo Canseco aparece como **ponente** (tono institucional). **Nunca vender GogoBot en el sitio**: la oferta va al final de la clase (invitación a `/aplicar`).
+Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo y gratuita **cada martes 7:00 pm CDMX** por Google Meet. Rodrigo Canseco aparece como **ponente** (tono institucional). **Nunca vender GogoBot en el sitio**: la oferta va al final de la clase (invitación a `/aplicar`).
 
 ## Páginas
 | Ruta | Qué hace |
@@ -23,7 +23,7 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/clases.json` | Lista de clases que lee el agente de WhatsApp |
 
 ## Ventana de registro
-Solo se puede registrar a la clase de esta semana: el registro a cada clase **abre el viernes anterior a las 00:00 (CDMX)**. Lo valida `id_registrar` (error `aun_no_abre`, aplica a landing y agente); la página de una clase que aún no abre muestra "El registro abre el viernes …" en lugar del formulario, y el agente ofrece la clase abierta.
+Solo se puede registrar a la clase de esta semana: el registro a cada clase **abre 6 días antes, el miércoles a las 00:00 (CDMX)**. Lo valida `id_registrar` (error `aun_no_abre`, aplica a landing y agente); la página de una clase que aún no abre muestra "El registro abre el miércoles …" en lugar del formulario, y el agente ofrece la clase abierta.
 
 ## Cómo se agrega una clase
 Archivo `src/content/clases/AAAA-MM-DD-slug.md` (ver los existentes). **Mantener siempre 2 clases futuras cargadas**; si no, `/clase-en-vivo` muestra una clase pasada. Después: push + Deploy.
@@ -44,7 +44,7 @@ Calificado = Inmobiliaria o Desarrollador, o Broker/asesor que ya invierte en pu
 | `wa-agente` | Webhook de Zernio → agente con Claude **Sonnet 5.5** (effort low; se probó Haiku 5.5 y se regresó a Sonnet por seguir mejor las instrucciones; historial solo se agrega, el contexto entra como mensaje de sistema por turno) → registra y responde por WhatsApp. Agrupa mensajes seguidos (7 s). Pasa a persona (pausa el chat) si lo piden o para bajas | **Funcionando** (probado 8 oct con WhatsApp real) |
 | `id-envios` | pg_cron cada minuto → manda la cola de `comunidad.mensajes`. Hoy: correo de confirmación por Resend (con .ics) | **Funcionando** (probado) |
 | `id-panel` | API del panel: código por correo, resumen, registros, Meet, invitación, chats, facturas, crear salas, asistencia (importar, ver, vincular a mano) | **Funcionando** |
-| `id-asistencia` | Después de cada clase lee de la API de Meet quién entró y cuántos minutos estuvo, lo empareja por nombre con los registrados (desempata con el clic al enlace personal) y llena `asistencias` + evento `asistencia`. Cron viernes 9 pm, 11 pm y 9 am CDMX + botón "Actualizar desde Meet" en el panel. El anfitrión (ajuste `anfitrion_nombres`) no cuenta | **Publicada**; probada contra Google (aún no hay clases con datos) |
+| `id-asistencia` | Después de cada clase lee de la API de Meet quién entró y cuántos minutos estuvo, lo empareja por nombre con los registrados (desempata con el clic al enlace personal) y llena `asistencias` + evento `asistencia`. Cron martes 9 y 11 pm y miércoles 9 am CDMX + botón "Actualizar desde Meet" en el panel. El anfitrión (ajuste `anfitrion_nombres`) no cuenta | **Publicada**; probada contra Google (aún no hay clases con datos) |
 | `id-salas` | Crea la sala de Meet de las 2 próximas clases (acceso abierto, controles del anfitrión, solo el anfitrión presenta, grabación automática, reporte de asistencia si el plan lo permite) y el evento en el Calendar de rodrigo@canseco.mx. Cron diario 9 am CDMX + botón en el panel. Con `{"reconfigurar":true}` aplica la configuración a salas existentes sin cambiar el enlace | **Funcionando**: 15 oct `meet.google.com/acf-xiop-iif`, 22 oct `meet.google.com/mxo-youe-jnz` |
 
 Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA_KEY`, `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY` ✅. Por venir: `STRIPE_SECRET_KEY` (clave restringida), `META_CAPI_TOKEN`. El secreto del cron (`id_cron`) vive en el Vault.
@@ -65,11 +65,11 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 1. **Zernio: conectado (8 oct).** Webhook → `wa-agente` con secreto propio; nombre visible "Inmobiliarios Digitales" en revisión de Meta. Correo del perfil: clases@ (no recibe; cambiar a contacto@canseco.mx o crear buzón).
 2. **Meet automático: funcionando.** Cuenta de servicio `salas-meet@inmobiliarios-digitales.iam.gserviceaccount.com` (proyecto Google Cloud "Inmobiliarios Digitales", ID de cliente 110495563762681968880). Los asistentes entran como participantes (se ven). **Micrófonos:** la API no tiene ese ajuste; en cada clase, antes de que entre la gente: Controles del anfitrión → desactivar "Activar su micrófono"; para dar la palabra se vuelve a activar o se pide levantar la mano. Workspace en **Business Plus** (desde 8 oct): las dos salas ya tienen reporte de asistencia y grabación automática.
 3. **Plantilla `id_confirmacion` (aprobada como utilidad y ACTIVA desde 9 oct):** a los 3 min de registrarse en la landing, si no nos escribió, se le manda; el botón "Confirmar mi lugar" lo contesta el sistema con mensaje fijo (enlace + calendario) y luego la pregunta del reto. Apagar: dejar vacío `plantilla_confirmacion` en `comunidad.ajustes`. `id-envios` revisa en Zernio la entrega real de cada plantilla (2 h) y la marca entregada, leída o fallida con el código de Meta. (El error 131042 de pago pendiente del 9 oct ya se resolvió.)
-4. **Secuencia de la semana por WhatsApp: ACTIVA desde el 10 oct** (12 plantillas aprobadas; Meta dejó como marketing martes, miércoles y las tres de las 7 pm; utilidad: jueves 10 am y 6 pm):
-   - Martes 10 am "estamos preparando la clase" + adelanto (foto/video) · miércoles 8 pm "ultimando detalles" + "En la clase voy a compartir {material}. ¿Quieres que te lo aparte?" (botón "Sí, lo quiero"; sin material, "¿Te aviso cuando estemos por empezar?" / "Sí, avísame") (foto/video) · jueves 10 am "Hoy es la clase" (botón "Ahí estaré") · 6 pm "falta una hora" (foto/video) · 7:00, 7:10 y 7:25 pm solo a quien no ha abierto su enlace (botón "Entrar a la clase").
-   - El miércoles es a las 8 pm a propósito: quien contesta tiene la ventana de 24 h abierta durante toda la clase y lo del jueves le llega como mensaje normal (sin plantilla). Botones → respuesta fija de `wa-agente` + eventos `aparto_material`, `pidio_aviso`, `confirmo_asistencia`.
+4. **Secuencia de la semana por WhatsApp: ACTIVA desde el 10 oct** (12 plantillas aprobadas; marketing: adelanto, mañana y las tres de las 7 pm; utilidad: martes 10 am y 6 pm):
+   - Viernes 10 am "estamos preparando la clase" + adelanto (foto/video) · lunes 8 pm "ultimando detalles" + "En la clase voy a compartir {material}. ¿Quieres que te lo aparte?" (botón "Sí, lo quiero"; sin material, "¿Te aviso cuando estemos por empezar?" / "Sí, avísame") (foto/video) · martes 10 am "Hoy es la clase" (botón "Ahí estaré") · 6 pm "falta una hora" (foto/video) · 7:00, 7:10 y 7:25 pm solo a quien no ha abierto su enlace (botón "Entrar a la clase").
+   - El lunes es a las 8 pm a propósito: quien contesta tiene la ventana de 24 h abierta durante toda la clase y lo del martes le llega como mensaje normal (sin plantilla). Botones → respuesta fija de `wa-agente` + eventos `aparto_material`, `pidio_aviso`, `confirmo_asistencia`.
    - Textos en `docs/plantillas-whatsapp.md`; código en `id-envios` (`SECUENCIA`), cron cada 5 min. Estado de las plantillas: `id-envios {secuencia:'estado'}`.
-   - Panel → pestaña **"Mensajes de la semana"**: por clase, adelanto y material (se guardan solos), foto/video de martes, miércoles y jueves (bucket público `id-media`; foto ≤5 MB, MP4 ≤16 MB; sin archivo va `/whatsapp/rodrigo.jpg`), vista previa de cada mensaje y enviados/entregados/leídos/botones.
+   - Panel → pestaña **"Mensajes de la semana"**: por clase, adelanto y material (se guardan solos), foto/video de viernes, lunes y martes (bucket público `id-media`; foto ≤5 MB, MP4 ≤16 MB; sin archivo va la plantilla `_texto`), vista previa de cada mensaje y enviados/entregados/leídos/botones.
    - Apagar: `secuencia_activa` vacío. El agente ya puede decir que llegan recordatorios.
    - Después: invitación, gracias / te la perdiste.
 5. **Botón "Activar invitación"** → mandar la invitación por WhatsApp a quienes entraron (ya guarda la hora).
@@ -80,18 +80,13 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 
 ## Imágenes con la persona de Rodrigo (10 oct)
 - Panel → pestaña **Imágenes** (función `id-imagenes`, secreto `KIE_API_KEY`): Rodrigo sube de 4 a 8 fotos de referencia (bucket privado `id-persona`), describe la escena en español (o elige una guardada en `comunidad.escenas`) y elige formato (4:5, 9:16, 1:1). KIE (Nano Banana Pro, 2K) genera; el panel revisa cada 6 s y la imagen queda en `id-media/generadas/` y en `comunidad.imagenes`.
-- Desde la galería: **Descargar**, **Usar en mensaje** (martes, miércoles o jueves 6 pm de la próxima clase → `sesiones.media`) y **Usar en anuncio** (los 4 ángulos con textos editables; exporta PNG 1080 × 1350 y 1080 × 1920 en el navegador con html-to-image; versión landing "Regístrate" o WhatsApp "Escríbenos").
+- Desde la galería: **Descargar**, **Usar en mensaje** (viernes 10 am, lunes 8 pm o martes 6 pm de la próxima clase → `sesiones.media`) y **Usar en anuncio** (los 4 ángulos con textos editables; exporta PNG 1080 × 1350 y 1080 × 1920 en el navegador con html-to-image; versión landing "Regístrate" o WhatsApp "Escríbenos").
 - La IA escribe mal el texto de las pantallas: las escenas piden la pantalla de espaldas; el chat va en el diseño.
 - `tools/imagenes/` (en la computadora) queda para armar la página de revisión de anuncios y sus PNG desde `docs/anuncios/*.tpl.html` (`componer.mjs`).
 
-## Campaña de la clase del 15 oct (publicada el 10 oct)
-- Cuenta CTA act_1670387349646048 · campaña **"Inmobiliarios Digitales · Clase 15 oct"** (120249816737960498), objetivo Clientes potenciales, hasta jue 15 a las 6 pm CDMX.
-- Dos conjuntos con presupuesto propio (ABO), para comparar canales sin que Meta mueva el dinero:
-  - **Landing · LATAM + USA · 30-60 · Registro** (120249816738740498): $500 MXN/día, optimiza a CompleteRegistration. Anuncios `rapidez-v2`, `que-contesta-v2`, `caso-carrasco-v2`, `informativo-v2`.
-  - **WhatsApp · LATAM + USA · 30-60 · Conversaciones** (120249816738820498): $500 MXN/día, optimiza a conversaciones. Anuncios `rapidez-wa`, `que-contesta-wa`, `caso-carrasco-wa`, `informativo-wa`. Bienvenida sin formulario de Meta; mensaje predefinido "Hola, quiero mi lugar en la clase del jueves".
+## Aprendizajes de anuncios (campaña de octubre, terminada)
 - Público: MX, CL, PA, CR, UY, DO, CO, PE (sin AR, EC, GT, VE, BO, NI, HN, SV). **EE. UU. y Puerto Rico se quitaron el 11 oct:** los 8 anuncios cayeron en revisión extendida (5-7 días), muy probablemente porque en EE. UU. los anuncios de bienes raíces/crédito son categoría especial de vivienda (no permite limitar edad). USA va después en campaña propia declarada como vivienda; edad fija 30-60 (sin Advantage+), español; ubicación solo por país (Rodrigo no quiere "vive aquí / estuvo recientemente").
 - Seguimiento en los 8: eventos web + offline del conjunto 1072733798916261; parámetros UTM dentro del enlace de la landing.
-- Creativos: `docs/anuncios/anuncios-clase-15.tpl.html` → `node tools/imagenes/componer.mjs` → PNG 1:1 y 9:16 en `docs/anuncios/png` y `public/anuncios/v2/` (Meta las sube por URL; requiere Deploy). Pie de imagen en una línea "Clase gratis en vivo · Jueves 15 oct · 7 pm 🇲🇽"; horarios por país solo en el copy ("🇺🇸 De 6:00 a 9:00 pm, según tu zona").
 - Lecciones con la API de Meta: el MCP no permite un anuncio con dos formatos (1:1 + 9:16) → las 9:16 van en la biblioteca y se asignan en "Personalizar por ubicación". El token no tiene acceso al número de WhatsApp (#4017029): los anuncios de WhatsApp se crean con `wamo_whatsapp_identity_spec` 1289473294251099 y Rodrigo elige Instagram en el Administrador; si se cambia el número en el conjunto, Meta vacía los anuncios. No reemplazar anuncios dentro de un borrador (los marcados como eliminados no se pueden descartar): mejor descartar todo y recrear.
 - EE. UU.: lada +1 en el registro (se preselecciona por zona horaria, por país porque Rep. Dominicana comparte +1), banderas en el portal y horario en el agente.
 
@@ -101,19 +96,15 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 - **Panel:** pestañas Próxima clase → Anuncios → Chats → Mensajes de la semana → Herramientas IA (Imágenes + Agente) → Todas las clases → Control operativo (envíos, gasto, facturas, Meet). La confirmación de 3 min aparece como primer paso en Mensajes de la semana.
 - **Redes FB/IG:** Rodrigo borra las publicaciones viejas (2022). El contenido nuevo se programará con Zernio (`POST /v1/posts`): página de Facebook conectada; falta conectar Instagram aparte (Facebook Login). Costo: 2 cuentas sociales gratis, después US$6/mes c/u.
 
-## Calendario de clases (14 oct)
-- "Un agente de IA en tu WhatsApp" se repite cada jueves de octubre: 15, 22 y 29 (archivos `2026-10-22-agente-de-ia-en-tu-whatsapp-22-oct.md`, etc.; la fecha va en el slug para no repetir direcciones).
-- "Más leads no es más ventas" cada jueves de noviembre: 5, 12, 19 y 26 (`…-5-nov.md`, etc.). Se quitó el texto de "segunda clase de la serie".
-- Anuncios evergreen: sin fecha, solo "Clase gratis en vivo · Jueves · 7 pm 🇲🇽" (imágenes en `public/anuncios/v3/`). El panel también pone ese pie por defecto.
-- La sesión del 22 en la base ya tiene el tema nuevo; su evento de Google Calendar conserva el título viejo ("Más leads…"): cambiarlo a mano. El adelanto del 22 se vació (era del otro tema).
+## Calendario de clases
+- Todas las clases son en martes, 7:00 pm (CDMX). Última cargada: 22 dic 2026. Sin clase el 29 dic. **Faltan las de enero** (la primera sería el 5).
+- La fecha va en el nombre del archivo y en el slug para no repetir direcciones.
+- Anuncios sin fecha: "Clase gratis en vivo · Martes · 7 pm 🇲🇽". El panel pone ese pie por defecto.
 
 ## Pendientes inmediatos
-- [ ] Adelanto de la clase del 15 y foto del martes (Rodrigo, panel → Mensajes de la semana); material antes del miércoles 8 pm.
-- [ ] Esperar aprobación de Meta; luego revisar datos a las 48 h (costo por registro y por calificado por canal y por anuncio; desglose por país).
-- [ ] Videos de Rodrigo: se agregan como anuncios nuevos en los mismos conjuntos.
-- [ ] Clase del 29 oct en `src/content/clases/` (regla: siempre 2 futuras).
-- [ ] Nombre visible del WhatsApp: sigue "Coparmex Hidalgo" (en revisión).
-- [ ] Oferta del final de la clase (invitación + `/implementacion`): más adelante.
+- [ ] Clases de enero en `src/content/clases/` (regla: siempre 2 futuras).
+- [ ] Contenido, precios y cobro de `/oferta` (enlaces en `OFERTA`, `src/data/site.ts`).
+- [ ] Videos de Rodrigo: se agregan como anuncios nuevos en el conjunto de landing.
 
 ## Notas
 - **SEO/AEO (9 oct):** datos estructurados por página (Organización educativa + Persona del ponente; en el inicio el evento de la próxima clase y FAQ; en cada clase Event + LearningResource + migas; en /clases ItemList), `/llms.txt` generado desde los datos, `robots.txt` con las mismas reglas para buscadores y bots de IA. Móvil: menú, carruseles deslizables, fotos que no bloquean el scroll y botón fijo "Reservar mi lugar" en cada clase.
@@ -134,11 +125,10 @@ Secretos (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `GOOGLE_SA
 
 - [ ] Conectar Instagram en Zernio y armar calendario de posts (6-9 fundacionales + 3-4 por semana).
 
-## Campaña evergreen "Clase jueves" (14 oct)
-- PUBLICADA por Rodrigo el 14 oct (8 anuncios en revisión): campaña `Inmobiliarios Digitales · Clase jueves` (120249912755840498), sin fecha de fin, ABO $500/día por conjunto.
-  - Landing · LATAM + USA (120249912756800498): registro en la página (píxel 1072733798916261, COMPLETE_REGISTRATION).
-  - WhatsApp · LATAM + USA (120249912757050498): conversaciones. Aviso 4017029 (sin acceso al número por API): se quita eligiendo Instagram en Ads Manager.
-  - 8 países + US, 30–60, español. anuncios landing `*-v4` y WhatsApp `OK · <ángulo> · WhatsApp` (los WA se rehicieron porque al actualizar el número Meta los vació) con imágenes 1:1 de `/anuncios/v4/`; las 9:16 están en la biblioteca ("v4 …-9x16").
-- Anuncios v4, optimizados para EE. UU. (evitar que Meta los lea como vivienda/crédito): chat sin "crédito hipotecario" (precio de 3 recámaras / "si me alcanza"), Carrasco 9 sin precios ni "casas" (81 prospectos · 9 citas · 2 cierres), y "para desarrolladores, inmobiliarias y asesores" en todos los textos.
-- La campaña "Clase 15 oct" (120249816737960498) sigue en revisión sin gasto; apagarla al publicar la nueva (termina sola el 15 oct 6 pm).
-- `id-salas` ahora sincroniza título y descripción del evento de Calendar con el tema del sitio (evento del 22 ya renombrado).
+## Campaña "Clase martes"
+- `Inmobiliarios Digitales · Clase martes` (120249912755840498), cuenta act_1670387349646048, sin fecha de fin, ABO $500/día por conjunto. Al 23 dic: **en pausa**.
+  - Landing · LATAM + USA (120249912756800498): registro en la página (píxel 1072733798916261, COMPLETE_REGISTRATION). Anuncios `*-martes`. Es el canal que se usa.
+  - WhatsApp · LATAM + USA (120249912757050498): en pausa por decisión de Rodrigo (solo landing).
+  - 8 países + US, 30–60, español. Imágenes 1:1 y 9:16 en `/anuncios/v5/martes/`.
+- Textos para EE. UU. (evitar que Meta los lea como vivienda/crédito): chat sin "crédito hipotecario", Carrasco 9 sin precios ni "casas" (81 prospectos · 9 citas · 2 cierres), y "para desarrolladores, inmobiliarias y asesores" en todos los textos.
+- `id-salas` sincroniza título y descripción del evento de Calendar con el tema del sitio.

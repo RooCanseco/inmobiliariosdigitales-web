@@ -40,7 +40,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function labels(start: Date, today = false, tomorrow = false) {
   const tz = CLASE.timeZone;
-  // Las clases de antes de diciembre fueron en jueves: en esas se muestra solo la fecha, sin el día de la semana.
+  // El día de la semana solo se escribe si la clase cae en martes; en las anteriores va solo la fecha.
   const enMartes = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(start) === 'Tue';
   const wd = enMartes ? { weekday: 'long' as const } : {};
   const fecha = cap(new Intl.DateTimeFormat('es-MX', { timeZone: tz, ...wd, day: 'numeric', month: 'short' }).format(start)).replace('.', '');

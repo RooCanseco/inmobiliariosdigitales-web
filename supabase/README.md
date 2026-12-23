@@ -5,7 +5,7 @@ separado de las tablas de la Expo (`public`). El plan gratuito solo permite 2 pr
 
 ## Tablas (`comunidad.*`)
 - `contactos`: una fila por persona (WhatsApp único, token del enlace personal, calificado, UTM, ctwa_clid, `problema` / `problema_en` = su reto de prospección).
-- `sesiones`: un jueves = una sesión (enlace y espacio de Meet, evento de Calendar, hora en que se activó la invitación, `asistencia_importada_en` / `asistencia_error`).
+- `sesiones`: una clase = una sesión (enlace y espacio de Meet, evento de Calendar, hora en que se activó la invitación, `asistencia_importada_en` / `asistencia_error`).
 - `registros`: contacto × sesión.
 - `asistencias`: clic en el enlace personal + datos de Meet (entrada, salida, minutos, presente al activar la invitación). Una fila por contacto y clase.
 - `meet_participantes`: cada persona que entró a la sala según la API de Meet, con su emparejamiento (`exacta`, `parcial`, `manual`, `anfitrion` o vacío = sin identificar). Lo llena `id-asistencia`.
@@ -28,7 +28,7 @@ Regla de calificado: perfil "Broker o dueño de inmobiliaria" o "Desarrollador",
 Internas: `id_wa_registrar` (agente; en duplicado devuelve el token), `comunidad.asegura_sesion`, `comunidad.encolar_confirmacion`.
 
 ## pg_cron
-`id-envios` (cada minuto), `id-salas` (diario 15:00 UTC), `id-asistencia` (`0 3,5,15 * * 5`), `wa-reintento` (cada 5 min, solo si hay entrantes pendientes). Autenticación interna: header `x-cron-secret` = Vault `id_cron`.
+`id-envios` (cada minuto), `id-salas` (diario 15:00 UTC), `id-asistencia` (`0 3,5,15 * * 3` = martes 9 y 11 pm, miércoles 9 am CDMX), `wa-reintento` (cada 5 min, solo si hay entrantes pendientes). Autenticación interna: header `x-cron-secret` = Vault `id_cron`.
 
 ## Secretos (Supabase → Edge Functions → Secrets)
 `RESEND_API_KEY`, `GOOGLE_SA_KEY`, `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`, `ZERNIO_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. Por venir: `STRIPE_SECRET_KEY`, `META_CAPI_TOKEN`. Nunca en el código ni en el VPS.

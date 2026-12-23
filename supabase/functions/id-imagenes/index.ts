@@ -163,9 +163,9 @@ Deno.serve(async (req) => {
         if (i?.url) await fetch(`${BASE}/storage/v1/object/id-media`, { method: 'DELETE', headers: { ...SERVICIO, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [`generadas/${b.id}.jpg`] }) });
         return json({ ok: true });
       }
-      // Usarla como foto de un mensaje de la semana (martes, miércoles o jueves 6 pm).
+      // Usarla como foto de un mensaje de la semana (viernes 10 am, lunes 8 pm o martes 6 pm).
       case 'usar_imagen': {
-        if (!['martes', 'miercoles', 'jueves'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
+        if (!['adelanto', 'manana', 'hora'].includes(b.cual)) return json({ ok: false, error: 'cual' }, 400);
         const [i] = await sql`select url from comunidad.imagenes where id = ${b.id} and estado = 'lista'`;
         if (!i) return json({ ok: false, error: 'La imagen no está lista.' }, 400);
         const valor = { url: i.url, tipo: 'image', subido_en: new Date().toISOString(), por: admin, imagen_id: b.id };
