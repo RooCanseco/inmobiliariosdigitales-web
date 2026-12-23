@@ -14,6 +14,7 @@ separado de las tablas de la Expo (`public`). El plan gratuito solo permite 2 pr
 - `conversaciones` / `entrantes`: chats de WhatsApp (pausa del agente, `agente_visto_en`, `problema` contado antes de registrarse, `nota_pendiente` = pregunta fija que se antepone al siguiente turno) y mensajes recibidos (`procesado`).
 - `agente_pruebas`: conversaciones del sandbox del panel (no gastan WhatsApp).
 - `agente_notas`: comentarios de Rodrigo al agente; las activas entran al contexto de cada turno.
+- `miembros`: comunidad privada (plan, precio, bonos, clase de la que vino, activo o baja). Se llena desde el panel (`marcar_compra`). SQL: `sql/2026-12-23-comunidad-privada.sql`.
 - `ajustes`: clave/valor (`organizador_meet`, `anfitrion_nombres`, `agente_max_respuestas_24h` = 10, …).
 - `tarifas`: tarifas por categoría y país (MX, oct 2026).
 - `facturas`: lo facturado por Meta, Zernio y Resend, para conciliar.
@@ -22,6 +23,8 @@ separado de las tablas de la Expo (`public`). El plan gratuito solo permite 2 pr
 - `public.id_registrar(p jsonb)`: registro desde la landing. Devuelve `{ ok, token, calificado }`; si ya estaba registrado en esa clase, `{ ok, ya_registrado, correo }` (correo enmascarado con `comunidad.oculta_correo`) sin cambiar datos ni crear eventos.
 - `public.id_reenviar_acceso(...)`: reenvía el correo con el acceso a un registrado duplicado (máx. 1 cada 10 min).
 - `public.id_entrar(p_token text)`: enlace personal `/clase?t=`. Registra el clic y devuelve el enlace de Meet.
+
+- `public.id_oferta(p_token, p_plan)`: registra que alguien abrió /oferta (`abrio_oferta`) o tocó un botón de pago (`clic_pago`).
 
 Regla de calificado: perfil "Broker o dueño de inmobiliaria" o "Desarrollador", o equipo de 2 o más asesores.
 

@@ -9,6 +9,10 @@
 //   Viernes 10 am adelanto (foto/video), lunes 8 pm "mañana" (foto/video + "¿te aparto el material?"; sin material, "¿te aviso cuando empecemos?"),
 //   martes 10 am "hoy" (botón "Ahí estaré"), 6 pm "falta una hora" (foto/video) y en vivo 7:00, 7:10 y 7:25 solo a quien
 //   no ha entrado con su enlace. Si la persona nos escribió en las últimas 23 h va como mensaje normal; si no, plantilla.
+// - Cierre (ajuste `cierre_activo` = 'si'): del martes en la noche al viernes, a quien asistió y no ha entrado a la comunidad
+//   (pasos en CIERRE), y "te la perdiste" a quien faltó. Solo si la clase se marcó como finalizada en el panel.
+// - Miembros (tabla `miembros`): bienvenida al marcar la compra en el panel; con `comunidad_activa` = 'si', aviso del jueves
+//   a las 10 am (correo) y a las 6:50 pm (WhatsApp) con la sala.
 //
 // Seguridad: solo responde si trae el encabezado x-cron-secret igual al secreto `id_cron` del Vault.
 // Secretos: RESEND_API_KEY, ZERNIO_API_KEY, ZERNIO_ACCOUNT_ID (Supabase → Edge Functions → Secrets).
@@ -46,16 +50,19 @@ const PLANTILLA_CONFIRMACION = {
 type Paso = {
   paso: string; desde: number; categoria: 'MARKETING' | 'UTILITY'; plantilla: string; texto: string;
   media?: 'adelanto' | 'manana' | 'hora'; boton?: Boton; soloSinEntrar?: boolean;
+  // Pasos posteriores a la clase. `publico`: quién lo recibe. `soloCorreo`: no lleva plantilla de WhatsApp.
+  publico?: 'asistio' | 'abrio_oferta' | 'falto'; soloCorreo?: boolean; usaSiguiente?: boolean;
   // Versión por correo (mismo momento que el WhatsApp). Sin `correo`, el paso solo va por WhatsApp.
-  correo?: { asunto: (d: Datos) => string; texto: (d: Datos) => string; boton?: 'entrar' | 'oferta' };
+  correo?: { asunto: (d: Datos) => string; texto: (d: Datos) => string; boton?: 'entrar' | 'oferta' | 'siguiente' };
   vars: (d: Datos) => string[];
   // Versión cuando la clase no tiene material cargado (lunes).
   sinMaterial?: { plantilla: string; texto: string; boton: Boton; vars: (d: Datos) => string[] };
 };
-type Boton = 'url' | 'oferta' | 'ahi_estare' | 'lo_quiero' | 'avisame';
-type Datos = { nombre: string; titulo: string; adelanto: string; material: string; dia: string; Dia: string };
+type Boton = 'url' | 'oferta' | 'ahi_estare' | 'lo_quiero' | 'avisame' | 'duda' | 'apartame';
+type Datos = { nombre: string; titulo: string; adelanto: string; material: string; dia: string; Dia: string;
+  siguiente?: { titulo: string; dia: string; slug: string } };
 // Respuestas rápidas: texto del botón (lo contesta wa-agente con mensaje fijo).
-const RAPIDAS: Record<string, string> = { ahi_estare: 'Ahí estaré', lo_quiero: 'Sí, lo quiero', avisame: 'Sí, avísame' };
+const RAPIDAS: Record<string, string> = { ahi_estare: 'Ahí estaré', lo_quiero: 'Sí, lo quiero', avisame: 'Sí, avísame', duda: 'Tengo una duda', apartame: 'Sí, apártame' };
 const SECUENCIA: Paso[] = [
   // Adelanto: viernes 10 am (4 días 9 h antes de la clase). Conserva su nombre interno.
   { paso: 'calentamiento_martes', desde: -(4 * 24 + 9) * 60, categoria: 'MARKETING', plantilla: 'id_adelanto', media: 'adelanto',
@@ -100,7 +107,74 @@ const GRACIAS: Paso = { paso: 'gracias', desde: 0, categoria: 'MARKETING', plant
   vars: (d) => [d.nombre],
   correo: { asunto: () => 'Gracias por estar en la clase', boton: 'oferta',
     texto: (d) => `¡Gracias por estar en la clase, ${d.nombre}!\n\nComo te comenté al final, aquí tienes la invitación para unirte a la comunidad de Inmobiliarios Digitales:` } };
-const PASOS = [...SECUENCIA, GRACIAS];
+// ---- Cierre de la semana: seguimiento general después de la clase (sirve para cualquier tema).
+const PRECIO = { clase: 'US$299', anual: 'US$499', mensual: 'US$49' };
+const VENCE_MIN = 48 * 60; // el precio de la clase vence el jueves 7 pm: 48 h después de empezar
+// "Gracias" con la oferta. La versión tardía sale si la sesión se finaliza después del martes (ya sin bonos).
+const GRACIAS_BONOS: Paso = { ...GRACIAS, plantilla: 'id_gracias_bonos',
+  texto: '¡Gracias por estar en la clase, {{1}}! 🙌\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada. Por estar en la clase, el año te queda en {{2}} en lugar de {{3}}.\n\nSi entras hoy antes de las 11:59 pm, te llevas también los 3 bonos. Aquí está todo:',
+  vars: (d) => [d.nombre, PRECIO.clase, PRECIO.anual],
+  correo: { asunto: () => 'Gracias por estar en la clase: tu invitación', boton: 'oferta',
+    texto: (d) => `¡Gracias por estar en la clase, ${d.nombre}!\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada de Inmobiliarios Digitales.\n\nPor estar en la clase, el año te queda en ${PRECIO.clase} en lugar de ${PRECIO.anual}. Ese precio vence el jueves a las 7:00 pm (CDMX).\n\nSi entras hoy antes de las 11:59 pm, te llevas también los 3 bonos: la biblioteca de prompts, las plantillas y el plan de 30 días.` } };
+const GRACIAS_TARDE: Paso = { ...GRACIAS, plantilla: 'id_gracias_precio',
+  texto: '¡Gracias por estar en la clase, {{1}}! 🙌\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada. Si entras antes de esa hora, el año te queda en {{2}} en lugar de {{3}}. Aquí está todo:',
+  vars: (d) => [d.nombre, PRECIO.clase, PRECIO.anual],
+  correo: { asunto: () => 'Gracias por estar en la clase: tu invitación', boton: 'oferta',
+    texto: (d) => `¡Gracias por estar en la clase, ${d.nombre}!\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada de Inmobiliarios Digitales.\n\nSi entras antes de esa hora, el año te queda en ${PRECIO.clase} en lugar de ${PRECIO.anual}.` } };
+const CIERRE: Paso[] = [
+  // Martes 9:30 pm, solo correo: último aviso de los bonos.
+  { paso: 'cierre_bonos', desde: 150, categoria: 'MARKETING', plantilla: '', texto: '', vars: () => [], publico: 'asistio', soloCorreo: true,
+    correo: { asunto: () => 'Los 3 bonos terminan hoy a las 11:59 pm', boton: 'oferta',
+      texto: (d) => `Hola ${d.nombre}, un recordatorio corto.\n\nSi entras hoy al plan anual, te llevas los 3 bonos:\n\n1. Biblioteca de prompts para anuncios, contenido, WhatsApp y seguimiento.\n2. Plantillas de anuncios, mensajes y seguimiento.\n3. Plan de 30 días para poner en marcha lo aprendido.\n\nEl precio de ${PRECIO.clase} sigue hasta el jueves a las 7:00 pm (CDMX). Los bonos, solo hasta las 11:59 pm de hoy.` } },
+  // Miércoles 11 am: abrir la conversación y resolver dudas.
+  { paso: 'cierre_duda', desde: 16 * 60, categoria: 'MARKETING', plantilla: 'id_duda_comunidad', boton: 'duda', publico: 'asistio',
+    texto: 'Hola {{1}}, ¿cómo te fue con lo que vimos ayer?\n\nEn la comunidad lo aplicamos en vivo cada jueves a las 7:00 pm (CDMX), con tu propio caso. Si tienes alguna duda antes de entrar, contéstame por aquí.',
+    vars: (d) => [d.nombre],
+    correo: { asunto: () => 'Qué hacemos los jueves en la comunidad', boton: 'oferta',
+      texto: (d) => `Hola ${d.nombre}, el martes viste cómo se hace. El jueves lo hacemos.\n\nCada jueves a las 7:00 pm (CDMX) nos conectamos en vivo, solo miembros. Aplicamos paso a paso el tema de la semana y revisamos casos reales: tu anuncio, tu agente o tu seguimiento.\n\nEntre sesiones tienes la comunidad privada para compartir avances con otros del sector.\n\nNo necesitas saber de tecnología. ¿Tienes alguna duda? Responde a este correo.` } },
+  // Miércoles 12 pm: a quien se registró y no entró. Invita a la siguiente clase; no lleva la oferta.
+  { paso: 'cierre_falto', desde: 17 * 60, categoria: 'MARKETING', plantilla: 'id_siguiente_clase', boton: 'apartame', publico: 'falto', usaSiguiente: true,
+    texto: 'Hola {{1}}, ayer no alcanzaste a entrar a la clase. La siguiente también es gratis y en vivo:\n\n*{{2}}*\n📅 {{3}}, 7:00 pm (CDMX)\n\n¿Quieres que te aparte tu lugar?',
+    vars: (d) => [d.nombre, d.siguiente?.titulo ?? '', d.siguiente?.dia ?? ''],
+    correo: { asunto: (d) => `Te esperamos el ${d.siguiente?.dia ?? 'martes'}`, boton: 'siguiente',
+      texto: (d) => `Hola ${d.nombre}, ayer no alcanzaste a entrar a la clase. La siguiente también es gratis y en vivo:\n\n${d.siguiente?.titulo}\n${d.siguiente?.dia}, 7:00 pm (CDMX)\n\nAparta tu lugar con este botón:` } },
+  // Jueves 10 am: hoy vence el precio.
+  { paso: 'cierre_precio', desde: 39 * 60, categoria: 'MARKETING', plantilla: 'id_precio_hoy', boton: 'oferta', publico: 'asistio',
+    texto: 'Hola {{1}}, hoy a las 7:00 pm (CDMX) empieza la sesión de la comunidad y termina el precio de la clase.\n\nHasta esa hora el año cuesta {{2}}. Después, {{3}}. Si entras antes de las 7:00, hoy mismo te conectas con nosotros:',
+    vars: (d) => [d.nombre, PRECIO.clase, PRECIO.anual],
+    correo: { asunto: () => `Hoy a las 7:00 pm termina el precio de ${PRECIO.clase}`, boton: 'oferta',
+      texto: (d) => `Hola ${d.nombre}, hoy a las 7:00 pm (CDMX) empieza la sesión de la comunidad y termina el precio de la clase.\n\nHasta esa hora el año cuesta ${PRECIO.clase}. Después, ${PRECIO.anual}.\n\nSi no quieres pagar el año, también puedes entrar por ${PRECIO.mensual} al mes.\n\nSi entras antes de las 7:00, hoy mismo te conectas con nosotros:` } },
+  // Jueves 5 pm, solo WhatsApp y solo a quien abrió la oferta.
+  { paso: 'cierre_ultimas', desde: 46 * 60, categoria: 'MARKETING', plantilla: 'id_ultimas_horas', boton: 'oferta', publico: 'abrio_oferta',
+    texto: '{{1}}, en dos horas empezamos la sesión de la comunidad.\n\nSi vas a entrar con el precio de la clase, es hasta las 7:00 pm (CDMX). Si algo te detiene, dímelo por aquí y lo vemos.',
+    vars: (d) => [d.nombre] },
+  // Viernes 12 pm, solo correo: vuelve a la clase gratis. Ya no se habla de la oferta.
+  { paso: 'cierre_siguiente', desde: 65 * 60, categoria: 'MARKETING', plantilla: '', texto: '', vars: () => [], publico: 'asistio', soloCorreo: true, usaSiguiente: true,
+    correo: { asunto: (d) => `La próxima clase gratis: ${d.siguiente?.titulo}`, boton: 'siguiente',
+      texto: (d) => `Hola ${d.nombre}, la siguiente clase ya tiene fecha:\n\n${d.siguiente?.titulo}\n${d.siguiente?.dia}, 7:00 pm (CDMX)\n\nEs gratis y en vivo, como la anterior. Aparta tu lugar:` } },
+];
+const POSTERIORES = new Set(['gracias', ...CIERRE.map((p) => p.paso)]);
+// Con el cierre encendido, el "gracias" lleva la oferta que siga vigente en ese momento.
+function graciasVigente(inicio: Date): Paso {
+  const dia = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+  if (dia(new Date()) === dia(inicio)) return GRACIAS_BONOS;
+  return Date.now() < +inicio + VENCE_MIN * 60_000 ? GRACIAS_TARDE : GRACIAS;
+}
+const PASOS = [...SECUENCIA, GRACIAS, ...CIERRE];
+const ajuste = async (clave: string) => (await sql`select valor from comunidad.ajustes where clave = ${clave}`)[0]?.valor ?? '';
+
+// Siguiente clase con registro abierto (abre 6 días antes). Sale del sitio, igual que en wa-agente.
+let clasesCache: { t: number; lista: any[] } | null = null;
+async function siguienteClase(): Promise<Datos['siguiente'] | null> {
+  if (!clasesCache || Date.now() - clasesCache.t > 10 * 60_000) {
+    const r = await fetch(`${SITIO}/clases.json`, { signal: AbortSignal.timeout(8000) });
+    clasesCache = { t: Date.now(), lista: (await r.json()).clases ?? [] };
+  }
+  const c = clasesCache.lista.filter((x) => +new Date(x.inicio) > Date.now()).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  if (!c || +new Date(c.inicio) > Date.now() + 6.5 * 86400_000) return null;
+  const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(c.inicio)).replace(',', '');
+  return { titulo: c.titulo, dia, slug: c.slug };
+}
 
 const MEDIA_FIJA = { url: `${SITIO}/whatsapp/rodrigo.jpg`, tipo: 'image' as const }; // solo de muestra para que Meta apruebe las plantillas con foto
 const MUESTRA_VIDEO = `${SITIO}/whatsapp/muestra.mp4`; // solo para que Meta apruebe las plantillas con video
@@ -109,9 +183,10 @@ const llenar = (t: string, v: string[]) => t.replace(/\{\{(\d)\}\}/g, (_, n) => 
 // Definiciones para Meta: una por paso; los de foto/video llevan dos (`_foto` y `_video`), porque Meta fija el tipo de
 // encabezado al aprobar (el archivo sí cambia en cada envío).
 function plantillasSecuencia() {
-  const ej: Datos = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor', material: 'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor', dia: 'martes 15 de diciembre', Dia: 'Martes 15 de diciembre' };
+  const ej: Datos = { nombre: 'Laura', titulo: 'Un agente de IA en tu WhatsApp', adelanto: 'qué preguntas puede contestar un agente de IA con tu inventario y cuándo le pasa la plática a tu asesor', material: 'la lista de lo que tu agente debe contestar y lo que debe pasarle a un asesor', dia: 'martes 15 de diciembre', Dia: 'Martes 15 de diciembre',
+    siguiente: { titulo: 'Un agente de IA en tu WhatsApp', dia: 'martes 15 de diciembre', slug: 'ejemplo' } };
   const defs: any[] = [];
-  const variantes = PASOS.flatMap((p) => [p, ...(p.sinMaterial ? [{ ...p, ...p.sinMaterial }] : [])]);
+  const variantes = [...PASOS, GRACIAS_BONOS, GRACIAS_TARDE].filter((p) => !p.soloCorreo).flatMap((p) => [p, ...(p.sinMaterial ? [{ ...p, ...p.sinMaterial }] : [])]);
   for (const p of variantes) {
     const cuerpo = { type: 'body', text: p.texto, example: { body_text: [p.vars(ej)] } };
     const botones = p.boton === 'url'
@@ -128,6 +203,8 @@ function plantillasSecuencia() {
       defs.push({ ...base, name: `${p.plantilla}_texto`, components: [cuerpo, ...botones] });
     } else defs.push({ ...base, name: p.plantilla, components: [cuerpo, ...botones] });
   }
+  defs.push({ category: 'UTILITY', language: 'es_MX', name: MIEMBROS.bienvenida.plantilla, components: [{ type: 'body', text: MIEMBROS.bienvenida.texto, example: { body_text: [['Laura', 'https://inmobiliariosdigitales.com/comunidad']] } }] });
+  defs.push({ category: 'UTILITY', language: 'es_MX', name: MIEMBROS.sesion.plantilla, components: [{ type: 'body', text: MIEMBROS.sesion.texto, example: { body_text: [['Laura', 'https://meet.google.com/abc-defg-hij']] } }] });
   return defs;
 }
 
@@ -208,20 +285,30 @@ async function enviarCorreo(m: any) {
 async function enviarCorreoPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string }> {
   const [d] = await sql`
     select c.nombre, c.correo, c.baja_en, c.token, s.titulo, s.inicio, s.adelanto, s.material, s.media,
-           exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = s.id and x.clic_en is not null) as entro
+           exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = s.id and x.clic_en is not null) as entro,
+           exists (select 1 from comunidad.miembros mi where mi.contacto_id = c.id and mi.estado = 'activo') as es_miembro
       from comunidad.contactos c join comunidad.sesiones s on s.id = ${m.sesion_id}
      where c.id = ${m.contacto_id}`;
   if (!d?.correo || d.baja_en) return { ok: false, omitido: true, error: 'sin_correo_o_baja' };
   if (p.soloSinEntrar && d.entro) return { ok: false, omitido: true, error: 'ya_entro' };
-  if (p.paso !== 'gracias' && Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
+  if (!POSTERIORES.has(p.paso) && Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
   if (p.paso === 'calentamiento_martes' && !d.adelanto) return { ok: false, omitido: true, error: 'sin_adelanto' };
+  if (POSTERIORES.has(p.paso)) {
+    if (d.es_miembro) return { ok: false, omitido: true, error: 'ya_es_miembro' };
+    // Un envío atrasado no debe anunciar un precio o un bono que ya venció.
+    const min = (Date.now() - +new Date(d.inicio)) / 60_000;
+    if ((p.paso === 'cierre_bonos' && min >= 5 * 60) || (['cierre_duda', 'cierre_precio', 'cierre_ultimas'].includes(p.paso) && min >= VENCE_MIN)) return { ok: false, omitido: true, error: 'oferta_vencida' };
+    if (p.paso === 'gracias' && await ajuste('cierre_activo') === 'si') p = graciasVigente(new Date(d.inicio));
+  }
+  const siguiente = p.usaSiguiente ? await siguienteClase() : null;
+  if (p.usaSiguiente && !siguiente) return { ok: false, omitido: true, error: 'sin_siguiente_clase' };
   const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d.inicio));
   const datos: Datos = { nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '',
-    dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1) };
+    dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1), siguiente: siguiente ?? undefined };
   const c = p.correo!;
   const texto = c.texto(datos);
-  const url = c.boton === 'oferta' ? `${SITIO}/oferta?t=${d.token}` : `${SITIO}/clase?t=${d.token}`;
-  const boton = c.boton === 'oferta' ? 'Unirme a la comunidad' : 'Entrar a la clase';
+  const url = c.boton === 'oferta' ? `${SITIO}/oferta?t=${d.token}` : c.boton === 'siguiente' ? `${SITIO}/clases/${siguiente!.slug}` : `${SITIO}/clase?t=${d.token}`;
+  const boton = c.boton === 'oferta' ? 'Ver la invitación' : c.boton === 'siguiente' ? 'Apartar mi lugar' : 'Entrar a la clase';
   const foto = p.media && d.media?.[p.media]?.url && d.media[p.media].tipo !== 'video' ? d.media[p.media].url : null;
   const parrafos = texto.split('\n\n').map((t) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#33475a">${esc(t).replace(/\n/g, '<br>')}</p>`).join('');
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#0f2233">
@@ -324,23 +411,134 @@ async function programarSecuencia() {
   return n;
 }
 
+// Programa el cierre: igual que la semana, pero para clases que ya se dieron y se marcaron como finalizadas.
+async function programarCierre() {
+  if (await ajuste('cierre_activo') !== 'si') return 0;
+  const sesiones = await sql`select id, inicio from comunidad.sesiones where finalizada_en is not null and inicio between now() - interval '4 days' and now()`;
+  let n = 0;
+  for (const s of sesiones) {
+    for (const p of CIERRE) {
+      const t = new Date(+new Date(s.inicio) + p.desde * 60_000);
+      if (Date.now() < +t || Date.now() > +t + 15 * 60_000) continue;
+      for (const canal of ['whatsapp', 'email']) {
+        if (canal === 'whatsapp' ? p.soloCorreo : !p.correo) continue;
+        const wa = canal === 'whatsapp';
+        const r = await sql`
+          insert into comunidad.mensajes (contacto_id, sesion_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, estado, enviar_en, autor)
+          select c.id, ${s.id}, case when ${wa}::boolean then c.whatsapp end, ${canal}, ${p.paso}, ${wa ? 'marketing' : null}, ${wa ? 'plantilla' : null}, ${wa ? 0.0397 : null}, 'pendiente', now(), 'sistema'
+            from comunidad.registros r join comunidad.contactos c on c.id = r.contacto_id
+           where r.sesion_id = ${s.id} and c.baja_en is null
+             and case when ${wa}::boolean then c.whatsapp is not null else c.correo is not null end
+             and (${p.publico !== 'falto'}::boolean) = exists (select 1 from comunidad.asistencias a where a.contacto_id = c.id and a.sesion_id = ${s.id} and (a.clic_en is not null or coalesce(a.minutos, 0) > 0))
+             and (${p.publico !== 'abrio_oferta'}::boolean or exists (select 1 from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = ${s.id} and e.tipo in ('abrio_oferta', 'clic_pago')))
+             and (not ${!!p.usaSiguiente}::boolean or not exists (select 1 from comunidad.registros r2 join comunidad.sesiones s2 on s2.id = r2.sesion_id where r2.contacto_id = c.id and s2.inicio > now()))
+             and not exists (select 1 from comunidad.miembros mi where mi.contacto_id = c.id and mi.estado = 'activo')
+             and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = ${p.paso} and m.canal = ${canal})
+          returning id`;
+        n += r.length;
+      }
+    }
+  }
+  return n;
+}
+
+// ---- Miembros: bienvenida (la encola id-panel al marcar la compra) y avisos de la sesión del jueves.
+const MIEMBROS = {
+  bienvenida: { plantilla: 'id_bienvenida_miembro',
+    texto: '¡Ya eres parte de la comunidad, {{1}}! 🙌 Tu lugar está activo.\n\nEntra aquí y preséntate: {{2}}\n\nNos vemos cada jueves a las 7:00 pm (CDMX). El mismo jueves te mando por aquí el enlace de la sesión.' },
+  sesion: { plantilla: 'id_sesion_jueves',
+    texto: 'Hola {{1}}, en 10 minutos empieza la sesión de la comunidad.\n\nEntra aquí: {{2}}\n\nTen a la mano lo que quieras revisar.' },
+};
+async function programarMiembros() {
+  if (await ajuste('comunidad_activa') !== 'si' || !(await ajuste('comunidad_meet_url'))) return 0;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const hoy = `${p.year}-${p.month}-${p.day}`, min = Number(p.hour) * 60 + Number(p.minute);
+  if (p.weekday !== 'Thu' || (await ajuste('comunidad_sin_sesion')).split(',').map((x: string) => x.trim()).includes(hoy)) return 0;
+  // Los avisos solo sirven antes de empezar: 10:00 am correo, 6:50 pm WhatsApp.
+  const paso = min >= 600 && min < 615 ? ['email', 'miembro_hoy'] : min >= 1130 && min < 1140 ? ['whatsapp', 'miembro_sesion'] : null;
+  if (!paso) return 0;
+  const wa = paso[0] === 'whatsapp';
+  const r = await sql`
+    insert into comunidad.mensajes (contacto_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, estado, enviar_en, autor)
+    select c.id, case when ${wa}::boolean then c.whatsapp end, ${paso[0]}, ${paso[1]}, ${wa ? 'utility' : null}, ${wa ? 'plantilla' : null}, ${wa ? 0.0085 : null}, 'pendiente', now(), 'sistema'
+      from comunidad.miembros mi join comunidad.contactos c on c.id = mi.contacto_id
+     where mi.estado = 'activo' and c.baja_en is null and case when ${wa}::boolean then c.whatsapp is not null else c.correo is not null end
+       and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.plantilla = ${paso[1]} and m.canal = ${paso[0]} and m.enviar_en > now() - interval '20 hours')
+    returning id`;
+  return r.length;
+}
+async function enviarMiembro(m: any): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean }> {
+  const [d] = await sql`
+    select c.nombre, c.whatsapp, c.correo, c.baja_en, mi.bonos, mi.estado, v.conversacion_id,
+           (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = c.whatsapp) as ultimo_entrante
+      from comunidad.miembros mi join comunidad.contactos c on c.id = mi.contacto_id
+      left join comunidad.conversaciones v on v.whatsapp = c.whatsapp where c.id = ${m.contacto_id}`;
+  if (!d || d.estado !== 'activo' || (d.baja_en && m.plantilla !== 'bienvenida_miembro')) return { ok: false, omitido: true, error: 'no_es_miembro_o_baja' };
+  const nombre = String(d.nombre).split(/\s+/)[0];
+  const [acceso, sala, bonos] = [await ajuste('comunidad_acceso_url'), await ajuste('comunidad_meet_url'), await ajuste('comunidad_bonos_url')];
+  if (m.canal === 'email') {
+    if (!d.correo) return { ok: false, omitido: true, error: 'sin_correo' };
+    const hola = m.plantilla === 'bienvenida_miembro';
+    const url = hola ? acceso : sala;
+    if (!url) return { ok: false, error: hola ? 'falta_comunidad_acceso_url' : 'falta_comunidad_meet_url' };
+    const asunto = hola ? 'Tu acceso a la comunidad de Inmobiliarios Digitales' : 'Hoy, 7:00 pm (CDMX): sesión de la comunidad';
+    const texto = hola
+      ? `¡Ya eres parte de la comunidad, ${nombre}! Tu lugar está activo.\n\nTres cosas para empezar:\n\n1. Entra a la comunidad y preséntate: qué vendes, en qué ciudad y qué quieres resolver primero.\n2. Aparta en tu calendario los jueves a las 7:00 pm (CDMX). Ese día te mandamos el enlace.\n3. Trae a la sesión algo tuyo para revisar: un anuncio, tu agente o tu seguimiento.${d.bonos ? `\n\nTus 3 bonos están aquí: ${bonos}` : ''}\n\n¿Alguna duda? Responde a este correo.`
+      : `Hola ${nombre}, hoy a las 7:00 pm (CDMX) es la sesión de la comunidad.\n\nVamos a aplicar el tema de la semana. Trae lo que quieras revisar: tu anuncio, tu agente o tu seguimiento.\n\nEntra con este botón a las 7:00:`;
+    const boton = hola ? 'Entrar a la comunidad' : 'Entrar a la sesión';
+    const cuerpo = esc(texto).split('\n\n').map((t) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#33475a">${t.replace(/\n/g, '<br>')}</p>`).join('');
+    const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#0f2233"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8;padding:24px 12px"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden"><tr><td style="background:#0b3550;padding:22px 28px;color:#ffffff;font-size:16px;font-weight:700">Inmobiliarios <span style="color:#ff8b95">Digitales</span></td></tr><tr><td style="padding:28px">${cuerpo}<p style="margin:4px 0 8px"><a href="${esc(url)}" style="display:inline-block;background:#e42939;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:999px">${boton}</a></p></td></tr><tr><td style="padding:18px 28px;background:#f8f9fb;font-size:12px;color:#7a8896;line-height:1.5">Recibes este correo porque eres miembro de la comunidad de Inmobiliarios Digitales. <a href="${SITIO}/aviso-de-privacidad" style="color:#7a8896">Aviso de privacidad</a>.</td></tr></table></td></tr></table></body></html>`;
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': `id-${m.id}` },
+      body: JSON.stringify({ from: REMITENTE, to: [d.correo], reply_to: RESPONDER_A, subject: asunto, html, text: `${texto}\n\n${boton}: ${url}`, tags: [{ name: 'plantilla', value: m.plantilla }] }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? { ok: true, id: j.id, texto: `${asunto}\n\n${texto}` } : { ok: false, error: `resend_${r.status}: ${JSON.stringify(j).slice(0, 200)}` };
+  }
+  if (!d.whatsapp) return { ok: false, omitido: true, error: 'sin_whatsapp' };
+  const def = m.plantilla === 'bienvenida_miembro' ? MIEMBROS.bienvenida : MIEMBROS.sesion;
+  const vars = [nombre, m.plantilla === 'bienvenida_miembro' ? acceso : sala];
+  if (!vars[1]) return { ok: false, error: 'falta_enlace_en_ajustes' };
+  const texto = llenar(def.texto, vars);
+  const ventana = !!d.conversacion_id && !!d.ultimo_entrante && Date.now() - +new Date(d.ultimo_entrante) < 23 * 3600_000;
+  const r = await fetch(ventana ? `${ZERNIO}/inbox/conversations/${encodeURIComponent(d.conversacion_id)}/messages` : `${ZERNIO}/inbox/conversations`, {
+    method: 'POST', signal: AbortSignal.timeout(30_000),
+    headers: { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': `id-${m.id}` },
+    body: JSON.stringify(ventana ? { accountId: Deno.env.get('ZERNIO_ACCOUNT_ID'), message: texto }
+      : { accountId: Deno.env.get('ZERNIO_ACCOUNT_ID'), participantId: d.whatsapp.replace(/\D/g, ''), templateName: def.plantilla, templateLanguage: 'es_MX', templateParams: vars }),
+  });
+  const j = await r.json().catch(() => ({}));
+  return r.ok ? { ok: true, id: j.data?.messageId ?? j.data?.id ?? j.messageId ?? j.id ?? null, texto, ventana } : { ok: false, error: `zernio_${r.status}: ${JSON.stringify(j).slice(0, 200)}` };
+}
+
 async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean }> {
   const [d] = await sql`
     select c.nombre, c.whatsapp, c.baja_en, c.token, s.titulo, s.inicio, s.adelanto, s.material, s.media, v.conversacion_id,
            (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = c.whatsapp) as ultimo_entrante,
-           exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = s.id and x.clic_en is not null) as entro
+           exists (select 1 from comunidad.asistencias x where x.contacto_id = c.id and x.sesion_id = s.id and x.clic_en is not null) as entro,
+           exists (select 1 from comunidad.miembros mi where mi.contacto_id = c.id and mi.estado = 'activo') as es_miembro
       from comunidad.contactos c join comunidad.sesiones s on s.id = ${m.sesion_id}
       left join comunidad.conversaciones v on v.whatsapp = c.whatsapp
      where c.id = ${m.contacto_id}`;
   if (!d?.whatsapp || d.baja_en) return { ok: false, omitido: true, error: 'sin_whatsapp_o_baja' };
   if (p.soloSinEntrar && d.entro) return { ok: false, omitido: true, error: 'ya_entro' };
-  if (p.paso !== 'gracias' && Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
+  if (!POSTERIORES.has(p.paso) && Date.now() > +new Date(d.inicio) + 40 * 60_000) return { ok: false, omitido: true, error: 'clase_pasada' };
   if (p.paso === 'calentamiento_martes' && !d.adelanto) return { ok: false, omitido: true, error: 'sin_adelanto' };
+  if (POSTERIORES.has(p.paso)) {
+    if (d.es_miembro) return { ok: false, omitido: true, error: 'ya_es_miembro' };
+    // Un envío atrasado no debe anunciar un precio o un bono que ya venció.
+    const min = (Date.now() - +new Date(d.inicio)) / 60_000;
+    if ((p.paso === 'cierre_bonos' && min >= 5 * 60) || (['cierre_duda', 'cierre_precio', 'cierre_ultimas'].includes(p.paso) && min >= VENCE_MIN)) return { ok: false, omitido: true, error: 'oferta_vencida' };
+    if (p.paso === 'gracias' && await ajuste('cierre_activo') === 'si') p = graciasVigente(new Date(d.inicio));
+  }
+  const siguiente = p.usaSiguiente ? await siguienteClase() : null;
+  if (p.usaSiguiente && !siguiente) return { ok: false, omitido: true, error: 'sin_siguiente_clase' };
 
   if (p.sinMaterial && !d.material) p = { ...p, ...p.sinMaterial };
   // Día de la clase en palabras ("martes 15 de diciembre"), para las plantillas que lo llevan como variable.
   const dia = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d.inicio));
-  const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '', dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1) });
+  const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '', dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1), siguiente: siguiente ?? undefined });
   const enlace = `${SITIO}/clase?t=${d.token}`;
   // Foto o video que subió el equipo para ese paso; si no hay, sale la versión sin encabezado (`_texto`).
   const media = p.media && d.media?.[p.media]?.url ? d.media[p.media] : null;
@@ -426,7 +624,7 @@ Deno.serve(async (req) => {
     return Response.json({ status: r.status, respuesta: await r.json().catch(() => null) });
   }
 
-  const programados = await programarSecuencia();
+  const programados = await programarSecuencia() + await programarCierre() + await programarMiembros();
 
   // Toma un lote y lo marca para que otra ejecución no lo repita.
   const lote = await sql`
@@ -444,7 +642,8 @@ Deno.serve(async (req) => {
     let r: { ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean };
     const paso = PASOS.find((p) => p.paso === m.plantilla);
     try {
-      r = m.canal !== 'whatsapp' ? (paso?.correo ? await enviarCorreoPaso(m, paso) : await enviarCorreo(m))
+      r = /^(bienvenida_miembro|miembro_)/.test(m.plantilla ?? '') ? await enviarMiembro(m)
+        : m.canal !== 'whatsapp' ? (paso?.correo ? await enviarCorreoPaso(m, paso) : await enviarCorreo(m))
         : paso ? await enviarPaso(m, paso) : await enviarPlantilla(m);
     } catch (e) { r = { ok: false, error: (e as Error).message }; }
     if (r.ok) ok++; else if (!r.omitido) fallidos++;

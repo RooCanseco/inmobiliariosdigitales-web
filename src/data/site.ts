@@ -103,8 +103,10 @@ export const RECIBES = [
   { t: `Una clase en vivo cada ${DIA}`, d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
   { t: 'Historial de clases', d: 'Todas las clases quedan en el historial: de qué trató cada una y cuál sigue.' },
   { t: 'Casos y herramientas', d: 'Casos reales con números, prompts y flujos que puedes aplicar en tu inmobiliaria al día siguiente.' },
-  { t: 'Una red del sector', d: 'Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo juntos.' },
 ]
+
+// Comunidad privada (de pago). En el sitio público no se escribe el precio: solo en /oferta.
+export const COMUNIDAD = { dia: 'jueves', weekday: 4, hour: 19, minute: 0, hora: '7:00 pm' };
 
 export const TOPICOS = ['Agentes de IA en WhatsApp', 'Pauta en Meta y TikTok', 'Seguimiento y CRM', 'Atribución de ventas', 'Contenido con IA', 'Mercado inmobiliario'];
 
@@ -146,8 +148,9 @@ export const PASOS = [
 ];
 
 export const FAQ = [
-  { q: '¿Qué es Inmobiliarios Digitales?', a: `Es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada ${DIA} da una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias, con casos reales y preguntas al final.` },
-  { q: '¿Cuánto cuesta?', a: `Nada. Las clases en vivo de los ${DIA} son gratuitas. Solo necesitas registrarte para recibir el enlace.` },
+  { q: '¿Qué es Inmobiliarios Digitales?', a: `Es una comunidad educativa del sector inmobiliario de México y Latinoamérica. Cada ${DIA} damos una clase en vivo y gratuita sobre inteligencia artificial, publicidad digital y ventas inmobiliarias. Además hay una comunidad privada, de pago, que se reúne en vivo los ${COMUNIDAD.dia}.` },
+  { q: '¿Cuánto cuesta?', a: `La clase en vivo de los ${DIA} es gratis; solo necesitas registrarte para recibir el enlace. La comunidad privada, que se reúne los ${COMUNIDAD.dia}, tiene costo.` },
+  { q: '¿Cómo entro a la comunidad privada?', a: `Primero toma la clase gratis del ${DIA}. Al final te explicamos cómo funciona la comunidad y cómo unirte.` },
   { q: '¿A qué hora es?', a: `Todos los ${DIA} a las 7:00 pm, hora del centro de México. En cada clase ves la hora de tu país: 8:00 pm en Colombia y Perú, 10:00 pm en Argentina y Chile, por ejemplo.` },
   { q: '¿Cómo me llega el enlace?', a: 'Al registrarte confirmas por WhatsApp y ahí te entregamos tu enlace. También te llega a tu correo.' },
   { q: '¿Para quién es?', a: 'Para asesores, brokers, inmobiliarias y desarrolladores que quieren vender más usando inteligencia artificial y datos.' },
@@ -158,15 +161,34 @@ export const FAQ = [
   { q: '¿Qué temas se ven?', a: 'Agentes de IA en WhatsApp, publicidad en Meta y TikTok, seguimiento y CRM, atribución de ventas, contenido con IA y mercado inmobiliario. Cada clase se enfoca en un tema y se puede aplicar al día siguiente.' },
 ];
 
-// Supabase (proyecto expo-bienes-raices, esquema `comunidad`). La clave es PUBLICABLE: solo puede llamar
-// las funciones id_registrar e id_entrar; las tablas no son accesibles desde el navegador.
-// Oferta al final de la clase (página /oferta, sin indexar; llega con el "Gracias por asistir"). Pega aquí los enlaces de
-// pago de la comunidad cuando estén; vacío = el botón dice "Muy pronto". Qué incluye cada plan se define después.
+// Oferta de la comunidad privada (página /oferta, sin indexar). El precio de clase se muestra desde que empieza la
+// clase del martes hasta el jueves a las 7:00 pm (inicio de la sesión privada); los bonos, el martes hasta las 11:59 pm.
+// Pega aquí los enlaces de pago; vacío = el botón dice "Muy pronto".
 export const OFERTA = {
-  mensual: { nombre: 'Pago mensual', url: '' },
-  anual: { nombre: 'Pago anual', url: '' },
+  mensual: { precio: 49, url: '' },
+  anual: { precio: 499, url: '' },
+  anualClase: { precio: 299, url: '' },
+  incluye: [
+    { t: 'Sesión en vivo cada jueves', d: '7:00 pm (CDMX), solo para miembros.' },
+    { t: 'Aplicamos lo que vimos el martes', d: 'Paso a paso, en tu inmobiliaria o desarrollo.' },
+    { t: 'Dudas sobre tu caso', d: 'Traes tu anuncio, tu agente o tu seguimiento y lo revisamos.' },
+    { t: 'Comunidad privada', d: 'Un espacio para compartir avances con otros del sector.' },
+  ],
+  bonos: [
+    { t: 'Biblioteca de prompts', d: 'Para anuncios, contenido, WhatsApp y seguimiento inmobiliario.' },
+    { t: 'Plantillas', d: 'Anuncios, mensajes y seguimiento, listos para adaptar.' },
+    { t: 'Plan de 30 días', d: 'Qué hacer cada semana para poner en marcha lo aprendido.' },
+  ],
+  faq: [
+    { q: '¿Qué diferencia hay con la clase del martes?', a: 'La clase del martes es gratis y te enseña un tema. El jueves, en la comunidad, lo aplicamos juntos y resolvemos tus dudas.' },
+    { q: '¿Necesito saber de tecnología?', a: 'No. Vamos paso a paso y con ejemplos del sector inmobiliario.' },
+    { q: '¿Qué pasa si no puedo pagar el año?', a: 'Puedes entrar con el plan mensual. No incluye los bonos.' },
+    { q: '¿Hasta cuándo puedo entrar con el precio de la clase?', a: 'Hasta el jueves a las 7:00 pm (CDMX), cuando empieza la sesión de la comunidad. Después, el anual cuesta US$499.' },
+  ],
 };
 
+// Supabase (proyecto expo-bienes-raices, esquema `comunidad`). La clave es PUBLICABLE: solo puede llamar
+// las funciones id_registrar e id_entrar; las tablas no son accesibles desde el navegador.
 export const DB = {
   url: 'https://rkuveeimojmhdkajzpca.supabase.co',
   key: 'sb_publishable_nDpdeU1_TPRJvkCJsDbfTg_bYLY89RT',

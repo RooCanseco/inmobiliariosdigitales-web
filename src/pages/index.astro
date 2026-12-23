@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import NextClass from '../components/NextClass.astro';
 import ClassCard from '../components/ClassCard.astro';
 import Faq from '../components/Faq.astro';
-import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS, CLASE } from '../data/site';
+import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS, CLASE, COMUNIDAD } from '../data/site';
 import { getClases } from '../lib/clases';
 import taller from '../assets/comunidad-taller.jpg';
 import generacion from '../assets/comunidad-generacion.jpg';
@@ -31,7 +31,7 @@ const fotos = [
   { src: audiencia, alt: 'Asistentes atentos a una conferencia', cls: 'f4', pos: '50% 50%' },
   { src: expoSala, alt: 'Sala llena en una conferencia del sector inmobiliario', cls: 'f5', pos: '45% 50%' },
 ]
-const marquee = [`Clase en vivo cada ${CLASE.dia}`, 'Preguntas en vivo', 'Casos reales con datos', 'Herramientas de IA aplicables', 'México y Latinoamérica', '100 % gratis'];
+const marquee = [`Clase en vivo cada ${CLASE.dia}`, 'Preguntas en vivo', 'Casos reales con datos', 'Herramientas de IA aplicables', 'México y Latinoamérica', 'Clase gratis'];
 const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 ---
 <Base schema={[faqSchema]} evento>
@@ -41,9 +41,9 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
       <div class="hero__copy">
         <img src="/icono.png" alt="" width="56" height="56" class="hero__logo" />
         <h1>La comunidad de IA del sector <span class="hl">inmobiliario</span>.</h1>
-        <p class="lead">Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo a vender con inteligencia artificial. Una clase en vivo cada {CLASE.dia} y una red que comparte lo que sí funciona. Gratis.</p>
+        <p class="lead">Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo a vender con inteligencia artificial. Una clase en vivo y gratis cada {CLASE.dia}.</p>
         <div class="hero__ctas">
-          <a href="/clase-en-vivo" data-c-link class="btn btn--red">Únete gratis</a>
+          <a href="/clase-en-vivo" data-c-link class="btn btn--red">Reservar mi lugar gratis</a>
           <a href="#proxima" class="btn btn--ghost">Próxima clase en vivo ↓</a>
         </div>
       </div>
@@ -64,17 +64,24 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   <!-- Qué recibes -->
   <section class="section" id="recibes">
     <div class="wrap">
-      <span class="eyebrow">Qué recibes al unirte</span>
-      <h2 class="h2" style="margin-top:14px;max-width:760px">Todo lo que necesitas para vender con IA. Gratis.</h2>
+      <span class="eyebrow">La clase de los {CLASE.dia}</span>
+      <h2 class="h2" style="margin-top:14px;max-width:760px">Qué recibes en la clase gratis.</h2>
       <ul class="topics topics--light" aria-label="Temas">{TOPICOS.map((t) => <li>{t}</li>)}</ul>
       <div class="rec">
         {RECIBES.map((r, i) => (
           <article class:list={['rec__c', `rec__c--${i}`]}>
-            <span class="rec__n">{['Cada semana', 'Cuando quieras', 'Con datos', 'En comunidad'][i]}</span>
+            <span class="rec__n">{['Cada semana', 'Cuando quieras', 'Con datos'][i]}</span>
             <h3>{r.t}</h3>
             <p>{r.d}</p>
           </article>
         ))}
+      </div>
+      <div class="priv" id="comunidad">
+        <div>
+          <span class="rec__n">Comunidad privada · De pago</span>
+          <h3>El martes lo aprendes.<br />El jueves lo aplicas.</h3>
+        </div>
+        <p>Los miembros de la comunidad nos reunimos en vivo cada {COMUNIDAD.dia} a las {COMUNIDAD.hora} (CDMX) para aplicar lo visto y resolver dudas. Toma la clase gratis y al final te explicamos cómo unirte.</p>
       </div>
     </div>
   </section>
@@ -83,7 +90,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   <section class="section" style="padding-top:0">
     <div class="wrap">
       <span class="eyebrow">Para quién es</span>
-      <h2 class="h2" style="margin-top:14px;max-width:760px">Si vendes inmuebles, esta comunidad es para ti.</h2>
+      <h2 class="h2" style="margin-top:14px;max-width:760px">Si vendes inmuebles, esta clase es para ti.</h2>
       <div class="who">{PERFILES.map((p) => (<article><h3>{p.t}</h3><p>{p.d}</p></article>))}</div>
     </div>
   </section>
@@ -154,8 +161,8 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     <Image src={auditorio} alt="" class="close__bg" widths={[800, 1400]} sizes="100vw" />
     <div class="wrap close__in">
       <h2>Deja de aprender solo.</h2>
-      <p class="lead lead--light">Únete a la comunidad: unirte toma un minuto y no cuesta nada.</p>
-      <a href="/clase-en-vivo" data-c-link class="btn btn--red">Únete gratis</a>
+      <p class="lead lead--light">Reserva tu lugar en la clase de esta semana. Es gratis.</p>
+      <a href="/clase-en-vivo" data-c-link class="btn btn--red">Reservar mi lugar gratis</a>
     </div>
   </section>
 </Base>
@@ -210,16 +217,20 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   .mq i { color: #ff8b95; font-style: normal; }
   @keyframes mq { to { transform: translateX(-33.333%); } }
 
-  .rec { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+  .rec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; }
   .rec__c { background: #fff; border-radius: var(--r); padding: 28px 24px; border: 1px solid var(--line); display: grid; gap: 12px; align-content: start; min-height: 250px; }
   .rec__c--0 { background: var(--navy); color: #fff; border: 0; }
-  .rec__c--0 p { color: rgba(255,255,255,.75); }
+  .rec .rec__c--0 p { color: rgba(255,255,255,.75); }
   .rec__c--1 { background: var(--red-soft); border: 0; }
   .rec__c--2 { background: var(--sky); border: 0; }
   .rec__n { font-weight: 800; color: var(--red); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
   .rec__c--0 .rec__n { color: #ff8b95; }
   .rec__c h3 { font-size: 22px; letter-spacing: -0.025em; line-height: 1.15; }
   .rec__c p { color: var(--muted); font-size: 15px; }
+
+  .priv { scroll-margin-top: 90px; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 4vw, 48px); align-items: center; margin-top: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: clamp(24px, 3vw, 36px); }
+  .priv h3 { font-size: clamp(24px, 2.6vw, 32px); margin-top: 10px; }
+  .priv p { color: var(--muted); }
 
   .eyebrow--light { color: #ff8b95; }
   .lead--light { color: rgba(255,255,255,.75); }
@@ -275,6 +286,7 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     .hero__logo { display: none; }
     .collage { height: 360px; }
     .host__img { aspect-ratio: 4 / 3.4; }
+    .priv { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
     .hero__ctas { display: grid; width: 100%; }

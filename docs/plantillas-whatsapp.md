@@ -114,3 +114,20 @@ Los de foto/video tienen tres plantillas (`_foto`, `_video` y `_texto`) porque M
 | Martes 7:00 / 7:10 / 7:25 pm | 6, 7, 8 · solo a quien no ha entrado |
 | En vivo | 9 · invitación (al activarla) |
 | Al marcar "Sesión finalizada" | 10 · gracias por asistir |
+
+## Cierre y miembros (23 dic 2026: escritas, sin dar de alta en Meta)
+
+Los textos vigentes están en `supabase/functions/id-envios/index.ts` (`GRACIAS_BONOS`, `GRACIAS_TARDE`, `CIERRE` y `MIEMBROS`). Salen solo con `ajustes.cierre_activo` = `si` (cierre) y `ajustes.comunidad_activa` = `si` (avisos del jueves). Con el cierre encendido, `id_gracias_bonos` reemplaza a `id_gracias`.
+
+| Plantilla | Categoría | Cuándo |
+|---|---|---|
+| `id_gracias_bonos` | Marketing | Al finalizar la sesión, el mismo martes |
+| `id_gracias_precio` | Marketing | Al finalizarla después, antes del jueves 7 pm |
+| `id_duda_comunidad` | Marketing | Miércoles 11 am, asistió y no compró |
+| `id_siguiente_clase` | Marketing | Miércoles 12 pm, no entró |
+| `id_precio_hoy` | Marketing | Jueves 10 am, asistió y no compró |
+| `id_ultimas_horas` | Marketing | Jueves 5 pm, abrió la oferta y no compró |
+| `id_bienvenida_miembro` | Utilidad | Al marcar la compra en el panel |
+| `id_sesion_jueves` | Utilidad | Jueves 6:50 pm, miembros |
+
+Alta: llamar a `id-envios` con `{"secuencia":"crear","solo":[…las 8…]}`. Sin `solo` intentaría crear también las que ya existen.

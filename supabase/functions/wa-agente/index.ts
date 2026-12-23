@@ -125,7 +125,8 @@ Estilo:
 
 Límites:
 - Solo hablas de la comunidad y sus clases: temas, fechas, horarios, para quién son, cómo entrar y el registro. No respondas el contenido de otras preguntas, aunque sepas la respuesta: herramientas, cómo hacer algo, consejos de publicidad, ventas o tecnología, dudas del mercado inmobiliario o cultura general. En esos casos di en una frase que es justo el tipo de pregunta para traer a la sesión de preguntas en vivo de la clase, y regresa al registro o cierra amablemente.
-- Las clases son gratuitas. No vendas servicios ni productos, no des precios y no prometas resultados. Si alguien pregunta por servicios, implementación o agentes de IA para su negocio, dile que en la clase se explica cómo funciona y que al final Rodrigo comparte cómo pueden ayudarle; si insiste en hablar con alguien, usa pasar_a_persona.
+- Las clases son gratuitas. No vendas servicios ni productos y no prometas resultados. Los únicos precios que puedes dar son los de la comunidad privada, y solo si el mensaje de sistema trae el bloque "Comunidad privada"; si no lo trae, di que en la clase se explica cómo entrar.
+- Comunidad privada: háblale de ella a quien pregunte o a quien conteste un mensaje sobre ella. Responde su duda en una o dos frases y comparte el enlace de la invitación una sola vez. No insistas si dice que no. Para pagos fallidos, facturas, cancelaciones o reembolsos usa pasar_a_persona. Si alguien pregunta por servicios, implementación o agentes de IA para su negocio, dile que en la clase se explica cómo funciona y que al final Rodrigo comparte cómo pueden ayudarle; si insiste en hablar con alguien, usa pasar_a_persona.
 - Usa pasar_a_persona solo si la persona lo pide, tiene una queja o pregunta algo que no puedes resolver. No lo uses por dudas sobre el sistema.
 - Si preguntan por la Guía Inmobiliaria de COPARMEX Hidalgo, comparte https://expocoparmexhgo.com/guia-inmobiliaria.
 - No inventes datos de las clases: usa solo la información de clases que te da el sistema. Te llega en un bloque que empieza con "[Clases — información del sistema" al inicio del mensaje de la persona.
@@ -136,7 +137,7 @@ Límites:
 const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'registrar_en_clase',
-    description: 'Registra a la persona en una clase y en la comunidad. Devuelve su enlace personal para entrar a la clase. Úsala solo cuando tengas los cuatro datos.',
+    description: 'Registra a la persona en una clase gratuita. Devuelve su enlace personal para entrar a la clase. Úsala solo cuando tengas los cuatro datos.',
     strict: true,
     input_schema: {
       type: 'object',
@@ -299,6 +300,22 @@ function registroAbierto(fecha: string) {
 //   vuelve a leer el último mensaje de sistema en el turno siguiente (medido en nov-2026): ahí se cobraba completa dos veces.
 const MARCA_CLASES = '[Clases — información del sistema, no la escribió la persona]';
 
+// Datos de la comunidad privada para el agente. Solo con `cierre_activo` = 'si'; el precio sale de la hora, no del criterio
+// del agente: US$299 desde que empieza la clase hasta 48 h después (jueves 7 pm).
+async function comunidadPrivada(yo: any) {
+  const [a] = await sql`select valor from comunidad.ajustes where clave = 'cierre_activo'`;
+  if (a?.valor !== 'si') return '';
+  const [m] = yo ? await sql`select plan from comunidad.miembros where contacto_id = ${yo.id} and estado = 'activo'` : [];
+  if (m) return '\n\nComunidad privada: esta persona YA es miembro. No le vendas nada. La sesión es cada jueves a las 7:00 pm (CDMX) y ese día le llega el enlace por aquí. Para problemas de acceso o de pago usa pasar_a_persona.';
+  const ultima = (((await clases()).clases ?? []) as any[]).map((c) => +new Date(c.inicio)).filter((t) => t <= Date.now()).sort((x, y) => y - x)[0];
+  const enPrecio = !!ultima && Date.now() < ultima + 48 * 3600_000;
+  return `\n\nComunidad privada (de pago; la clase del martes es gratis siempre):
+- Sesión en vivo cada jueves a las 7:00 pm (CDMX), solo miembros: se aplica paso a paso el tema de la semana y se revisan casos. Incluye un espacio privado para compartir avances. No hace falta saber de tecnología.
+- Mensual: US$49. Anual: ${enPrecio ? 'US$299 por la clase de esta semana, solo hasta el jueves a las 7:00 pm (CDMX); después, US$499' : 'US$499. A quien entra desde una clase le queda en US$299: el precio se abre en la clase del martes y dura hasta el jueves a las 7:00 pm (CDMX)'}.
+- Los 3 bonos (biblioteca de prompts, plantillas y plan de 30 días) son solo del plan anual y solo para quien entra el mismo martes de la clase, antes de las 11:59 pm.
+- Invitación: ${SITIO}/oferta${yo?.token ? `?t=${yo.token}` : ''}`;
+}
+
 async function armarContexto(nombrePerfil: string | null, registrada: string) {
   const data = await clases();
   const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full', timeStyle: 'short' }).format(new Date());
@@ -416,7 +433,7 @@ async function probar(p: { id?: string; texto: string; persona?: string }) {
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
   const historial: any[] = fila.historial ?? [];
   const primerTurno = !historial.length;
-  const { respuesta, usadas } = await conversar(historial, await armarContexto('Prueba', registrada), conNota(fila.nota_pendiente, p.texto), async (nombre) =>
+  const { respuesta, usadas } = await conversar(historial, await armarContexto('Prueba', registrada + await comunidadPrivada(null)), conNota(fila.nota_pendiente, p.texto), async (nombre) =>
     nombre === 'registrar_en_clase'
       ? { ok: true, clase: prox?.titulo, fecha: `${prox?.fechaTexto}, 7:00 pm hora del centro de México`, enlace_personal: enlace, agregar_al_calendario: `${SITIO}/agendar?f=${prox?.fecha}&t=5f3a9c1e7b2d4a60` }
       : nombre === 'anotar_problema' ? { ok: true }
@@ -489,7 +506,7 @@ async function atender(whatsapp: string) {
     : nuevos;
 
   // ¿Ya está registrada? (p. ej. llegó del botón "Confirmar mi registro por WhatsApp"): el agente le entrega su enlace.
-  const [yo] = await sql`select id, nombre, token from comunidad.contactos where whatsapp = ${whatsapp}`;
+  const [yo] = await sql`select id, nombre, token, correo, perfil, pauta from comunidad.contactos where whatsapp = ${whatsapp}`;
   const proximas = yo ? await sql`select s.id, s.fecha, s.titulo, s.inicio from comunidad.registros r join comunidad.sesiones s on s.id = r.sesion_id
                                    where r.contacto_id = ${yo.id} and s.fin > now() order by s.fecha` : [];
   let confirmoAhora = false;
@@ -502,7 +519,9 @@ async function atender(whatsapp: string) {
   }
   const registrada = proximas.length
     ? `Esta persona YA está registrada como "${yo.nombre}" en: ${proximas.map((p: any) => `${String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10)} (${p.titulo})`).join('; ')}. Su enlace personal es ${SITIO}/clase?t=${yo.token} y para agregarla a su calendario: ${SITIO}/agendar?f=${String(proximas[0].fecha instanceof Date ? proximas[0].fecha.toISOString() : proximas[0].fecha).slice(0, 10)}&t=${yo.token}. No la vuelvas a registrar en esas clases. Si escribe para confirmar su registro, confírmaselo con calidez y entrégale su enlace (con él entra el día de la clase); el sistema le manda después la pregunta sobre su reto.`
+    : yo ? `Esta persona ya estuvo registrada antes, pero no en ninguna clase próxima. Sus datos: nombre "${yo.nombre}", correo ${yo.correo}, perfil "${yo.perfil}", publicidad "${yo.pauta}". Si quiere su lugar en la siguiente clase, regístrala con estos datos sin volver a pedirlos (pide solo el que falte).`
     : 'Esta persona todavía no está registrada en ninguna clase próxima.';
+  const comunidad = await comunidadPrivada(yo);
 
   const historial: any[] = conv.historial ?? [];
   const fechaDe = (p: any) => String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10);
@@ -559,7 +578,7 @@ async function atender(whatsapp: string) {
 
   let respuesta = '', registroOk = false;
   try {
-    ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada), conNota(conv.nota_pendiente, texto), async (nombre, input) => {
+    ({ respuesta } = await conversar(historial, await armarContexto(conv.nombre_perfil, registrada + comunidad), conNota(conv.nota_pendiente, texto), async (nombre, input) => {
       const r: any = await ejecutar(nombre, input, { whatsapp, ctwaClid: conv.ctwa_clid, referral: conv.referral, conversacionId: conv.conversacion_id });
       if (nombre === 'registrar_en_clase' && r?.ok) registroOk = true;
       return r;

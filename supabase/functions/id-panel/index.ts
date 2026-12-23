@@ -91,6 +91,10 @@ async function resumen() {
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.minutos is not null)::int as con_minutos,
           (select count(*) from comunidad.asistencias a where a.sesion_id = s.id and a.presente_en_invitacion)::int as en_invitacion,
           (select count(*) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'clic_aplicar')::int as clic_aplicar,
+          (select count(distinct e.contacto_id) from comunidad.eventos e where e.sesion_id = s.id and e.tipo in ('abrio_oferta', 'clic_pago'))::int as abrieron_oferta,
+          (select count(distinct e.contacto_id) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'clic_pago')::int as clic_pago,
+          (select count(*) from comunidad.miembros mi where mi.clase_fecha = s.fecha)::int as compraron,
+          (select coalesce(sum(mi.precio_usd), 0) from comunidad.miembros mi where mi.clase_fecha = s.fecha)::float as ventas_usd,
           (select count(*) from comunidad.eventos e where e.sesion_id = s.id and e.tipo = 'aplicacion')::int as solicitudes,
           -- Calentamiento: plantillas id_calentamiento_* entregadas para esta clase; interactuaron = nos escribieron después.
           (select count(distinct m.contacto_id) from comunidad.mensajes m where m.sesion_id = s.id and m.plantilla like 'calentamiento%'
@@ -118,7 +122,7 @@ async function resumen() {
   // Une las clases del sitio (aunque aún no tengan registros) con las sesiones de la base.
   const porFecha = new Map(sesiones.map((s: any) => [String(s.fecha instanceof Date ? s.fecha.toISOString().slice(0, 10) : s.fecha).slice(0, 10), s]));
   for (const c of lista) {
-    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, por_landing: 0, confirmaron_wa: 0, entraron: 0, con_minutos: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0, calentados: 0, interactuaron: 0 });
+    if (!porFecha.has(c.fecha)) porFecha.set(c.fecha, { id: null, fecha: c.fecha, slug: c.slug, titulo: c.titulo, inicio: c.inicio, registros: 0, calificados: 0, por_whatsapp: 0, por_landing: 0, confirmaron_wa: 0, entraron: 0, con_minutos: 0, abrieron_oferta: 0, clic_pago: 0, compraron: 0, ventas_usd: 0, en_meet: 0, sin_identificar: 0, en_invitacion: 0, clic_aplicar: 0, solicitudes: 0, calentados: 0, interactuaron: 0 });
     else { const s: any = porFecha.get(c.fecha); s.titulo ??= c.titulo; s.slug ??= c.slug; }
   }
   const todas = [...porFecha.values()].sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
@@ -127,7 +131,9 @@ async function resumen() {
 
 async function registros(fecha: string | null) {
   return await sql`
-    select c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en, c.problema,
+    select c.id as contacto_id, c.nombre, c.whatsapp, c.correo, c.pais, c.perfil, c.pauta, c.calificado, c.origen, c.baja_en, c.problema,
+           mi.plan as miembro_plan, mi.bonos as miembro_bonos,
+           exists (select 1 from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = s.id and e.tipo in ('abrio_oferta', 'clic_pago')) as abrio_oferta,
            r.creado_en as registrado_en, r.fuente, s.fecha, r.utm,
            (select an.nombre from comunidad.anuncios an where an.ad_id = r.utm->>'ad_id') as anuncio, a.clic_en, a.entrada, a.minutos, a.presente_en_invitacion, a.nombre_meet,
            (select m.estado from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = s.id and m.plantilla = 'confirmacion' and m.canal = 'email' order by m.actualizado_en desc limit 1) as correo_confirmacion,
@@ -137,6 +143,7 @@ async function registros(fecha: string | null) {
       join comunidad.contactos c on c.id = r.contacto_id
       join comunidad.sesiones s on s.id = r.sesion_id
       left join comunidad.asistencias a on a.contacto_id = c.id and a.sesion_id = s.id
+      left join comunidad.miembros mi on mi.contacto_id = c.id and mi.estado = 'activo'
      where (${fecha}::date is null or s.fecha = ${fecha}::date)
      order by r.creado_en desc limit 2000`;
 }
@@ -351,6 +358,36 @@ Deno.serve(async (req) => {
              and not exists (select 1 from comunidad.mensajes m where m.contacto_id = c.id and m.sesion_id = ${s.id} and m.plantilla = 'gracias' and m.canal = 'email')
           returning id`;
         return json({ ok: true, whatsapp: wa.length, correo: em.length, asistencia: imp?.ok ?? null });
+      }
+      // Compra de la comunidad: da de alta al miembro, le manda la bienvenida y lo saca del seguimiento de venta.
+      case 'marcar_compra': {
+        const PLANES: Record<string, { plan: string; precio: number; bonos: boolean }> = {
+          anual_clase_bonos: { plan: 'anual_clase', precio: 299, bonos: true }, anual_clase: { plan: 'anual_clase', precio: 299, bonos: false },
+          anual: { plan: 'anual', precio: 499, bonos: false }, mensual: { plan: 'mensual', precio: 49, bonos: false },
+        };
+        const p = PLANES[b.plan];
+        const [c] = await sql`select id, nombre, whatsapp, correo from comunidad.contactos where id::text = ${String(b.contacto_id)}`;
+        if (!p || !c) return json({ ok: false, error: 'Falta la persona o el plan.' }, 400);
+        const aj = Object.fromEntries((await sql`select clave, valor from comunidad.ajustes where clave in ('comunidad_acceso_url', 'comunidad_bonos_url')`).map((a) => [a.clave, a.valor]));
+        if (!aj.comunidad_acceso_url) return json({ ok: false, error: 'Falta el enlace de acceso a la comunidad (ajuste comunidad_acceso_url).' }, 409);
+        if (p.bonos && !aj.comunidad_bonos_url) return json({ ok: false, error: 'Falta el enlace de los bonos (ajuste comunidad_bonos_url).' }, 409);
+        const [ya] = await sql`select estado from comunidad.miembros where contacto_id = ${c.id}`;
+        if (ya?.estado === 'activo') return json({ ok: false, error: 'Ya es miembro.' }, 409);
+        await sql`insert into comunidad.miembros (contacto_id, plan, precio_usd, bonos, clase_fecha, registro)
+                  values (${c.id}, ${p.plan}, ${p.precio}, ${p.bonos}, ${b.fecha ?? null}::date, ${admin})
+                  on conflict (contacto_id) do update set plan = excluded.plan, precio_usd = excluded.precio_usd, bonos = excluded.bonos,
+                    clase_fecha = excluded.clase_fecha, registro = excluded.registro, estado = 'activo', entro_en = now(), baja_en = null`;
+        for (const canal of ['whatsapp', 'email']) {
+          if (canal === 'whatsapp' ? !c.whatsapp : !c.correo) continue;
+          const wa = canal === 'whatsapp';
+          await sql`insert into comunidad.mensajes (contacto_id, whatsapp, canal, plantilla, categoria_supuesta, ventana_supuesta, costo_supuesto_usd, estado, enviar_en, autor)
+                    values (${c.id}, ${wa ? c.whatsapp : null}, ${canal}, 'bienvenida_miembro', ${wa ? 'utility' : null}, ${wa ? 'plantilla' : null}, ${wa ? 0.0085 : null}, 'pendiente', now(), 'sistema')`;
+        }
+        return json({ ok: true });
+      }
+      case 'baja_miembro': {
+        const r = await sql`update comunidad.miembros set estado = 'baja', baja_en = now() where contacto_id::text = ${String(b.contacto_id)} and estado = 'activo' returning contacto_id`;
+        return json({ ok: r.length > 0, error: r.length ? undefined : 'No estaba activo.' });
       }
       case 'activar_invitacion': {
         const [s] = await sql`select comunidad.asegura_sesion(${b.fecha}::date, ${b.slug ?? null}, ${b.titulo ?? null}) as id`;

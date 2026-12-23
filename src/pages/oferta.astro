@@ -1,39 +1,154 @@
 ---
-// Invitación a la comunidad (no indexable). Llega solo con el "Gracias por asistir" (?t=token de la persona).
-// Contenido provisional: los enlaces de pago y qué incluye cada plan se configuran en OFERTA (data/site.ts).
+// Invitación a la comunidad privada (no indexable). Se comparte en la clase del martes y llega con el "Gracias por
+// asistir" (?t=token de la persona). El HTML sale con el precio regular; el navegador activa el de la clase mientras
+// esté vigente (martes 7:00 pm → jueves 7:00 pm, CDMX). Precios, enlaces y textos: OFERTA (data/site.ts).
 import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
 import { OFERTA } from '../data/site';
-const planes = [OFERTA.mensual, OFERTA.anual];
+const { mensual, anual, anualClase, incluye, bonos, faq } = OFERTA;
 ---
 <Base title="Únete a la comunidad" noindex bare>
-  <section class="of">
-    <div class="wrap of__in">
-      <span class="eyebrow">Gracias por estar en la clase</span>
-      <h1>Únete a la comunidad de Inmobiliarios Digitales.</h1>
-      <p class="lead">Elige cómo quieres unirte.</p>
-      <div class="of__planes">
-        {planes.map((p) => (
-          <article class="of__plan">
-            <h2>{p.nombre}</h2>
-            {p.url
-              ? <a class="btn btn--red" href={p.url} data-plan={p.nombre}>Unirme</a>
-              : <span class="btn btn--ghost" aria-disabled="true">Muy pronto</span>}
-          </article>
-        ))}
+  <div class="of" data-estado="regular">
+    <section class="of__hero">
+      <div class="wrap">
+        <span class="eyebrow">Comunidad privada</span>
+        <h1>El martes lo aprendes.<br />El jueves lo aplicas.</h1>
+        <p class="lead">Únete a la comunidad de Inmobiliarios Digitales y trabaja cada semana en tu forma de atraer, atender y dar seguimiento a prospectos.</p>
+        <p class="of__aviso" data-solo="clase bonos"><span class="dot"></span><span>Precio de la clase: vence el <b data-vence>jueves a las 7:00 pm</b> (CDMX).</span></p>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section class="wrap of__planes" id="planes" aria-label="Planes">
+      <article class="pl pl--anual">
+        <span class="pl__tag">Plan anual</span>
+        <p class="pl__precio">
+          <s data-solo="clase bonos">US${anual.precio}</s>
+          <span><b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>US${anual.precio}</b> al año</span>
+        </p>
+        <p class="pl__nota" data-solo="regular">Ahorras US${mensual.precio * 12 - anual.precio} contra pagar mes a mes.</p>
+        <p class="pl__nota" data-solo="clase bonos">Equivale a unos 6 meses del plan mensual.</p>
+        <ul>
+          <li>Sesión en vivo cada jueves</li>
+          <li>Comunidad privada</li>
+          <li data-solo="bonos"><b>Los 3 bonos, solo hoy hasta las 11:59 pm</b></li>
+        </ul>
+        <span data-solo="regular">{anual.url ? <a class="btn btn--red" href={anual.url} data-plan="anual">Entrar con el plan anual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}</span>
+        <span data-solo="clase bonos">{anualClase.url ? <a class="btn btn--red" href={anualClase.url} data-plan="anual_clase">Entrar con el plan anual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}</span>
+      </article>
+      <article class="pl">
+        <span class="pl__tag">Plan mensual</span>
+        <p class="pl__precio"><span><b>US${mensual.precio}</b> al mes</span></p>
+        <p class="pl__nota">Para empezar sin pagar el año.</p>
+        <ul>
+          <li>Sesión en vivo cada jueves</li>
+          <li>Comunidad privada</li>
+          <li class="no">No incluye bonos</li>
+        </ul>
+        {mensual.url ? <a class="btn btn--ghost" href={mensual.url} data-plan="mensual">Entrar con el plan mensual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}
+      </article>
+    </section>
+
+    <section class="wrap of__sec">
+      <h2 class="h2">Qué incluye</h2>
+      <div class="of__grid">{incluye.map((x) => <article><h3>{x.t}</h3><p>{x.d}</p></article>)}</div>
+    </section>
+
+    <section class="wrap" data-solo="bonos">
+      <div class="of__bonos">
+        <span class="eyebrow">Solo plan anual · Hoy hasta las 11:59 pm (CDMX)</span>
+        <h2 class="h2">3 bonos por entrar hoy</h2>
+        <ol>{bonos.map((x) => <li><h3>{x.t}</h3><p>{x.d}</p></li>)}</ol>
+      </div>
+    </section>
+
+    <section class="wrap of__sec">
+      <h2 class="h2">Preguntas frecuentes</h2>
+      <Faq items={faq} />
+      <a class="btn btn--red of__fin" href="#planes">Ver los planes</a>
+    </section>
+  </div>
 </Base>
 <script>
+  import { nextClass, classStart } from '../lib/clase';
+  import { COMUNIDAD, CLASE, DB } from '../data/site';
   // Guarda el token de quien llega (para atribuir la compra a la clase cuando haya pago).
-  try { const t = new URLSearchParams(location.search).get('t'); if (t) localStorage.setItem('id_oferta_t', JSON.stringify({ t, en: Date.now() })); } catch {}
+  const q = new URLSearchParams(location.search);
+  let token = q.get('t') ?? '';
+  try {
+    if (token) localStorage.setItem('id_oferta_t', JSON.stringify({ t: token, en: Date.now() }));
+    else token = JSON.parse(localStorage.getItem('id_oferta_t') ?? '{}').t ?? '';
+  } catch {}
+  // Avisa que esta persona abrió la oferta o tocó un botón de pago (para el seguimiento y el embudo del panel).
+  const avisar = (plan: string | null) => {
+    if (!token || import.meta.env.DEV) return;
+    fetch(`${DB.url}/rest/v1/rpc/id_oferta`, {
+      method: 'POST', keepalive: true, headers: { apikey: DB.key, Authorization: `Bearer ${DB.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: token, p_plan: plan }),
+    }).catch(() => {});
+  };
+  avisar(null);
+  document.querySelectorAll<HTMLAnchorElement>('a[data-plan]').forEach((a) => a.addEventListener('click', () => avisar(a.dataset.plan!)));
+
+  const H = 3600000, ahora = Date.now();
+  // Última clase que ya empezó: se busca desde hace 7 días (respeta las semanas sin clase).
+  const c = nextClass(new Date(ahora - 7 * 24 * H));
+  const inicio = [c, nextClass(new Date(+c.end + 60000))].map((x) => +classStart(x.key)).filter((x) => x <= ahora).pop();
+  const vence = inicio ? inicio + ((COMUNIDAD.weekday - CLASE.weekday) * 24 + COMUNIDAD.hour - CLASE.hour) * H : 0;
+  const finBonos = inicio ? inicio + (24 - CLASE.hour) * H : 0;
+  const root = document.querySelector<HTMLElement>('.of')!;
+  const pintar = () => {
+    const n = Date.now();
+    let e = inicio && n < finBonos ? 'bonos' : inicio && n < vence ? 'clase' : 'regular';
+    if (import.meta.env.DEV && q.get('ver')) e = q.get('ver')!; // solo para revisar en local: ?ver=bonos|clase|regular
+    root.dataset.estado = e;
+    root.querySelectorAll<HTMLElement>('[data-precio]').forEach((p) => (p.textContent = `US$${e === 'regular' ? p.dataset.regular : p.dataset.clase}`));
+  };
+  if (vence) {
+    const f = new Date(vence).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: CLASE.timeZone }).replace(',', '');
+    root.querySelectorAll('[data-vence]').forEach((x) => (x.textContent = `${f} a las ${COMUNIDAD.hora}`));
+  }
+  pintar();
+  setInterval(pintar, 30000);
 </script>
 <style>
-  .of { padding-block: clamp(48px, 9vw, 110px); }
-  .of__in { display: grid; gap: 18px; max-width: 860px; }
-  h1 { font-size: clamp(34px, 5vw, 56px); letter-spacing: -0.045em; line-height: 1.05; }
-  .of__planes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-  .of__plan { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 28px; display: grid; gap: 18px; justify-items: start; }
-  .of__plan h2 { font-size: 22px; letter-spacing: -0.02em; }
-  @media (max-width: 640px) { .of__planes { grid-template-columns: 1fr; } .of__plan .btn { width: 100%; } }
+  .of[data-estado='regular'] [data-solo]:not([data-solo~='regular']),
+  .of[data-estado='clase'] [data-solo]:not([data-solo~='clase']),
+  .of[data-estado='bonos'] [data-solo]:not([data-solo~='bonos']) { display: none; }
+  .of { padding-bottom: clamp(56px, 8vw, 110px); display: grid; gap: clamp(40px, 6vw, 72px); }
+  .of > * { min-width: 0; width: 100%; }
+  .of__hero { background: var(--navy); color: #fff; padding-block: clamp(48px, 7vw, 88px) clamp(120px, 14vw, 170px); margin-bottom: calc(clamp(110px, 12vw, 150px) * -1); }
+  .of__hero .wrap { display: grid; gap: 20px; justify-items: start; }
+  .of__hero .eyebrow { color: #ff8b95; }
+  .of__hero .lead { color: rgba(255,255,255,.78); }
+  h1 { font-size: clamp(36px, 6vw, 72px); letter-spacing: -0.05em; line-height: 1.02; }
+  .of__aviso { display: flex; align-items: center; gap: 12px; background: #fff; color: var(--ink); border-radius: 18px; padding: 12px 18px; font-size: 15px; }
+  .of__planes { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+  .pl { background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: clamp(24px, 3vw, 38px); display: grid; gap: 14px; align-content: start; justify-items: start; }
+  .pl--anual { border: 2px solid var(--red); }
+  .pl__tag { font-weight: 700; color: var(--navy); }
+  .pl__precio { display: grid; color: var(--muted); }
+  .pl__precio b { font-size: clamp(42px, 5vw, 64px); letter-spacing: -0.05em; line-height: 1.05; color: var(--ink); }
+  .pl__precio s { font-size: 20px; }
+  .pl__nota { color: var(--muted); font-size: 15px; }
+  .pl ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+  .pl li { padding-left: 28px; position: relative; }
+  .pl li::before { content: '✓'; position: absolute; left: 0; color: var(--red); font-weight: 800; }
+  .pl li.no { color: var(--muted); } .pl li.no::before { content: '–'; color: var(--muted); }
+  .btn--off { background: #e6ebf0; color: var(--muted); cursor: default; }
+  .of__sec { display: grid; gap: 28px; }
+  .of__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .of__grid article { background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 22px; display: grid; gap: 8px; align-content: start; }
+  .of__grid h3, .of__bonos h3 { font-size: 19px; letter-spacing: -0.02em; line-height: 1.2; }
+  .of__grid p, .of__bonos p { color: var(--muted); font-size: 15px; }
+  .of__bonos { background: var(--red-soft); border-radius: var(--r); padding: clamp(26px, 4vw, 48px); display: grid; gap: 18px; }
+  .of__bonos ol { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: b; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .of__bonos li { counter-increment: b; background: #fff; border-radius: var(--r-sm); padding: 22px; display: grid; gap: 8px; align-content: start; }
+  .of__bonos li::before { content: counter(b); color: var(--red); font-weight: 800; font-size: 22px; }
+  .of__fin { justify-self: center; }
+  @media (max-width: 900px) { .of__grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 700px) {
+    .of__planes, .of__bonos ol { grid-template-columns: 1fr; }
+    .pl .btn, .pl > span:has(.btn) { width: 100%; }
+  }
+  @media (max-width: 480px) { .of__grid { grid-template-columns: 1fr; } }
 </style>

@@ -1,6 +1,6 @@
 // Resumen para asistentes de IA (llms.txt): qué es la comunidad, cuándo son las clases y dónde está cada una.
 import type { APIRoute } from 'astro';
-import { SITE, CLASE, FAQ, PERFILES, TOPICOS } from '../data/site';
+import { SITE, CLASE, COMUNIDAD, FAQ, PERFILES, TOPICOS } from '../data/site';
 import { getClases } from '../lib/clases';
 import { labels } from '../lib/clase';
 
@@ -21,7 +21,8 @@ ${SITE.name} es una comunidad educativa del sector inmobiliario de México y Lat
 - Frecuencia: una clase en vivo cada ${CLASE.dia}, ${CLASE.durationMin} minutos.
 - Hora: 7:00 pm del centro de México (8:00 pm en Colombia, Perú, Ecuador y Panamá; 10:00 pm en Chile, Argentina, Uruguay y Paraguay).
 - Plataforma: ${CLASE.plataforma}.
-- Costo: gratis. Para entrar se reserva un lugar en ${SITE.url}/clase-en-vivo y se confirma por WhatsApp, donde se entrega el enlace personal.
+- Costo de la clase: gratis. Para entrar se reserva un lugar en ${SITE.url}/clase-en-vivo y se confirma por WhatsApp, donde se entrega el enlace personal.
+- Comunidad privada: de pago, con sesión en vivo los ${COMUNIDAD.dia} a las ${COMUNIDAD.hora} (CDMX). La invitación se hace en la clase gratis.
 - Para quién: ${PERFILES.map((p) => p.t.toLowerCase()).join(', ')} del sector inmobiliario.
 - Temas: ${TOPICOS.join(', ')}.
 

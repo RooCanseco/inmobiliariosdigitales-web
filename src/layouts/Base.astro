@@ -114,19 +114,19 @@ const graph = [
           <nav class="nav" aria-label="Principal">
             <a href="/clase-en-vivo" data-c-link>Próxima clase</a>
             <a href="/clases">Clases</a>
-            <a href="/#recibes">Comunidad</a>
+            <a href="/#comunidad">Comunidad</a>
             <a href="/#preguntas">Preguntas</a>
           </nav>
         )}
         <div class="hdr__acts">
-          <a href="/clase-en-vivo" class="btn btn--red hdr__cta" data-c-link>Únete<span class="hdr__cta-x"> gratis</span></a>
+          <a href="/clase-en-vivo" class="btn btn--red hdr__cta" data-c-link aria-label="Clase gratis">Clase<span class="hdr__cta-x"> gratis</span></a>
           {!bare && (
             <details class="mnu">
               <summary aria-label="Menú"><span></span><span></span><span></span></summary>
               <nav class="mnu__panel" aria-label="Menú">
                 <a href="/clase-en-vivo" data-c-link>Próxima clase</a>
                 <a href="/clases">Todas las clases</a>
-                <a href="/#recibes">Comunidad</a>
+                <a href="/#comunidad">Comunidad</a>
                 <a href="/#preguntas">Preguntas frecuentes</a>
               </nav>
             </details>
@@ -140,7 +140,7 @@ const graph = [
       <div class="wrap ftr__in">
         <div class="ftr__brand">
           <a href="/" class="brand brand--light"><img src="/icono-claro.png" alt="" width="34" height="34" /><span>Inmobiliarios <b>Digitales</b></span></a>
-          <p>Comunidad educativa del sector inmobiliario. Clases en vivo de IA y ventas cada {CLASE.dia} a las 7:00 pm (CDMX). Gratis.</p>
+          <p>Comunidad educativa del sector inmobiliario. Clase en vivo y gratis cada {CLASE.dia} a las 7:00 pm (CDMX).</p>
         </div>
         <nav class="ftr__nav" aria-label="Pie de página">
           <a href="/clase-en-vivo" data-c-link>Próxima clase</a>
