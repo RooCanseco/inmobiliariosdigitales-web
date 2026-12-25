@@ -1,6 +1,6 @@
 ---
 // Términos de la comunidad privada. Se enlazan junto a los planes en /oferta.
-// FALTA (decisión de Rodrigo): cancelación, reembolsos, facturación, precio de renovación y si se graban los jueves.
+// FALTA (decisión de Rodrigo): cancelación, reembolsos y facturación.
 import Base from '../layouts/Base.astro';
 import { PRIVACY, OFERTA } from '../data/site';
 const p = PRIVACY;
@@ -17,13 +17,14 @@ const p = PRIVACY;
 
       <h2>2. Qué incluye cada plan</h2>
       <ul>
-        <li><strong>Plan anual:</strong> los 4 módulos en video, una cuenta de CRM, la sesión en vivo de los jueves y la comunidad privada, durante 12 meses.</li>
-        <li><strong>Plan mensual:</strong> un módulo por cada mes pagado, la sesión en vivo de los jueves y la comunidad privada. No incluye CRM ni bonos.</li>
+        <li><strong>Plan anual:</strong> los 4 módulos en video, una cuenta de CRM, la sesión en vivo de los jueves con su grabación y la comunidad privada, durante 12 meses.</li>
+        <li><strong>Plan mensual:</strong> un módulo por cada mes pagado, la sesión en vivo de los jueves con su grabación y la comunidad privada. No incluye CRM ni bonos.</li>
         <li><strong>Bonos:</strong> solo para quien contrata el plan anual el mismo martes de la clase, antes de las 11:59 pm (CDMX).</li>
       </ul>
 
       <h2>3. Precios</h2>
       <p>US${OFERTA.mensual.precio} al mes o US${OFERTA.anual.precio} al año. El anual cuesta US${OFERTA.anualClase.precio} desde que empieza la clase del martes hasta el jueves a las 7:00 pm (CDMX). Los precios están en dólares estadounidenses.</p>
+      <p><strong>Tu precio de entrada se mantiene.</strong> Mientras tu plan siga activo, renuevas al mismo precio con el que entraste, sea mensual o anual, aunque los precios suban para miembros nuevos. Si tu plan se cancela o vence y vuelves después, aplica el precio vigente en ese momento.</p>
 
       <h2>4. Servicios de terceros y consumos</h2>
       <p>La cuenta de CRM está incluida en el plan anual. Los servicios que se cobran por uso no forman parte del plan y los paga cada miembro según su consumo:</p>
@@ -47,6 +48,7 @@ const p = PRIVACY;
 
       <h2>8. Convivencia</h2>
       <p>Pedimos trato respetuoso y no enviar publicidad ni mensajes no solicitados a otros miembros.</p>
+      <p>Las sesiones de los jueves se graban y se publican dentro de la comunidad. Al participar con voz, cámara o chat aceptas aparecer en esa grabación.</p>
 
       <h2>9. Datos personales</h2>
       <p>Tratamos tus datos conforme al <a href="/aviso-de-privacidad">aviso de privacidad</a>.</p>

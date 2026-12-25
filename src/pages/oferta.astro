@@ -29,9 +29,10 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
         <p class="pl__nota" data-solo="clase bonos">Equivale a unos 6 meses del plan mensual.</p>
         <ul>
           <li>Los 4 módulos, abiertos desde hoy</li>
-          <li>CRM con embudo, páginas y agenda</li>
-          <li>Sesión en vivo cada jueves</li>
+          <li><b>Tu CRM incluido.</b> Por tu cuenta cuesta desde US$97 al mes</li>
+          <li>Sesión en vivo cada jueves, con grabación</li>
           <li>Comunidad privada</li>
+          <li>Renuevas siempre al mismo precio</li>
           <li data-solo="bonos"><b>Los 3 bonos, solo hoy hasta las 11:59 pm</b></li>
         </ul>
         <span data-solo="regular">{anual.url ? <a class="btn btn--red" href={anual.url} data-plan="anual">Entrar con el plan anual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}</span>
@@ -43,8 +44,9 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
         <p class="pl__nota">Para empezar sin pagar el año.</p>
         <ul>
           <li>Un módulo por mes</li>
-          <li>Sesión en vivo cada jueves</li>
+          <li>Sesión en vivo cada jueves, con grabación</li>
           <li>Comunidad privada</li>
+          <li>Conservas tu precio de entrada</li>
           <li class="no">No incluye CRM ni bonos</li>
         </ul>
         {mensual.url ? <a class="btn btn--ghost" href={mensual.url} data-plan="mensual">Entrar con el plan mensual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}

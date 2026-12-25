@@ -176,8 +176,8 @@ export const OFERTA = {
   ],
   incluye: [
     { t: 'Los 4 módulos del método', d: '12 pasos en video. Con el plan anual los tienes todos abiertos y avanzas a tu ritmo.' },
-    { t: 'CRM para tu negocio', d: 'Con embudo, páginas y agenda ya preparados con el método. Va en todos los planes anuales.' },
-    { t: 'Sesión en vivo cada jueves', d: '7:00 pm (CDMX). Implementamos en vivo y resolvemos las dudas que traes de lo tuyo.' },
+    { t: 'Tu CRM, incluido en el año', d: 'Con embudo, páginas y agenda ya preparados con el método. Por tu cuenta, la misma plataforma cuesta desde US$97 al mes.' },
+    { t: 'Sesión en vivo cada jueves', d: '7:00 pm (CDMX). Implementamos en vivo y resolvemos tus dudas. Queda grabada en la comunidad.' },
     { t: 'Comunidad privada', d: 'Para preguntar entre sesiones y compartir avances con otros del sector.' },
   ],
   bonos: [
@@ -188,6 +188,9 @@ export const OFERTA = {
   faq: [
     { q: '¿Tengo que tardarme 12 semanas?', a: 'No. Es el ritmo sugerido: un paso por semana. Con el plan anual tienes todo abierto y puedes avanzar más rápido o con más calma.' },
     { q: '¿Qué hacemos los jueves?', a: 'Implementamos en vivo una parte del método y resolvemos las dudas que te salieron al hacerlo en tu negocio.' },
+    { q: '¿Y si no puedo un jueves?', a: 'La sesión se graba y se agrega a la comunidad para que la veas cuando quieras.' },
+    { q: '¿Me va a subir el precio cuando renueve?', a: 'No. Mientras sigas activo, renuevas al mismo precio con el que entraste, aunque la comunidad suba.' },
+    { q: '¿Qué CRM es?', a: 'GoHighLevel. Con el plan anual tienes tu propia cuenta, con el embudo, las páginas y la agenda del método ya cargados.' },
     { q: '¿Qué diferencia hay con la clase del martes?', a: 'La clase del martes es gratis y trata un tema. En la comunidad tienes el método completo, en orden, y acompañamiento para implementarlo.' },
     { q: '¿Cómo funciona el plan mensual?', a: 'Se abre un módulo por mes. Incluye la sesión de los jueves y la comunidad. El CRM y los bonos son del plan anual.' },
     { q: '¿Necesito saber de tecnología?', a: 'No. Cada video va paso a paso y con ejemplos del sector inmobiliario.' },
