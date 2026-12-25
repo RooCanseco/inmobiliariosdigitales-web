@@ -121,8 +121,8 @@ Los textos vigentes están en `supabase/functions/id-envios/index.ts` (`GRACIAS_
 
 | Plantilla | Categoría | Cuándo |
 |---|---|---|
-| `id_gracias_bonos` | Marketing | Al finalizar la sesión, el mismo martes |
-| `id_gracias_precio` | Marketing | Al finalizarla después, antes del jueves 7 pm |
+| `id_gracias_bonos` | Marketing | Al finalizar la sesión, el mismo martes. Foto fija `/whatsapp/oferta.jpg` |
+| `id_gracias_precio` | Marketing | Al finalizarla después, antes del jueves 7 pm. Misma foto |
 | `id_duda_comunidad` | Marketing | Miércoles 11 am, asistió y no compró |
 | `id_siguiente_clase` | Marketing | Miércoles 12 pm, no entró |
 | `id_precio_hoy` | Marketing | Jueves 10 am, asistió y no compró |
@@ -130,4 +130,4 @@ Los textos vigentes están en `supabase/functions/id-envios/index.ts` (`GRACIAS_
 | `id_bienvenida_miembro` | Utilidad | Al marcar la compra en el panel |
 | `id_sesion_jueves` | Utilidad | Jueves 6:50 pm, miembros |
 
-Alta: llamar a `id-envios` con `{"secuencia":"crear","solo":[…las 8…]}`. Sin `solo` intentaría crear también las que ya existen.
+Alta (con el sitio ya desplegado, para que Meta pueda leer la foto): llamar a `id-envios` con `{"secuencia":"crear","solo":[…las 8…]}`. Sin `solo` intentaría crear también las que ya existen.

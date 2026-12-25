@@ -52,6 +52,7 @@ type Paso = {
   media?: 'adelanto' | 'manana' | 'hora'; boton?: Boton; soloSinEntrar?: boolean;
   // Pasos posteriores a la clase. `publico`: quién lo recibe. `soloCorreo`: no lleva plantilla de WhatsApp.
   publico?: 'asistio' | 'abrio_oferta' | 'falto'; soloCorreo?: boolean; usaSiguiente?: boolean;
+  foto?: string; // foto fija del encabezado (la misma cada semana)
   // Versión por correo (mismo momento que el WhatsApp). Sin `correo`, el paso solo va por WhatsApp.
   correo?: { asunto: (d: Datos) => string; texto: (d: Datos) => string; boton?: 'entrar' | 'oferta' | 'siguiente' };
   vars: (d: Datos) => string[];
@@ -110,17 +111,15 @@ const GRACIAS: Paso = { paso: 'gracias', desde: 0, categoria: 'MARKETING', plant
 // ---- Cierre de la semana: seguimiento general después de la clase (sirve para cualquier tema).
 const PRECIO = { clase: 'US$299', anual: 'US$499', mensual: 'US$49' };
 const VENCE_MIN = 48 * 60; // el precio de la clase vence el jueves 7 pm: 48 h después de empezar
-// "Gracias" con la oferta. La versión tardía sale si la sesión se finaliza después del martes (ya sin bonos).
-const GRACIAS_BONOS: Paso = { ...GRACIAS, plantilla: 'id_gracias_bonos',
-  texto: '¡Gracias por estar en la clase, {{1}}! 🙌\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada. Por estar en la clase, el año te queda en {{2}} en lugar de {{3}}.\n\nSi entras hoy antes de las 11:59 pm, te llevas también los 3 bonos. Aquí está todo:',
+// Invitación a la comunidad: reemplaza al "gracias". La versión tardía sale si la sesión se finaliza después del martes (ya sin bonos).
+const INCLUYE = '✅ Sesión en vivo cada jueves a las 7:00 pm (CDMX)\n✅ Aplicamos paso a paso el tema de la clase\n✅ Revisamos casos reales de los miembros\n✅ Comunidad privada para compartir avances';
+const INVITACION = `¡Ya puedes unirte a la comunidad privada de Inmobiliarios Digitales, {{1}}! 🙌\n\nPor estar en la clase, el año te queda en {{2}} en lugar de {{3}}. Este precio termina el jueves a las 7:00 pm (CDMX).\n\nEl martes ves cómo se hace. El jueves lo aplicamos juntos en tu negocio:\n\n${INCLUYE}`;
+const FINAL = 'Mira todo lo que incluye y asegura tu lugar aquí:';
+const invitacion = (plantilla: string, texto: string): Paso => ({ ...GRACIAS, plantilla, texto, foto: `${SITIO}/whatsapp/oferta.jpg`,
   vars: (d) => [d.nombre, PRECIO.clase, PRECIO.anual],
-  correo: { asunto: () => 'Gracias por estar en la clase: tu invitación', boton: 'oferta',
-    texto: (d) => `¡Gracias por estar en la clase, ${d.nombre}!\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada de Inmobiliarios Digitales.\n\nPor estar en la clase, el año te queda en ${PRECIO.clase} en lugar de ${PRECIO.anual}. Ese precio vence el jueves a las 7:00 pm (CDMX).\n\nSi entras hoy antes de las 11:59 pm, te llevas también los 3 bonos: la biblioteca de prompts, las plantillas y el plan de 30 días.` } };
-const GRACIAS_TARDE: Paso = { ...GRACIAS, plantilla: 'id_gracias_precio',
-  texto: '¡Gracias por estar en la clase, {{1}}! 🙌\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada. Si entras antes de esa hora, el año te queda en {{2}} en lugar de {{3}}. Aquí está todo:',
-  vars: (d) => [d.nombre, PRECIO.clase, PRECIO.anual],
-  correo: { asunto: () => 'Gracias por estar en la clase: tu invitación', boton: 'oferta',
-    texto: (d) => `¡Gracias por estar en la clase, ${d.nombre}!\n\nEl jueves a las 7:00 pm (CDMX) lo aplicamos juntos en la comunidad privada de Inmobiliarios Digitales.\n\nSi entras antes de esa hora, el año te queda en ${PRECIO.clase} en lugar de ${PRECIO.anual}.` } };
+  correo: { asunto: () => 'Ya puedes unirte a la comunidad', boton: 'oferta', texto: (d) => llenar(texto, [d.nombre, PRECIO.clase, PRECIO.anual]) } });
+const GRACIAS_BONOS = invitacion('id_gracias_bonos', `${INVITACION}\n\n🎁 Si entras hoy antes de las 11:59 pm, te llevas 3 bonos: biblioteca de prompts, plantillas y plan de 30 días.\n\n${FINAL}`);
+const GRACIAS_TARDE = invitacion('id_gracias_precio', `${INVITACION}\n\n${FINAL}`);
 const CIERRE: Paso[] = [
   // Martes 9:30 pm, solo correo: último aviso de los bonos.
   { paso: 'cierre_bonos', desde: 150, categoria: 'MARKETING', plantilla: '', texto: '', vars: () => [], publico: 'asistio', soloCorreo: true,
@@ -201,7 +200,7 @@ function plantillasSecuencia() {
       }
       // Sin foto ni video cargados en el panel, sale esta versión sin encabezado.
       defs.push({ ...base, name: `${p.plantilla}_texto`, components: [cuerpo, ...botones] });
-    } else defs.push({ ...base, name: p.plantilla, components: [cuerpo, ...botones] });
+    } else defs.push({ ...base, name: p.plantilla, components: [...(p.foto ? [{ type: 'header', format: 'image', example: { header_handle: [p.foto] } }] : []), cuerpo, ...botones] });
   }
   defs.push({ category: 'UTILITY', language: 'es_MX', name: MIEMBROS.bienvenida.plantilla, components: [{ type: 'body', text: MIEMBROS.bienvenida.texto, example: { body_text: [['Laura', 'https://inmobiliariosdigitales.com/comunidad']] } }] });
   defs.push({ category: 'UTILITY', language: 'es_MX', name: MIEMBROS.sesion.plantilla, components: [{ type: 'body', text: MIEMBROS.sesion.texto, example: { body_text: [['Laura', 'https://meet.google.com/abc-defg-hij']] } }] });
@@ -308,8 +307,8 @@ async function enviarCorreoPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: st
   const c = p.correo!;
   const texto = c.texto(datos);
   const url = c.boton === 'oferta' ? `${SITIO}/oferta?t=${d.token}` : c.boton === 'siguiente' ? `${SITIO}/clases/${siguiente!.slug}` : `${SITIO}/clase?t=${d.token}`;
-  const boton = c.boton === 'oferta' ? 'Ver la invitación' : c.boton === 'siguiente' ? 'Apartar mi lugar' : 'Entrar a la clase';
-  const foto = p.media && d.media?.[p.media]?.url && d.media[p.media].tipo !== 'video' ? d.media[p.media].url : null;
+  const boton = c.boton === 'oferta' ? 'Unirme a la comunidad' : c.boton === 'siguiente' ? 'Apartar mi lugar' : 'Entrar a la clase';
+  const foto = p.foto ?? (p.media && d.media?.[p.media]?.url && d.media[p.media].tipo !== 'video' ? d.media[p.media].url : null);
   const parrafos = texto.split('\n\n').map((t) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#33475a">${esc(t).replace(/\n/g, '<br>')}</p>`).join('');
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#0f2233">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8;padding:24px 12px"><tr><td align="center">
@@ -541,7 +540,7 @@ async function enviarPaso(m: any, p: Paso): Promise<{ ok: boolean; id?: string; 
   const vars = p.vars({ nombre: String(d.nombre).split(/\s+/)[0], titulo: d.titulo ?? 'la clase', adelanto: d.adelanto ?? '', material: d.material ?? '', dia, Dia: dia.charAt(0).toUpperCase() + dia.slice(1), siguiente: siguiente ?? undefined });
   const enlace = `${SITIO}/clase?t=${d.token}`;
   // Foto o video que subió el equipo para ese paso; si no hay, sale la versión sin encabezado (`_texto`).
-  const media = p.media && d.media?.[p.media]?.url ? d.media[p.media] : null;
+  const media = p.foto ? { url: p.foto, tipo: 'image' } : p.media && d.media?.[p.media]?.url ? d.media[p.media] : null;
   const ofertaUrl = `${SITIO}/oferta?t=${d.token}`;
   const cuerpo = llenar(p.texto, vars);
   const cab = { Authorization: `Bearer ${Deno.env.get('ZERNIO_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': `id-${m.id}` };
