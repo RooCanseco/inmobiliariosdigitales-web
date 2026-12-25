@@ -22,7 +22,7 @@ ${SITE.name} es una comunidad educativa del sector inmobiliario de México y Lat
 - Hora: 7:00 pm del centro de México (8:00 pm en Colombia, Perú, Ecuador y Panamá; 10:00 pm en Chile, Argentina, Uruguay y Paraguay).
 - Plataforma: ${CLASE.plataforma}.
 - Costo de la clase: gratis. Para entrar se reserva un lugar en ${SITE.url}/clase-en-vivo y se confirma por WhatsApp, donde se entrega el enlace personal.
-- Comunidad privada: de pago, con sesión en vivo los ${COMUNIDAD.dia} a las ${COMUNIDAD.hora} (CDMX). La invitación se hace en la clase gratis.
+- Comunidad privada: de pago. Método de 4 módulos y 12 pasos, del anuncio al cierre, para implementar en 12 semanas o al ritmo de cada quien, con sesión en vivo los ${COMUNIDAD.dia} a las ${COMUNIDAD.hora} (CDMX). La invitación se hace en la clase gratis.
 - Para quién: ${PERFILES.map((p) => p.t.toLowerCase()).join(', ')} del sector inmobiliario.
 - Temas: ${TOPICOS.join(', ')}.
 

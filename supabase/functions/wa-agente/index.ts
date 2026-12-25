@@ -310,9 +310,13 @@ async function comunidadPrivada(yo: any) {
   const ultima = (((await clases()).clases ?? []) as any[]).map((c) => +new Date(c.inicio)).filter((t) => t <= Date.now()).sort((x, y) => y - x)[0];
   const enPrecio = !!ultima && Date.now() < ultima + 48 * 3600_000;
   return `\n\nComunidad privada (de pago; la clase del martes es gratis siempre):
-- Sesión en vivo cada jueves a las 7:00 pm (CDMX), solo miembros: se aplica paso a paso el tema de la semana y se revisan casos. Incluye un espacio privado para compartir avances. No hace falta saber de tecnología.
+- Es el método completo para implementar en 12 semanas, o al ritmo de cada quien, el sistema para lograr su próxima venta, del anuncio al cierre. No garantiza ventas: si preguntan, dilo así.
+- 4 módulos en video, 12 pasos: 1) Estrategia y comunicación: mercado, cliente ideal, identidad visual. 2) Atracción y conversión: anuncios, página de venta, reimpacto. 3) Contacto y seguimiento: contacto, conversación, calificación. 4) Citas y cierres: agendamiento, cita, cierre.
+- Sesión en vivo cada jueves a las 7:00 pm (CDMX), solo miembros: se implementa una parte y se resuelven las dudas que cada quien trae de su implementación. Incluye un espacio privado para preguntar y compartir avances. No hace falta saber de tecnología.
+- El plan anual abre los 4 módulos desde el primer día e incluye una cuenta de CRM con embudo, páginas y agenda. El mensual abre un módulo por mes y no incluye CRM ni bonos.
+- Solo si preguntan por costos adicionales, contesta con la verdad: la cuenta de CRM va incluida; lo que se cobra por uso (WhatsApp, IA, correos, llamadas) y la publicidad los paga cada quien según su consumo. Detalle en ${SITIO}/terminos. Nunca digas que no hay costos adicionales.
 - Mensual: US$49. Anual: ${enPrecio ? 'US$299 por la clase de esta semana, solo hasta el jueves a las 7:00 pm (CDMX); después, US$499' : 'US$499. A quien entra desde una clase le queda en US$299: el precio se abre en la clase del martes y dura hasta el jueves a las 7:00 pm (CDMX)'}.
-- Los 3 bonos (biblioteca de prompts, plantillas y plan de 30 días) son solo del plan anual y solo para quien entra el mismo martes de la clase, antes de las 11:59 pm.
+- Los 3 bonos (biblioteca de prompts, plantillas y plan de implementación) son solo del plan anual y solo para quien entra el mismo martes de la clase, antes de las 11:59 pm.
 - Invitación: ${SITIO}/oferta${yo?.token ? `?t=${yo.token}` : ''}`;
 }
 

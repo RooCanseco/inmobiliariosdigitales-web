@@ -112,25 +112,25 @@ const GRACIAS: Paso = { paso: 'gracias', desde: 0, categoria: 'MARKETING', plant
 const PRECIO = { clase: 'US$299', anual: 'US$499', mensual: 'US$49' };
 const VENCE_MIN = 48 * 60; // el precio de la clase vence el jueves 7 pm: 48 h después de empezar
 // Invitación a la comunidad: reemplaza al "gracias". La versión tardía sale si la sesión se finaliza después del martes (ya sin bonos).
-const INCLUYE = '✅ Sesión en vivo cada jueves a las 7:00 pm (CDMX)\n✅ Aplicamos paso a paso el tema de la clase\n✅ Revisamos casos reales de los miembros\n✅ Comunidad privada para compartir avances';
-const INVITACION = `¡Ya puedes unirte a la comunidad privada de Inmobiliarios Digitales, {{1}}! 🙌\n\nPor estar en la clase, el año te queda en {{2}} en lugar de {{3}}. Este precio termina el jueves a las 7:00 pm (CDMX).\n\nEl martes ves cómo se hace. El jueves lo aplicamos juntos en tu negocio:\n\n${INCLUYE}`;
+const INCLUYE = '✅ Los 4 módulos del método, abiertos desde hoy\n✅ CRM con embudo, páginas y agenda\n✅ Sesión en vivo cada jueves a las 7:00 pm (CDMX) para implementar y resolver tus dudas\n✅ Comunidad privada';
+const INVITACION = `¡Ya puedes unirte a la comunidad privada de Inmobiliarios Digitales, {{1}}! 🙌\n\nImplementa en 12 semanas el sistema para lograr tu próxima venta, del anuncio al cierre. O más rápido: tú pones el ritmo.\n\n${INCLUYE}\n\nPor estar en la clase, el año te queda en {{2}} en lugar de {{3}}. Este precio termina el jueves a las 7:00 pm (CDMX).`;
 const FINAL = 'Mira todo lo que incluye y asegura tu lugar aquí:';
 const invitacion = (plantilla: string, texto: string): Paso => ({ ...GRACIAS, plantilla, texto, foto: `${SITIO}/whatsapp/oferta.jpg`,
   vars: (d) => [d.nombre, PRECIO.clase, PRECIO.anual],
   correo: { asunto: () => 'Ya puedes unirte a la comunidad', boton: 'oferta', texto: (d) => llenar(texto, [d.nombre, PRECIO.clase, PRECIO.anual]) } });
-const GRACIAS_BONOS = invitacion('id_gracias_bonos', `${INVITACION}\n\n🎁 Si entras hoy antes de las 11:59 pm, te llevas 3 bonos: biblioteca de prompts, plantillas y plan de 30 días.\n\n${FINAL}`);
+const GRACIAS_BONOS = invitacion('id_gracias_bonos', `${INVITACION}\n\n🎁 Si entras hoy antes de las 11:59 pm, te llevas 3 bonos: biblioteca de prompts, plantillas y plan de implementación.\n\n${FINAL}`);
 const GRACIAS_TARDE = invitacion('id_gracias_precio', `${INVITACION}\n\n${FINAL}`);
 const CIERRE: Paso[] = [
   // Martes 9:30 pm, solo correo: último aviso de los bonos.
   { paso: 'cierre_bonos', desde: 150, categoria: 'MARKETING', plantilla: '', texto: '', vars: () => [], publico: 'asistio', soloCorreo: true,
     correo: { asunto: () => 'Los 3 bonos terminan hoy a las 11:59 pm', boton: 'oferta',
-      texto: (d) => `Hola ${d.nombre}, un recordatorio corto.\n\nSi entras hoy al plan anual, te llevas los 3 bonos:\n\n1. Biblioteca de prompts para anuncios, contenido, WhatsApp y seguimiento.\n2. Plantillas de anuncios, mensajes y seguimiento.\n3. Plan de 30 días para poner en marcha lo aprendido.\n\nEl precio de ${PRECIO.clase} sigue hasta el jueves a las 7:00 pm (CDMX). Los bonos, solo hasta las 11:59 pm de hoy.` } },
+      texto: (d) => `Hola ${d.nombre}, un recordatorio corto.\n\nSi entras hoy al plan anual, te llevas los 3 bonos:\n\n1. Biblioteca de prompts, ordenada por los 12 pasos del método.\n2. Plantillas de anuncios, mensajes y guion de cita.\n3. Plan de implementación, con una ruta de 2 semanas y otra de 12.\n\nEl precio de ${PRECIO.clase} sigue hasta el jueves a las 7:00 pm (CDMX). Los bonos, solo hasta las 11:59 pm de hoy.` } },
   // Miércoles 11 am: abrir la conversación y resolver dudas.
   { paso: 'cierre_duda', desde: 16 * 60, categoria: 'MARKETING', plantilla: 'id_duda_comunidad', boton: 'duda', publico: 'asistio',
-    texto: 'Hola {{1}}, ¿cómo te fue con lo que vimos ayer?\n\nEn la comunidad lo aplicamos en vivo cada jueves a las 7:00 pm (CDMX), con tu propio caso. Si tienes alguna duda antes de entrar, contéstame por aquí.',
+    texto: 'Hola {{1}}, ¿cómo te fue con lo que vimos ayer?\n\nEsa clase es una parte del método. En la comunidad tienes los 4 módulos, del anuncio al cierre, y cada jueves resolvemos en vivo las dudas de tu implementación.\n\n¿Tienes alguna duda antes de entrar? Contéstame por aquí.',
     vars: (d) => [d.nombre],
-    correo: { asunto: () => 'Qué hacemos los jueves en la comunidad', boton: 'oferta',
-      texto: (d) => `Hola ${d.nombre}, el martes viste cómo se hace. El jueves lo hacemos.\n\nCada jueves a las 7:00 pm (CDMX) nos conectamos en vivo, solo miembros. Aplicamos paso a paso el tema de la semana y revisamos casos reales: tu anuncio, tu agente o tu seguimiento.\n\nEntre sesiones tienes la comunidad privada para compartir avances con otros del sector.\n\nNo necesitas saber de tecnología. ¿Tienes alguna duda? Responde a este correo.` } },
+    correo: { asunto: () => 'Cómo se trabaja en la comunidad', boton: 'oferta',
+      texto: (d) => `Hola ${d.nombre}, la clase del martes es una parte del método. En la comunidad lo tienes completo:\n\n1. Estrategia y comunicación: tu mercado, tu cliente ideal y tu imagen.\n2. Atracción y conversión: tus anuncios, tu página de venta y el reimpacto.\n3. Contacto y seguimiento: tus respuestas, tu agente de IA y la calificación.\n4. Citas y cierres: tu agenda, tu cita y tu cierre.\n\nVes el video, lo haces en tu negocio y llegas el jueves a las 7:00 pm (CDMX) con tus dudas. Ahí las resolvemos en vivo.\n\nEl ritmo sugerido es de 12 semanas. Con el plan anual tienes todo abierto y avanzas como prefieras.\n\n¿Tienes alguna duda? Responde a este correo.` } },
   // Miércoles 12 pm: a quien se registró y no entró. Invita a la siguiente clase; no lleva la oferta.
   { paso: 'cierre_falto', desde: 17 * 60, categoria: 'MARKETING', plantilla: 'id_siguiente_clase', boton: 'apartame', publico: 'falto', usaSiguiente: true,
     texto: 'Hola {{1}}, ayer no alcanzaste a entrar a la clase. La siguiente también es gratis y en vivo:\n\n*{{2}}*\n📅 {{3}}, 7:00 pm (CDMX)\n\n¿Quieres que te aparte tu lugar?',
@@ -142,7 +142,7 @@ const CIERRE: Paso[] = [
     texto: 'Hola {{1}}, hoy a las 7:00 pm (CDMX) empieza la sesión de la comunidad y termina el precio de la clase.\n\nHasta esa hora el año cuesta {{2}}. Después, {{3}}. Si entras antes de las 7:00, hoy mismo te conectas con nosotros:',
     vars: (d) => [d.nombre, PRECIO.clase, PRECIO.anual],
     correo: { asunto: () => `Hoy a las 7:00 pm termina el precio de ${PRECIO.clase}`, boton: 'oferta',
-      texto: (d) => `Hola ${d.nombre}, hoy a las 7:00 pm (CDMX) empieza la sesión de la comunidad y termina el precio de la clase.\n\nHasta esa hora el año cuesta ${PRECIO.clase}. Después, ${PRECIO.anual}.\n\nSi no quieres pagar el año, también puedes entrar por ${PRECIO.mensual} al mes.\n\nSi entras antes de las 7:00, hoy mismo te conectas con nosotros:` } },
+      texto: (d) => `Hola ${d.nombre}, hoy a las 7:00 pm (CDMX) empieza la sesión de la comunidad y termina el precio de la clase.\n\nHasta esa hora el año cuesta ${PRECIO.clase}. Después, ${PRECIO.anual}.\n\nSi no quieres pagar el año, también puedes entrar por ${PRECIO.mensual} al mes, con un módulo cada mes.\n\nSi entras antes de las 7:00, hoy mismo te conectas con nosotros:` } },
   // Jueves 5 pm, solo WhatsApp y solo a quien abrió la oferta.
   { paso: 'cierre_ultimas', desde: 46 * 60, categoria: 'MARKETING', plantilla: 'id_ultimas_horas', boton: 'oferta', publico: 'abrio_oferta',
     texto: '{{1}}, en dos horas empezamos la sesión de la comunidad.\n\nSi vas a entrar con el precio de la clase, es hasta las 7:00 pm (CDMX). Si algo te detiene, dímelo por aquí y lo vemos.',
@@ -446,7 +446,7 @@ const MIEMBROS = {
   bienvenida: { plantilla: 'id_bienvenida_miembro',
     texto: '¡Ya eres parte de la comunidad, {{1}}! 🙌 Tu lugar está activo.\n\nEntra aquí y preséntate: {{2}}\n\nNos vemos cada jueves a las 7:00 pm (CDMX). El mismo jueves te mando por aquí el enlace de la sesión.' },
   sesion: { plantilla: 'id_sesion_jueves',
-    texto: 'Hola {{1}}, en 10 minutos empieza la sesión de la comunidad.\n\nEntra aquí: {{2}}\n\nTen a la mano lo que quieras revisar.' },
+    texto: 'Hola {{1}}, en 10 minutos empieza la sesión de la comunidad.\n\nEntra aquí: {{2}}\n\nTen a la mano tus dudas y lo que llevas avanzado.' },
 };
 async function programarMiembros() {
   if (await ajuste('comunidad_activa') !== 'si' || !(await ajuste('comunidad_meet_url'))) return 0;
@@ -468,7 +468,7 @@ async function programarMiembros() {
 }
 async function enviarMiembro(m: any): Promise<{ ok: boolean; id?: string; error?: string; omitido?: boolean; texto?: string; ventana?: boolean }> {
   const [d] = await sql`
-    select c.nombre, c.whatsapp, c.correo, c.baja_en, mi.bonos, mi.estado, v.conversacion_id,
+    select c.nombre, c.whatsapp, c.correo, c.baja_en, mi.bonos, mi.plan, mi.estado, v.conversacion_id,
            (select max(recibido_en) from comunidad.entrantes e where e.whatsapp = c.whatsapp) as ultimo_entrante
       from comunidad.miembros mi join comunidad.contactos c on c.id = mi.contacto_id
       left join comunidad.conversaciones v on v.whatsapp = c.whatsapp where c.id = ${m.contacto_id}`;
@@ -482,8 +482,8 @@ async function enviarMiembro(m: any): Promise<{ ok: boolean; id?: string; error?
     if (!url) return { ok: false, error: hola ? 'falta_comunidad_acceso_url' : 'falta_comunidad_meet_url' };
     const asunto = hola ? 'Tu acceso a la comunidad de Inmobiliarios Digitales' : 'Hoy, 7:00 pm (CDMX): sesión de la comunidad';
     const texto = hola
-      ? `¡Ya eres parte de la comunidad, ${nombre}! Tu lugar está activo.\n\nTres cosas para empezar:\n\n1. Entra a la comunidad y preséntate: qué vendes, en qué ciudad y qué quieres resolver primero.\n2. Aparta en tu calendario los jueves a las 7:00 pm (CDMX). Ese día te mandamos el enlace.\n3. Trae a la sesión algo tuyo para revisar: un anuncio, tu agente o tu seguimiento.${d.bonos ? `\n\nTus 3 bonos están aquí: ${bonos}` : ''}\n\n¿Alguna duda? Responde a este correo.`
-      : `Hola ${nombre}, hoy a las 7:00 pm (CDMX) es la sesión de la comunidad.\n\nVamos a aplicar el tema de la semana. Trae lo que quieras revisar: tu anuncio, tu agente o tu seguimiento.\n\nEntra con este botón a las 7:00:`;
+      ? `¡Ya eres parte de la comunidad, ${nombre}! Tu lugar está activo.\n\nTres cosas para empezar:\n\n1. Entra a la comunidad y preséntate: qué vendes, en qué ciudad y qué quieres resolver primero.\n2. Empieza por el módulo 1 y haz el primer paso en tu negocio.\n3. Aparta los jueves a las 7:00 pm (CDMX) y llega con tus dudas. Ese día te mandamos el enlace.${d.plan === 'mensual' ? '' : '\n\nEl acceso a tu CRM te llega en un correo aparte.'}${d.bonos ? `\n\nTus 3 bonos están aquí: ${bonos}` : ''}\n\n¿Alguna duda? Responde a este correo.`
+      : `Hola ${nombre}, hoy a las 7:00 pm (CDMX) es la sesión de la comunidad.\n\nTrae las dudas que te salieron al implementar y lo que quieras revisar: tu anuncio, tu página o tu seguimiento.\n\nEntra con este botón a las 7:00:`;
     const boton = hola ? 'Entrar a la comunidad' : 'Entrar a la sesión';
     const cuerpo = esc(texto).split('\n\n').map((t) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#33475a">${t.replace(/\n/g, '<br>')}</p>`).join('');
     const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#0f2233"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8;padding:24px 12px"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden"><tr><td style="background:#0b3550;padding:22px 28px;color:#ffffff;font-size:16px;font-weight:700">Inmobiliarios <span style="color:#ff8b95">Digitales</span></td></tr><tr><td style="padding:28px">${cuerpo}<p style="margin:4px 0 8px"><a href="${esc(url)}" style="display:inline-block;background:#e42939;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:999px">${boton}</a></p></td></tr><tr><td style="padding:18px 28px;background:#f8f9fb;font-size:12px;color:#7a8896;line-height:1.5">Recibes este correo porque eres miembro de la comunidad de Inmobiliarios Digitales. <a href="${SITIO}/aviso-de-privacidad" style="color:#7a8896">Aviso de privacidad</a>.</td></tr></table></td></tr></table></body></html>`;

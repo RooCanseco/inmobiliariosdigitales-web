@@ -1,0 +1,66 @@
+---
+// Términos de la comunidad privada. Se enlazan junto a los planes en /oferta.
+// FALTA (decisión de Rodrigo): cancelación, reembolsos, facturación, precio de renovación y si se graban los jueves.
+import Base from '../layouts/Base.astro';
+import { PRIVACY, OFERTA } from '../data/site';
+const p = PRIVACY;
+---
+<Base title="Términos y condiciones" description="Términos y condiciones de la comunidad privada de Inmobiliarios Digitales." noindex>
+  <section class="section">
+    <div class="wrap prose">
+      <span class="eyebrow">Legal</span>
+      <h1>Términos y condiciones</h1>
+      <p class="upd">Última actualización: 25 de diciembre de 2026</p>
+
+      <h2>1. Quién presta el servicio</h2>
+      <p><strong>{p.legalName}</strong>, con domicilio en {p.address}, opera la comunidad privada de Inmobiliarios Digitales. Al contratar un plan aceptas estos términos.</p>
+
+      <h2>2. Qué incluye cada plan</h2>
+      <ul>
+        <li><strong>Plan anual:</strong> los 4 módulos en video, una cuenta de CRM, la sesión en vivo de los jueves y la comunidad privada, durante 12 meses.</li>
+        <li><strong>Plan mensual:</strong> un módulo por cada mes pagado, la sesión en vivo de los jueves y la comunidad privada. No incluye CRM ni bonos.</li>
+        <li><strong>Bonos:</strong> solo para quien contrata el plan anual el mismo martes de la clase, antes de las 11:59 pm (CDMX).</li>
+      </ul>
+
+      <h2>3. Precios</h2>
+      <p>US${OFERTA.mensual.precio} al mes o US${OFERTA.anual.precio} al año. El anual cuesta US${OFERTA.anualClase.precio} desde que empieza la clase del martes hasta el jueves a las 7:00 pm (CDMX). Los precios están en dólares estadounidenses.</p>
+
+      <h2>4. Servicios de terceros y consumos</h2>
+      <p>La cuenta de CRM está incluida en el plan anual. Los servicios que se cobran por uso no forman parte del plan y los paga cada miembro según su consumo:</p>
+      <ul>
+        <li>WhatsApp: conexión mensual y mensajes.</li>
+        <li>Inteligencia artificial, como las respuestas de un agente.</li>
+        <li>Correos, llamadas, mensajes SMS y números telefónicos.</li>
+        <li>Publicidad, dominios y cualquier otra herramienta que decidas contratar.</li>
+      </ul>
+      <p>Las tarifas las fija cada proveedor y pueden cambiar. Antes de activar un servicio con costo te informamos su tarifa, y solo se activa si lo aceptas.</p>
+
+      <h2>5. Tu cuenta de CRM</h2>
+      <p>La cuenta está activa mientras tu plan anual esté vigente. Los contactos que registres son tuyos. Antes de que termine tu plan puedes exportarlos.</p>
+      <p>Tú respondes por los datos que subas y por los mensajes que envíes, incluido el permiso de las personas a las que contactas.</p>
+
+      <h2>6. Resultados</h2>
+      <p>La comunidad enseña un método y acompaña su implementación. No garantizamos ventas, ingresos ni un número de prospectos: dependen de tu propiedad, tu precio, tu inversión y tu atención. Los casos que mostramos son ejemplos, no una promesa. El plazo de 12 semanas es el ritmo sugerido para implementar el método.</p>
+
+      <h2>7. Uso del contenido</h2>
+      <p>Tu acceso es personal. Puedes usar los materiales en tu negocio. No puedes compartir tu acceso, revender ni publicar los videos, las plantillas o los prompts.</p>
+
+      <h2>8. Convivencia</h2>
+      <p>Pedimos trato respetuoso y no enviar publicidad ni mensajes no solicitados a otros miembros.</p>
+
+      <h2>9. Datos personales</h2>
+      <p>Tratamos tus datos conforme al <a href="/aviso-de-privacidad">aviso de privacidad</a>.</p>
+
+      <h2>10. Contacto</h2>
+      <p>Para dudas sobre tu plan, tu pago o tu factura, escríbenos a <a href={`mailto:${p.email}`}>{p.email}</a>.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  .prose { max-width: 780px; display: grid; gap: 14px; }
+  h1 { font-size: clamp(36px, 5vw, 54px); }
+  .upd { color: var(--muted); margin-bottom: 12px; }
+  .prose h2 { font-size: 22px; margin-top: 18px; letter-spacing: -0.02em; }
+  .prose p, .prose li { color: #33475a; }
+  .prose ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+</style>

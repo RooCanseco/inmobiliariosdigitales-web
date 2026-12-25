@@ -5,15 +5,15 @@
 import Base from '../layouts/Base.astro';
 import Faq from '../components/Faq.astro';
 import { OFERTA } from '../data/site';
-const { mensual, anual, anualClase, incluye, bonos, faq } = OFERTA;
+const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
 ---
 <Base title="Únete a la comunidad" noindex bare>
   <div class="of" data-estado="regular">
     <section class="of__hero">
       <div class="wrap">
         <span class="eyebrow">Comunidad privada</span>
-        <h1>El martes lo aprendes.<br />El jueves lo aplicas.</h1>
-        <p class="lead">Únete a la comunidad de Inmobiliarios Digitales y trabaja cada semana en tu forma de atraer, atender y dar seguimiento a prospectos.</p>
+        <h1>Implementa en 12 semanas el sistema para lograr tu próxima venta.</h1>
+        <p class="lead">Del anuncio al cierre, en 4 módulos. Lo implementas a tu ritmo y cada jueves resolvemos tus dudas en vivo.</p>
         <p class="of__aviso" data-solo="clase bonos"><span class="dot"></span><span>Precio de la clase: vence el <b data-vence>jueves a las 7:00 pm</b> (CDMX).</span></p>
       </div>
     </section>
@@ -28,6 +28,8 @@ const { mensual, anual, anualClase, incluye, bonos, faq } = OFERTA;
         <p class="pl__nota" data-solo="regular">Ahorras US${mensual.precio * 12 - anual.precio} contra pagar mes a mes.</p>
         <p class="pl__nota" data-solo="clase bonos">Equivale a unos 6 meses del plan mensual.</p>
         <ul>
+          <li>Los 4 módulos, abiertos desde hoy</li>
+          <li>CRM con embudo, páginas y agenda</li>
           <li>Sesión en vivo cada jueves</li>
           <li>Comunidad privada</li>
           <li data-solo="bonos"><b>Los 3 bonos, solo hoy hasta las 11:59 pm</b></li>
@@ -40,12 +42,19 @@ const { mensual, anual, anualClase, incluye, bonos, faq } = OFERTA;
         <p class="pl__precio"><span><b>US${mensual.precio}</b> al mes</span></p>
         <p class="pl__nota">Para empezar sin pagar el año.</p>
         <ul>
+          <li>Un módulo por mes</li>
           <li>Sesión en vivo cada jueves</li>
           <li>Comunidad privada</li>
-          <li class="no">No incluye bonos</li>
+          <li class="no">No incluye CRM ni bonos</li>
         </ul>
         {mensual.url ? <a class="btn btn--ghost" href={mensual.url} data-plan="mensual">Entrar con el plan mensual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}
       </article>
+      <p class="of__legal">Al unirte aceptas los <a href="/terminos">términos y condiciones</a>.</p>
+    </section>
+
+    <section class="wrap of__sec">
+      <h2 class="h2">El método: 4 módulos, 12 pasos</h2>
+      <ol class="of__grid of__mod">{modulos.map((m, i) => <li><span>Módulo {i + 1}</span><h3>{m.t}</h3><ul>{m.pasos.map((p) => <li>{p}</li>)}</ul></li>)}</ol>
     </section>
 
     <section class="wrap of__sec">
@@ -144,6 +153,12 @@ const { mensual, anual, anualClase, incluye, bonos, faq } = OFERTA;
   .of__bonos ol { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: b; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .of__bonos li { counter-increment: b; background: #fff; border-radius: var(--r-sm); padding: 22px; display: grid; gap: 8px; align-content: start; }
   .of__bonos li::before { content: counter(b); color: var(--red); font-weight: 800; font-size: 22px; }
+  .of__legal { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+  .of__legal a { text-decoration: underline; }
+  .of__mod { list-style: none; margin: 0; padding: 0; }
+  .of__mod > li { background: var(--navy); color: #fff; border-radius: var(--r-sm); padding: 22px; display: grid; gap: 8px; align-content: start; }
+  .of__mod span { color: #ff8b95; font-weight: 700; font-size: 14px; }
+  .of__mod ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; color: rgba(255,255,255,.8); font-size: 15px; }
   .of__fin { justify-self: center; }
   @media (max-width: 900px) { .of__grid { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 700px) {
