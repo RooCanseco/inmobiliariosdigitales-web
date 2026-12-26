@@ -23,7 +23,7 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/clases.json` | Lista de clases que lee el agente de WhatsApp |
 
 ## Ventana de registro
-Solo se puede registrar a la clase de esta semana: el registro a cada clase **abre 6 días antes, el miércoles a las 00:00 (CDMX)**. Lo valida `id_registrar` (error `aun_no_abre`, aplica a landing y agente); la página de una clase que aún no abre muestra "El registro abre el miércoles …" en lugar del formulario, y el agente ofrece la clase abierta.
+El registro a cada clase está **abierto desde que se publica** (martes, hasta 60 días antes) y se cierra al terminar la clase. Lo valida `id_registrar` (error `fecha`); cambio del 26-dic-2026 en `supabase/sql/2026-12-26-registro-abierto.sql`.
 
 ## Cómo se agrega una clase
 Archivo `src/content/clases/AAAA-MM-DD-slug.md`, con la plantilla `docs/plantilla-clase.md` (desde el 5-ene-2027 el build se detiene si falta una sección). **Mantener siempre 2 clases futuras cargadas**; si no, `/clase-en-vivo` muestra una clase pasada. Después: push + Deploy.

@@ -96,9 +96,9 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
               <RegisterForm clase={clase.slug} fecha={d.fecha} titulo={d.titulo} />
             </div>
             <div class="cerrado" hidden>
-              <h2>El registro abre pronto</h2>
-              <p class="muted small">Abre el <b data-abre></b> a las 00:00 (CDMX).<span data-antes> Mientras, te esperamos en la clase de esta semana.</span></p>
-              <a class="btn btn--red full" href="/clase-en-vivo" data-antes>Ver la clase de esta semana</a>
+              <h2>Esta clase ya pasó</h2>
+              <p class="muted small">Cada {CLASE.dia} hay clase en vivo y gratis. Reserva tu lugar en la siguiente.</p>
+              <a class="btn btn--red full" href="/clase-en-vivo">Reservar la próxima clase</a>
             </div>
             <div class="tz">
               <p>La hora en tu país: <b data-inicio={clase.start.toISOString()}>{l.hora}</b></p>
@@ -132,30 +132,17 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
 </section>
 
 <script>
-  import { DIA } from '../data/site';
-  import { nextClass } from '../lib/clase';
-  // El registro a una clase abre 6 días antes a las 00:00 (CDMX): antes, se muestra cuándo abre (el servidor también lo valida).
+  // El registro está abierto desde que la clase se publica y se cierra cuando la clase termina.
   const caja = document.querySelector<HTMLElement>('#reservar[data-fecha]');
   if (caja) {
     const fecha = caja.dataset.fecha!;
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
-    const abre = new Date(fecha + 'T12:00:00Z'); abre.setUTCDate(abre.getUTCDate() - 6);
-    const cerrar = (titulo?: string, texto?: string) => {
-      caja.querySelector<HTMLElement>('.abierto')!.hidden = true;
-      const c = caja.querySelector<HTMLElement>('.cerrado')!;
-      c.hidden = false;
-      if (titulo) { c.querySelector('h2')!.textContent = titulo; c.querySelector('p')!.textContent = texto!; }
-      document.querySelector('.stick')?.remove();
-    };
     // La página se genera al publicar: si la clase ya terminó (desde las 9 pm CDMX del día de la clase), ya no se registra.
     const horaCdmx = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', hour: 'numeric', hour12: false }));
     if (fecha < hoy || (fecha === hoy && horaCdmx >= 21)) {
-      cerrar('Esta clase ya pasó', `Cada ${DIA} hay clase en vivo y gratis. Reserva tu lugar en la de esta semana.`);
-    } else if (abre.toISOString().slice(0, 10) > hoy) {
-      caja.querySelector<HTMLElement>('[data-abre]')!.textContent = abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-      // Si esta ya es la próxima clase (semana sin clase), no hay otra a la cual invitar.
-      if (nextClass().key === fecha) caja.querySelectorAll('[data-antes]').forEach((x) => x.remove());
-      cerrar();
+      caja.querySelector<HTMLElement>('.abierto')!.hidden = true;
+      caja.querySelector<HTMLElement>('.cerrado')!.hidden = false;
+      document.querySelector('.stick')?.remove();
     }
   }
   // La hora de la clase en la zona horaria de quien visita la página (con el día, si allá ya es otro).

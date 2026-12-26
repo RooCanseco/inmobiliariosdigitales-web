@@ -188,7 +188,6 @@ async function ejecutar(nombre: string, input: any, ctx: { whatsapp: string; ctw
     })}) as r`;
     const r = fila.r as { ok: boolean; token?: string; error?: string; ya_registrado?: boolean; calificado?: boolean };
     if (!r.ok) return { ok: false, error: r.error === 'correo' ? 'El correo no es válido; pídelo de nuevo.'
-      : r.error === 'aun_no_abre' ? 'El registro a esa clase todavía no abre (abre 6 días antes de la clase). Registra a la persona en la clase con registro abierto.'
       : `No se pudo registrar (${r.error}).` };
     // Quien se registra por WhatsApp ya está en WhatsApp: cuenta como confirmado.
     await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo)
@@ -286,13 +285,6 @@ async function indicaciones() {
     : '';
 }
 
-// El registro a una clase abre 6 días antes a las 00:00 (CDMX); lo valida también id_registrar.
-function registroAbierto(fecha: string) {
-  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
-  const abre = new Date(fecha + 'T12:00:00Z'); abre.setUTCDate(abre.getUTCDate() - 6);
-  return abre.toISOString().slice(0, 10) <= hoy ? 'abierto' : `abre el ${abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
-}
-
 // Contexto de cada turno, en dos partes:
 // - `sistema` (mensaje de sistema): fecha, registro de la persona e indicaciones del equipo. Es lo que no se debe poder
 //   suplantar escribiendo en el chat.
@@ -331,8 +323,8 @@ Nombre de perfil de WhatsApp: ${nombrePerfil ?? 'desconocido'} (puede no ser su 
 ${registrada}${await indicaciones()}`,
     clases: `${MARCA_CLASES}
 ${data.horario}. ${data.plataforma}; el enlace se manda al registrarse.
-${JSON.stringify((data.clases as any[]).filter(vigente).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url, registro: registroAbierto(fecha) })), null, 1)}
-Solo se registra en la clase con "registro": "abierto" (la de esta semana). Si preguntan por otra, cuéntales de qué trata y que su registro abre el día indicado en "registro".`,
+${JSON.stringify((data.clases as any[]).filter(vigente).map(({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url }) => ({ fecha, fechaTexto, titulo, resumen, aprenderas, paraQuien, serie, url })), null, 1)}
+Todas las clases de la lista tienen el registro abierto. Si la persona no pide una fecha, regístrala en la más próxima.`,
   };
 }
 
