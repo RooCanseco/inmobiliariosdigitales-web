@@ -10,11 +10,12 @@ interface Props {
   noindex?: boolean;
   schema?: Record<string, unknown>[];
   bare?: boolean; // sin navegación (páginas de registro)
+  registro?: boolean; // página de registro de una clase: sin menú y el botón baja al formulario
   canonicalPath?: string;
   evento?: boolean; // agrega el evento de la próxima clase (solo en el inicio; cada clase trae el suyo)
   claseFecha?: string; // fecha de la clase que muestra la página (para que /clase-en-vivo lleve a la vigente)
 }
-const { title, description = SITE.description, noindex = false, schema = [], bare = false, canonicalPath, evento = false, claseFecha } = Astro.props;
+const { title, description = SITE.description, noindex = false, schema = [], registro = false, bare = registro, canonicalPath, evento = false, claseFecha } = Astro.props;
 const fullTitle = title ? (title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title) : SITE.title;
 const cleanPath = Astro.url.pathname.replace(/\/index\.html$|\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(canonicalPath ?? cleanPath, SITE.url).href;
@@ -119,7 +120,7 @@ const graph = [
           </nav>
         )}
         <div class="hdr__acts">
-          <a href="/clase-en-vivo" class="btn btn--red hdr__cta" data-c-link aria-label="Clase gratis">Clase<span class="hdr__cta-x"> gratis</span></a>
+          <a href={registro ? '#reservar' : '/clase-en-vivo'} class="btn btn--red hdr__cta" data-c-link={registro ? undefined : ''} aria-label="Clase gratis">Clase<span class="hdr__cta-x"> gratis</span></a>
           {!bare && (
             <details class="mnu">
               <summary aria-label="Menú"><span></span><span></span><span></span></summary>

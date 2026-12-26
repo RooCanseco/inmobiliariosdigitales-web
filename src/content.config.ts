@@ -22,6 +22,13 @@ const clases = defineCollection({
     youtubeId: z.string().optional(), // grabación (después de la clase)
     // Escenas "¿Te suena?" propias de la clase; si no hay, se usan las generales (ESCENAS en data/site.ts).
     escenas: z.array(z.object({ tag: z.string(), d: z.string() })).optional(),
+    // Textos propios de la página de registro. No cambian el inicio, las tarjetas, los correos ni el agente (usan resumen y aprenderas).
+    registro: z.object({
+      resumen: z.string().optional(),
+      aprenderas: z.array(z.string()).optional(),
+      siVas: z.array(z.string()).optional(),
+      caso: z.object({ pasos: z.array(z.object({ n: z.string(), t: z.string() })), nota: z.string() }).optional(),
+    }).default({}),
     materiales: z.array(z.object({ t: z.string(), url: z.string() })).default([]),
     borrador: z.boolean().default(false),
   }),

@@ -6,7 +6,7 @@ import ClassCard from './ClassCard.astro';
 import RegisterForm from './RegisterForm.astro';
 import ClassPain from './ClassPain.astro';
 import ClassVs from './ClassVs.astro';
-import { CLASE } from '../data/site';
+import { CLASE, SITE, TRAYECTORIA } from '../data/site';
 import { labels, horasHTML } from '../lib/clase';
 import type { Clase } from '../lib/clases';
 
@@ -14,23 +14,42 @@ interface Props { clase: Clase; siguiente: Clase | null; similares: Clase[] }
 const { clase, siguiente, similares } = Astro.props;
 const { Content } = await render(clase);
 const d = clase.data;
+const r = clase.pasada ? {} as typeof d.registro : d.registro; // textos de registro: solo antes de la clase
+const tray = !clase.pasada && d.ponente.nombre === SITE.host.name ? TRAYECTORIA : null;
 const l = labels(clase.start);
 const mes = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, month: 'short' }).format(clase.start).replace('.', '').toUpperCase();
 const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'numeric' }).format(clase.start);
 ---
-<section class="cl">
+<section class:list={["cl", !clase.pasada && "cl--reg"]}>
   <div class="wrap">
-    <nav class="cl__crumb" aria-label="Ruta"><a href="/clases">Clases</a> <span>›</span> <span>{d.tema}</span></nav>
+    {clase.pasada && <nav class="cl__crumb" aria-label="Ruta"><a href="/clases">Clases</a> <span>›</span> <span>{d.tema}</span></nav>}
     <div class="cl__grid">
       <div class="cl__main">
-        <ClassCover titulo={d.titulo} tema={d.tema} fecha={`${l.fecha} · ${l.hora} (CDMX)`} ponente={d.ponente} />
-
+        {clase.pasada && <ClassCover titulo={d.titulo} tema={d.tema} fecha={`${l.fecha} · ${l.hora} (CDMX)`} ponente={d.ponente} />}
 
         <div class="cl__head">
-          <div class="cl__chips"><span class="chip chip--red">{clase.pasada ? 'Clase pasada' : 'Clase en vivo · Gratis'}</span>{d.serie && <span class="chip chip--navy">{d.serie.nombre}</span>}<span class="chip">{d.tema}</span><span class="chip">{d.nivel}</span></div>
+          <div class="cl__chips"><span class="chip chip--red">{clase.pasada ? 'Clase pasada' : 'Clase en vivo · Gratis'}</span>{d.serie && <span class="chip chip--navy">{d.serie.nombre}</span>}<span class="chip chip--x">{d.tema}</span><span class="chip chip--x">{d.nivel}</span></div>
           <h1>{d.titulo}</h1>
-          <p class="lead">{d.resumen}</p>
+          <p class="lead">{r.resumen ?? d.resumen}</p>
         </div>
+
+        {r.caso && (
+          <div class="cl__block">
+            <h2>Un caso real</h2>
+            <ol class="caso">{r.caso.pasos.map((p) => <li><b>{p.n}</b><span>{p.t}</span></li>)}</ol>
+            <p class="muted small">{r.caso.nota}</p>
+          </div>
+        )}
+
+        {tray && (
+          <div class="cl__block">
+            <div class="who">
+              {d.ponente.foto && <img src={d.ponente.foto} alt={d.ponente.nombre} width="72" height="72" />}
+              <div><small>Ponente</small><b>{d.ponente.nombre}</b><span>{tray.cargo}</span></div>
+            </div>
+            <ul class="tray">{tray.datos.map((x) => <li><b>{x.n}</b><span>{x.t}</span></li>)}</ul>
+          </div>
+        )}
 
         {!clase.pasada && <div class="cl__block"><ClassPain escenas={d.escenas} /></div>}
 
@@ -41,10 +60,10 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
 
         <div class="cl__block">
           <h2>Qué vas a aprender</h2>
-          <ul class="learn">{d.aprenderas.map((a) => <li>{a}</li>)}</ul>
+          <ul class="learn">{(r.aprenderas ?? d.aprenderas).map((a) => <li>{a}</li>)}</ul>
         </div>
 
-        {!clase.pasada && <div class="cl__block"><ClassVs /></div>}
+        {!clase.pasada && <div class="cl__block"><ClassVs siVas={r.siVas} /></div>}
 
         <div class="cl__block">
           <h2>Para quién es</h2>
@@ -58,10 +77,10 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           </div>
         )}
 
-        <div class="cl__block who">
+        {!tray && <div class="cl__block who">
           {d.ponente.foto && <img src={d.ponente.foto} alt={d.ponente.nombre} width="72" height="72" />}
           <div><small>Ponente</small><b>{d.ponente.nombre}</b><span>{d.ponente.cargo}</span></div>
-        </div>
+        </div>}
       </div>
 
       <aside class="cl__side">
@@ -81,7 +100,10 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
               <p class="muted small">Abre el <b data-abre></b> a las 00:00 (CDMX).<span data-antes> Mientras, te esperamos en la clase de esta semana.</span></p>
               <a class="btn btn--red full" href="/clase-en-vivo" data-antes>Ver la clase de esta semana</a>
             </div>
-            <div class="tz"><p>La hora en tu país</p><ul class="horas" set:html={horasHTML(l.paises)} /></div>
+            <div class="tz">
+              <p>La hora en tu país: <b data-inicio={clase.start.toISOString()}>{l.hora}</b></p>
+              <details><summary>Ver otros países</summary><ul class="horas" set:html={horasHTML(l.paises)} /></details>
+            </div>
           </div>
         ) : (
           <div class="box claro">
@@ -136,6 +158,14 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
       cerrar();
     }
   }
+  // La hora de la clase en la zona horaria de quien visita la página (con el día, si allá ya es otro).
+  const local = document.querySelector<HTMLElement>('[data-inicio]');
+  if (local) {
+    const inicio = new Date(local.dataset.inicio!);
+    const dia = (timeZone?: string) => inicio.toLocaleDateString('en-CA', { timeZone });
+    const h = inicio.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
+    local.textContent = h + (dia() === dia('America/Mexico_City') ? '' : ` (${inicio.toLocaleDateString('es-MX', { weekday: 'long' })})`);
+  }
   // Botón fijo en celular: aparece al bajar y se oculta cuando el formulario está a la vista.
   const stick = document.querySelector<HTMLElement>('.stick');
   const box = document.getElementById('reservar');
@@ -161,6 +191,16 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
     #reservar { scroll-margin-top: 80px; }
   }
   .cl { padding-block: clamp(20px, 3vw, 36px) clamp(56px, 8vw, 96px); }
+  .cl--reg { margin-top: -78px; padding-top: calc(78px + clamp(28px, 4vw, 56px)); background: radial-gradient(1100px 520px at 88% -8%, rgba(228,41,57,.32), transparent 62%), radial-gradient(900px 520px at -10% 260px, rgba(38,120,170,.26), transparent 60%); }
+  .cl--reg #reservar { scroll-margin-top: 96px; }
+  .caso, .tray { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .caso { grid-template-columns: repeat(4, 1fr); }
+  .tray { grid-template-columns: 1fr 1fr; margin-top: 6px; }
+  .caso li, .tray li { display: grid; gap: 6px; align-content: start; border-top: 1px solid var(--line); padding-top: 14px; }
+  .caso b { font-size: clamp(38px, 4.4vw, 60px); font-weight: 500; letter-spacing: -.045em; line-height: 1; }
+  .caso li:last-child b { color: var(--acento); }
+  .tray li b { font-size: 26px; font-weight: 500; letter-spacing: -.035em; line-height: 1.1; }
+  .caso span, .tray span { font-size: 15px; line-height: 1.35; color: var(--muted); }
   .cl__crumb { font-size: 14px; color: var(--muted); margin-bottom: 18px; display: flex; gap: 8px; }
   .cl__crumb a { padding-block: 6px; }
   .cl__crumb a { font-weight: 600; color: var(--fuerte); }
@@ -202,6 +242,8 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
   .cal small { display: block; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 0; }
   .cal b { display: block; font-size: 22px; padding: 4px 0; }
   .tz p { font-size: 13px; font-weight: 700; color: var(--fuerte); }
+  .tz p b { font-weight: 800; }
+  .tz summary { cursor: pointer; font-size: 14px; color: var(--muted); padding-block: 8px; }
   .tz ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
   .tz li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
   .full { width: 100%; }
@@ -209,7 +251,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
   .more h2 { font-size: clamp(34px, 4.4vw, 60px); }
   .more__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   @media (max-width: 980px) {
-    .cl__grid { display: flex; flex-direction: column; gap: 24px; }
+    .cl__grid { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
     .cl__main { display: contents; }
     .cl__main > * { order: 3; }
     .cl__main > :first-child { order: 0; }
@@ -223,5 +265,9 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
     .more__grid > * { scroll-snap-align: start; }
     .box { padding: 20px; }
     .cl__block { border-radius: 22px; }
+    .cl--reg .chip--x { display: none; }
+    .cl--reg h1 { font-size: 33px; }
+    .cl--reg .lead { font-size: 17px; }
+    .caso { grid-template-columns: 1fr 1fr; }
   }
 </style>

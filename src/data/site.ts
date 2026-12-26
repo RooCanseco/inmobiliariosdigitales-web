@@ -127,6 +127,15 @@ export const ESCENAS = [
   { tag: '"Son leads basura"', d: 'Los asesores culpan a los prospectos, marketing culpa a los asesores y nadie mide en qué paso se pierden.' },
 ];
 
+// Trayectoria del ponente en la página de registro (los mismos datos del inicio).
+export const TRAYECTORIA = {
+  cargo: 'Especialista en marketing inmobiliario e IA desde 2016.',
+  datos: [
+    { n: 'Top 3', t: 'en ventas de Mérida, dos años seguidos (Softec)' },
+    { n: '9 de 10', t: 'casas de ~US$1 M vendidas desde preventa, en 13 meses' },
+  ],
+};
+
 // "Si no vas / Si vas", en la página de registro de la clase.
 export const SI_NO_VAS = [
   'Sigues pagando por leads sin saber en qué paso se pierden.',

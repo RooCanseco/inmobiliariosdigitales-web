@@ -12,7 +12,7 @@ const n = nextClass();
 const l = labels(n.start, n.today, n.tomorrow);
 ---
 {clase ? (
-<Base title={clase.data.titulo} description={clase.data.resumen} canonicalPath={`/clases/${clase.slug}`} claseFecha={clase.data.fecha}>
+<Base title={clase.data.titulo} description={clase.data.resumen} canonicalPath={`/clases/${clase.slug}`} claseFecha={clase.data.fecha} registro={!clase.pasada}>
   <ClassLanding clase={clase} siguiente={siguiente} similares={similares} />
 </Base>
 ) : (

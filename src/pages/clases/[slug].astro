@@ -40,6 +40,6 @@ const schema = [
   ...(d.youtubeId ? [{ '@type': 'VideoObject', name: d.titulo, description: d.resumen, thumbnailUrl: `https://i.ytimg.com/vi/${d.youtubeId}/hqdefault.jpg`, uploadDate: clase.start.toISOString(), embedUrl: `https://www.youtube-nocookie.com/embed/${d.youtubeId}` }] : []),
 ];
 ---
-<Base title={d.titulo} description={d.resumen} schema={schema}>
+<Base title={d.titulo} description={d.resumen} schema={schema} registro={!clase.pasada}>
   <ClassLanding clase={clase} siguiente={siguiente} similares={similares} />
 </Base>
