@@ -67,7 +67,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
 
         <div class="cl__block">
           <h2>Para quién es</h2>
-          <p class="muted">{d.paraQuien}</p>
+          {r.paraQuien ? <ul class="quien">{r.paraQuien.map((x) => <li><b>{x.t}</b> {x.d}</li>)}</ul> : <p class="muted">{d.paraQuien}</p>}
         </div>
 
         {d.materiales.length > 0 && (
@@ -196,7 +196,15 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
   .cl--reg .prose :global(p), .cl--reg .cl__block > .muted:not(.small) { font-size: 18px; line-height: 1.6; color: var(--fuerte); margin: 0; }
   .cl--reg .prose :global(h3) { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; margin: 26px 0 8px; }
   .cl--reg .prose :global(h3:first-child) { margin-top: 0; }
-  .cl--reg .prose :global(p + p) { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink); font-weight: 500; }
+  .cl--reg .prose :global(:is(p, ol) + p) { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink); font-weight: 500; }
+  .cl--reg .prose :global(ol) { list-style: none; counter-reset: paso; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+  .cl--reg .prose :global(ol li) { counter-increment: paso; position: relative; padding-left: 44px; font-size: 18px; line-height: 1.5; color: var(--fuerte); }
+  .cl--reg .prose :global(ol li::before) { content: counter(paso); position: absolute; left: 0; top: -1px; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 600; line-height: 1; }
+  .cl--reg .prose :global(ol strong) { color: var(--ink); font-weight: 600; }
+  .quien { list-style: none; margin: 0; padding: 0; }
+  .quien li { font-size: 18px; line-height: 1.5; color: var(--fuerte); padding-block: 16px; border-top: 1px solid var(--line); }
+  .quien li:last-child { padding-bottom: 0; }
+  .quien b { color: var(--ink); font-weight: 600; }
   .cl--reg .learn { gap: 0; }
   .cl--reg .learn li { font-size: 18px; line-height: 1.45; padding-block: 16px; border-top: 1px solid var(--line); }
   .cl--reg .learn li:last-child { padding-bottom: 0; }

@@ -24,15 +24,19 @@ registro:
     - 'Qué hacer antes y después de la cita para que no todo termine en "lo voy a pensar"'
   teSuena: 'Casi nunca faltan leads. Se pierden en el camino.'
   siNoVas:
-    - 'Sigues pagando por leads sin saber en qué paso se pierden.'
-    - 'El prospecto de las 11 de la noche se lo queda quien contesta primero.'
-    - 'La IA se queda en algo que ves en redes, no en tu operación.'
-    - 'Sigues preguntándote cómo le hacen los que sí venden con IA.'
+    - 'Sigues pagando por mensajes que no compran.'
+    - 'Tu anuncio se sigue pareciendo a los demás.'
+    - 'El que escribe a las 11 de la noche le compra a otro.'
+    - 'Sigues oyendo "lo voy a pensar" sin saber qué hacer.'
   siVas:
     - 'Ves un caso real, con números, del anuncio a la venta.'
     - 'Identificas en cuál de los 4 pasos se te van las ventas.'
     - 'Sabes qué dejarle a la IA y qué no.'
     - 'Haces tus preguntas en vivo.'
+  paraQuien:
+    - { t: 'Asesores y brokers', d: 'que quieren vender más sin contestar todo el día.' }
+    - { t: 'Inmobiliarias', d: 'que quieren que su equipo siga un mismo proceso.' }
+    - { t: 'Desarrolladores', d: 'que quieren saber qué anuncio les trae ventas.' }
   caso:
     pasos:
       - { n: '81', t: 'prospectos atendidos por la IA' }
@@ -44,10 +48,13 @@ registro:
 
 ### El problema
 
-Casi siempre se arregla una sola parte: otro anuncio, otra herramienta, otro asesor. Pero si atraes a la persona equivocada, tardas en contestar o llegas a la cita sin saber qué busca, la venta se cae igual.
+Cambias el anuncio, la herramienta o el asesor, y sigues sin vender. Es que arreglas una parte y la venta se cae en otra.
 
-### La clase
+### Los 4 pasos que vamos a ver
 
-Vamos a recorrer los 4 pasos en orden: estrategia, atracción, seguimiento y cierre. En cada uno vas a ver qué tiene que pasar, un ejemplo de cómo ayuda la IA y qué le toca a una persona.
+1. **Estrategia:** a quién le vendes y qué le dices.
+2. **Atracción:** el anuncio y la página que lo traen.
+3. **Seguimiento:** qué contesta la IA y cuándo entra tu asesor.
+4. **Cierre:** cómo preparar la cita y qué hacer después.
 
-Al final abrimos preguntas en vivo: trae tus dudas sobre lo que vendes.
+Al final, preguntas en vivo. Trae las tuyas.

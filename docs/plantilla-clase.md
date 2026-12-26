@@ -57,6 +57,10 @@ registro: # solo para la página de registro
     - '[Lo que ve o se lleva 2]'
     - '[Lo que ve o se lleva 3]'
     - 'Haces tus preguntas en vivo.'
+  paraQuien:
+    - { t: '[Perfil]', d: 'que quieren [resultado].' }
+    - { t: '[Perfil]', d: 'que quieren [resultado].' }
+    - { t: '[Perfil]', d: 'que quieren [resultado].' }
   caso: # solo datos reales y confirmados
     pasos:
       - { n: '[número]', t: '[qué es]' }
@@ -68,11 +72,18 @@ registro: # solo para la página de registro
 
 ### El problema
 
-[Qué se hace mal hoy y qué provoca.]
+[Dos frases cortas: qué hace hoy la persona y por qué no le funciona.]
 
-### La clase
+### Los [N] pasos que vamos a ver
 
-[Qué se va a recorrer y en qué orden.]
+1. **[Paso]:** [qué ve, en una línea].
+2. **[Paso]:** [qué ve, en una línea].
+3. **[Paso]:** [qué ve, en una línea].
+4. **[Paso]:** [qué ve, en una línea].
 
-Al final abrimos preguntas en vivo: [invitación].
+Al final, preguntas en vivo. Trae las tuyas.
 ```
+
+## Lectura
+
+Frases cortas, una idea por renglón y listas en lugar de párrafos largos.

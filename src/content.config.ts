@@ -29,6 +29,7 @@ const clases = defineCollection({
       teSuena: z.string().optional(), // frase debajo de "¿Te suena?"
       siNoVas: z.array(z.string()).optional(),
       siVas: z.array(z.string()).optional(),
+      paraQuien: z.array(z.object({ t: z.string(), d: z.string() })).optional(),
       caso: z.object({ pasos: z.array(z.object({ n: z.string(), t: z.string() })), nota: z.string() }).optional(),
     }).default({}),
     materiales: z.array(z.object({ t: z.string(), url: z.string() })).default([]),
@@ -45,6 +46,7 @@ const clases = defineCollection({
     if (!r.teSuena) falta(['registro', 'teSuena'], 'la frase de "¿Te suena?"');
     if (r.siNoVas?.length !== 4) falta(['registro', 'siNoVas'], '4 puntos de "Si no vas"');
     if (r.siVas?.length !== 4) falta(['registro', 'siVas'], '4 puntos de "Si vas"');
+    if (!r.paraQuien?.length) falta(['registro', 'paraQuien'], 'la lista de "Para quién es"');
     if (r.caso?.pasos.length !== 4) falta(['registro', 'caso'], 'el caso real con 4 números y su nota');
   }),
 });
