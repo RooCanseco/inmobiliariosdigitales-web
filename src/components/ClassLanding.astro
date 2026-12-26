@@ -78,8 +78,8 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
             </div>
             <div class="cerrado" hidden>
               <h2>El registro abre pronto</h2>
-              <p class="muted small">Abre el <b data-abre></b> a las 00:00 (CDMX). Mientras, te esperamos en la clase de esta semana.</p>
-              <a class="btn btn--red full" href="/clase-en-vivo">Ver la clase de esta semana</a>
+              <p class="muted small">Abre el <b data-abre></b> a las 00:00 (CDMX).<span data-antes> Mientras, te esperamos en la clase de esta semana.</span></p>
+              <a class="btn btn--red full" href="/clase-en-vivo" data-antes>Ver la clase de esta semana</a>
             </div>
             <div class="tz"><p>La hora en tu país</p><ul class="horas" set:html={horasHTML(l.paises)} /></div>
           </div>
@@ -111,6 +111,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
 
 <script>
   import { DIA } from '../data/site';
+  import { nextClass } from '../lib/clase';
   // El registro a una clase abre 6 días antes a las 00:00 (CDMX): antes, se muestra cuándo abre (el servidor también lo valida).
   const caja = document.querySelector<HTMLElement>('#reservar[data-fecha]');
   if (caja) {
@@ -130,6 +131,8 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
       cerrar('Esta clase ya pasó', `Cada ${DIA} hay clase en vivo y gratis. Reserva tu lugar en la de esta semana.`);
     } else if (abre.toISOString().slice(0, 10) > hoy) {
       caja.querySelector<HTMLElement>('[data-abre]')!.textContent = abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+      // Si esta ya es la próxima clase (semana sin clase), no hay otra a la cual invitar.
+      if (nextClass().key === fecha) caja.querySelectorAll('[data-antes]').forEach((x) => x.remove());
       cerrar();
     }
   }
