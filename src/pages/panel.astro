@@ -650,6 +650,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
     // Compra de la comunidad: se marca a mano al recibir el pago. Manda la bienvenida y detiene el seguimiento de venta.
     const PLANES: Record<string, string> = { anual_clase_bonos: 'Anual US$299 con bonos', anual_clase: 'Anual US$299', anual: 'Anual US$499', mensual: 'Mensual US$49' };
     function comunidadDe(x: any) {
+      if (!x.contacto_id) return '<span class="muted">—</span>'; // la función id-panel publicada aún no manda la persona
       const id = esc(String(x.contacto_id ?? '')), f = esc(String(x.fecha).slice(0, 10));
       if (x.miembro_plan) return `<span class="tag ok">Miembro · ${x.miembro_plan === 'mensual' ? 'mensual' : 'anual'}${x.miembro_bonos ? ' + bonos' : ''}</span><div><button class="btn btn--ghost sm" data-baja="${id}" data-nombre="${esc(x.nombre)}">Dar de baja</button></div>`;
       return `${x.abrio_oferta ? '<span class="tag">Abrió la oferta</span>' : ''}<select data-compra="${id}" data-fecha="${f}" data-nombre="${esc(x.nombre)}" aria-label="Marcar compra de ${esc(x.nombre)}"><option value="">Marcar compra…</option>${Object.entries(PLANES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>`;
