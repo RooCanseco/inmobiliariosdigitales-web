@@ -59,7 +59,8 @@ export function labels(start: Date, today = false, tomorrow = false) {
   }
   // De la hora más temprana a la más tardía (EE. UU. Pacífico primero, Chile y Argentina al final).
   const paises = grupos.sort((a, b) => a.orden - b.orden).map(({ hora, paises }) => ({ hora, paises }));
-  return { dia, fecha, fechaLarga, hora: hora(tz), paises };
+  const parte = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-MX', { timeZone: tz, ...o }).format(start).replace('.', '');
+  return { dia, fecha, fechaLarga, hora: hora(tz), paises, num: parte({ day: 'numeric' }), mes: parte({ month: 'short' }) };
 }
 
 // Enlaces para agregar al calendario.

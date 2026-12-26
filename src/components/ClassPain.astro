@@ -13,11 +13,11 @@ const lista = Astro.props.escenas?.length ? Astro.props.escenas : ESCENAS;
   <p class="pain__end">En esta clase vemos dónde pasa en tu caso y qué hacer al día siguiente.</p>
 </div>
 <style>
-  .pain h2 { font-size: 22px; letter-spacing: -0.02em; }
+  .pain h2 { font-size: clamp(30px, 3.4vw, 44px); }
   .pain__sub { font-size: 17px; font-weight: 600; margin-top: 6px; }
   .pain__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
-  .pain__c { background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 20px; display: grid; gap: 10px; align-content: start; }
-  .pain__tag { justify-self: start; font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--red); background: var(--red-soft); padding: 6px 10px; border-radius: 8px; }
+  .pain__c { background: rgba(190,220,240,.05); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 20px; display: grid; gap: 10px; align-content: start; }
+  .pain__tag { justify-self: start; font-weight: 500; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; color: var(--acento); }
   .pain__c p { font-size: 15px; line-height: 1.45; color: var(--ink); }
   .pain__end { margin-top: 16px; font-weight: 600; }
   @media (max-width: 560px) { .pain__grid { grid-template-columns: 1fr; } }

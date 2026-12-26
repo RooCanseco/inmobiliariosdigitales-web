@@ -7,7 +7,7 @@ import Base from '../layouts/Base.astro';
   <section class="ag">
     <div class="wrap ag__card">
       <span class="pill"><span class="dot"></span>Clase en vivo · Gratis</span>
-      <h1>Agrega la clase a tu calendario</h1>
+      <h1>Agrega la clase <span class="t2">a tu calendario</span></h1>
       <p class="ag__titulo" id="ag-titulo"></p>
       <p class="lead" id="ag-fecha"></p>
       <div class="ag__btns">
@@ -41,10 +41,10 @@ import Base from '../layouts/Base.astro';
 </script>
 
 <style>
-  .ag { padding-block: clamp(36px, 7vw, 90px); background: radial-gradient(900px 460px at 90% -10%, var(--red-soft), transparent 60%); min-height: 70vh; }
-  .ag__card { max-width: 640px; display: grid; gap: 16px; justify-items: start; }
-  h1 { font-size: clamp(32px, 5vw, 52px); letter-spacing: -0.04em; line-height: 1.05; }
-  .ag__titulo { font-size: 20px; font-weight: 700; color: var(--navy); }
+  .ag { margin-top: -78px; padding: calc(78px + clamp(36px, 7vw, 90px)) 0 clamp(36px, 7vw, 90px); background: radial-gradient(900px 460px at 90% -10%, rgba(228,41,57,.4), transparent 60%); min-height: 70vh; }
+  .ag__card { max-width: 820px; display: grid; gap: 16px; justify-items: start; }
+  h1 { font-size: clamp(38px, 6vw, 76px); letter-spacing: -0.04em; line-height: 1.05; }
+  .ag__titulo { font-size: 20px; font-weight: 700; color: var(--fuerte); }
   .ag__btns { display: flex; flex-wrap: wrap; gap: 10px; }
   .small { font-size: 14px; } .muted { color: var(--muted); }
 </style>

@@ -10,22 +10,22 @@ import { SI_NO_VAS, SI_VAS } from '../data/site';
   <div class="vs__c vs__c--si">
     <span class="vs__h">Si vas</span>
     <ul>{SI_VAS.map((t) => <li><i aria-hidden="true">✓</i>{t}</li>)}</ul>
-    <a href="#reservar" class="btn btn--red">Reserva tu lugar gratis</a>
+    <a href="#reservar" class="btn btn--blanco">Reserva tu lugar gratis</a>
   </div>
 </div>
 <style>
   .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .vs__c { border-radius: var(--r-sm); padding: 24px; display: grid; gap: 16px; align-content: start; }
-  .vs__c--no { background: #fff; border: 1px solid var(--line); }
-  .vs__c--si { background: var(--navy); color: #fff; }
-  .vs__h { font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .vs__c--si .vs__h { color: #ff8b95; }
+  .vs__c--no { background: var(--card); border: 1px solid var(--line); }
+  .vs__c--si { background: var(--red); color: #fff; }
+  .vs__h { font-weight: 500; font-size: 30px; letter-spacing: -.035em; line-height: 1.1; color: var(--muted); }
+  .vs__c--si .vs__h { color: #fff; }
   .vs ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
   .vs li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; font-size: 15px; line-height: 1.45; }
   .vs i { font-style: normal; font-weight: 800; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; }
-  .vs__c--no i { background: var(--bg); color: var(--muted); }
+  .vs__c--no i { background: rgba(190,220,240,.1); color: var(--muted); }
   .vs__c--no li { color: var(--muted); }
-  .vs__c--si i { background: var(--red); color: #fff; }
+  .vs__c--si i { background: #fff; color: var(--red); }
   .vs__c--si .btn { justify-self: start; }
   @media (max-width: 700px) { .vs { grid-template-columns: 1fr; } .vs__c--si .btn { justify-self: stretch; } }
 </style>

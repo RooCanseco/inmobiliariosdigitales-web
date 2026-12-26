@@ -1,4 +1,5 @@
 @import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/inter-tight';
 
 :root {
   --bg: #f3f5f8;
@@ -6,6 +7,8 @@
   --ink: #0f2233;
   --navy: #0b3550;
   --navy-2: #134767;
+  --fuerte: #0b3550; /* texto y enlaces con peso */
+  --acento: #e42939; /* rojo como texto */
   --muted: #5b6b7a;
   --line: rgba(15, 34, 51, 0.09);
   --red: #e42939;
@@ -76,3 +79,35 @@ p { margin: 0; }
 .hp { position: absolute; left: -9999px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- Diseño público (oscuro). Base.astro pone .pub en <body>; el panel no lo usa y se queda claro.
+   .claro es una isla blanca dentro del oscuro: formulario de registro, tarjeta de la clase y plan anual. */
+html:has(> .pub) { background: #06131d; }
+.pub {
+  color-scheme: dark;
+  --bg: #06131d; --bg2: #0a1e2c; --card: #0e2738; --ink: #f4f8fb; --navy: #0b3550; --navy-2: #134767; --fuerte: #dbe6ed; --acento: #ff5563;
+  --muted: #a9bdcb; --soft: #86a0b1; --line: rgba(190, 220, 240, .14); --red-2: #f13a4a; --red-soft: rgba(228, 41, 57, .18); --sky: #123246; --sun: #0e2738;
+  --font: 'Inter Tight Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; --max: 1280px; --r: 26px;
+  --shadow: 0 20px 50px rgba(0, 0, 0, .25);
+}
+.claro {
+  color-scheme: light; background: #fff; color: var(--ink);
+  --bg: #f0f4f7; --card: #fff; --ink: #0a2333; --navy: #0b3550; --fuerte: #0b3550; --acento: #d01f30; --muted: #4c6171; --soft: #647a89;
+  --line: rgba(15, 34, 51, .12); --red-soft: #fde8ea; --sky: #e4eef6;
+}
+.pub h1, .pub h2, .pub h3 { font-weight: 500; letter-spacing: -.04em; text-wrap: balance; }
+.pub .h2 { font-size: clamp(36px, 5.2vw, 72px); line-height: 1.02; }
+.t2 { color: var(--soft); }
+.t2--b { display: block; }
+.pub p { text-wrap: pretty; }
+.pub .eyebrow { font-size: 17px; font-weight: 500; letter-spacing: -.01em; text-transform: none; color: var(--ink); }
+.pub .eyebrow::before { content: '✦'; color: var(--acento); }
+.pub .btn { font-weight: 600; min-height: 52px; }
+.pub .btn--red { box-shadow: none; }
+.pub a.btn--red:not(.hdr__cta)::after { content: '↗'; font-weight: 500; }
+.pub .btn--ghost { background: transparent; }
+.pub .btn--navy, .pub .btn--blanco { background: #fff; color: #08202f; }
+.pub a.btn--blanco::after { content: '↗'; }
+.pub .pill { background: var(--card); font-weight: 500; }
+.pub :focus-visible { outline-color: #fff; }
+.pub .claro :focus-visible { outline-color: var(--red); }

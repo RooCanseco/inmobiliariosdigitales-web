@@ -75,15 +75,15 @@ const estado = clase.pasada ? 'Ya pasó' : atenuada ? 'Próximamente' : 'La sigu
 </script>
 <style>
   .cc[hidden] { display: none; }
-  .cc { display: grid; gap: 12px; align-content: start; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 22px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .cc { display: grid; gap: 12px; align-content: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 22px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
   .cc:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
   .cc__meta { display: flex; gap: 8px; padding-inline: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
-  .cc__meta span { background: var(--bg); padding: 4px 10px; border-radius: 999px; }
-  .cc__st--up { background: var(--red-soft) !important; color: var(--red); }
-  .cc--off { opacity: .55; filter: grayscale(.6); }
+  .cc__meta span { background: rgba(190,220,240,.1); padding: 4px 10px; border-radius: 999px; }
+  .cc__st--up { background: var(--red-soft) !important; color: var(--acento); }
+  .cc--off { opacity: .7; filter: grayscale(.6); }
   .cc--off:hover { opacity: .8; }
-  .cc--off .cc__st--up { background: var(--bg) !important; color: var(--muted); }
-  .cc h3 { font-size: 19px; letter-spacing: -0.02em; line-height: 1.2; padding-inline: 8px; }
+  .cc--off .cc__st--up { background: rgba(190,220,240,.1) !important; color: var(--muted); }
+  .cc h3 { font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; padding-inline: 8px; }
   .cc p { font-size: 14px; color: var(--muted); padding-inline: 8px; }
-  .cc__go { font-weight: 700; font-size: 14px; color: var(--navy); padding-inline: 8px; }
+  .cc__go { font-weight: 700; font-size: 14px; color: var(--fuerte); padding-inline: 8px; }
 </style>
