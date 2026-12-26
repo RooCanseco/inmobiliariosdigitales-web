@@ -109,7 +109,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           <div class="box claro">
             <h2>Esta clase ya pasó</h2>
             <p class="muted small">Cada {CLASE.dia} hay clase en vivo, gratis. Reserva tu lugar en la siguiente.</p>
-            {siguiente ? <a class="btn btn--red full" href={`/clases/${siguiente.slug}`}>Ver la próxima clase</a> : <a class="btn btn--red full" href="/clase-en-vivo">Reservar la próxima clase</a>}
+            <a class="btn btn--red full" href="/clase-en-vivo">{siguiente ? 'Ver' : 'Reservar'} la próxima clase</a>
           </div>
         )}
       </aside>

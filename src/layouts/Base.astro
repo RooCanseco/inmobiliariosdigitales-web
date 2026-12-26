@@ -13,9 +13,10 @@ interface Props {
   registro?: boolean; // página de registro de una clase: sin menú y el botón baja al formulario
   canonicalPath?: string;
   evento?: boolean; // agrega el evento de la próxima clase (solo en el inicio; cada clase trae el suyo)
-  claseFecha?: string; // fecha de la clase que muestra la página (para que /clase-en-vivo lleve a la vigente)
+  vigentes?: { slug: string; fin: number }[]; // solo /clase-en-vivo: la clase publicada y las que siguen
+  enlaceFijo?: boolean; // páginas de clase: pueden mostrarse bajo /clase-en-vivo
 }
-const { title, description = SITE.description, noindex = false, schema = [], registro = false, bare = registro, canonicalPath, evento = false, claseFecha } = Astro.props;
+const { title, description = SITE.description, noindex = false, schema = [], registro = false, bare = registro, canonicalPath, evento = false, vigentes, enlaceFijo } = Astro.props;
 const fullTitle = title ? (title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title) : SITE.title;
 const cleanPath = Astro.url.pathname.replace(/\/index\.html$|\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(canonicalPath ?? cleanPath, SITE.url).href;
@@ -69,6 +70,28 @@ const graph = [
 <html lang="es-MX">
   <head>
     <meta charset="utf-8" />
+    <!-- /clase-en-vivo es el enlace fijo. Va antes de GTM para medir una sola visita.
+         Si al terminar una clase aún no se ha publicado de nuevo, abre la siguiente y conserva /clase-en-vivo en la barra. -->
+    {vigentes && (
+      <script is:inline define:vars={{ vigentes }}>
+        (function () {
+          var ahora = Date.now(), v = vigentes.filter(function (c) { return c.fin > ahora; })[0];
+          if (!v || v.slug === vigentes[0].slug) return;
+          var q = new URLSearchParams(location.search); q.set('fija', '1');
+          location.replace('/clases/' + v.slug + '?' + q + location.hash);
+        })();
+      </script>
+    )}
+    {enlaceFijo && (
+      <script is:inline>
+        (function () {
+          var q = new URLSearchParams(location.search);
+          if (q.get('fija') !== '1') return;
+          q.delete('fija'); var s = q.toString();
+          history.replaceState(null, '', '/clase-en-vivo' + (s ? '?' + s : '') + location.hash);
+        })();
+      </script>
+    )}
     <!-- Google Tag Manager (Stape Custom Loader: carga desde load.srv.inmobiliariosdigitales.com, resistente a bloqueadores) -->
     <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src="https://load.srv.inmobiliariosdigitales.com/agydwlrccc.js?"+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','akgc=CgdeNTg6STQ1VSswKE5CD15RTUNKEwpECg0OHQ4eCBACEQodHxMNHgoXAh4JBEoaDA4%3D');</script>
     <!-- End Google Tag Manager -->
@@ -101,7 +124,7 @@ const graph = [
       </script>
     )}
   </head>
-  <body class="pub" data-clase={claseFecha}>
+  <body class="pub">
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://load.srv.inmobiliariosdigitales.com/ns.html?id=GTM-MV6HBD9" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
@@ -113,19 +136,19 @@ const graph = [
         </a>
         {!bare && (
           <nav class="nav" aria-label="Principal">
-            <a href="/clase-en-vivo" data-c-link>Próxima clase</a>
+            <a href="/clase-en-vivo">Próxima clase</a>
             <a href="/clases">Clases</a>
             <a href="/#comunidad">Comunidad</a>
             <a href="/#preguntas">Preguntas</a>
           </nav>
         )}
         <div class="hdr__acts">
-          <a href={registro ? '#reservar' : '/clase-en-vivo'} class="btn btn--red hdr__cta" data-c-link={registro ? undefined : ''} aria-label="Clase gratis">Clase<span class="hdr__cta-x"> gratis</span></a>
+          <a href={registro ? '#reservar' : '/clase-en-vivo'} class="btn btn--red hdr__cta" aria-label="Clase gratis">Clase<span class="hdr__cta-x"> gratis</span></a>
           {!bare && (
             <details class="mnu">
               <summary aria-label="Menú"><span></span><span></span><span></span></summary>
               <nav class="mnu__panel" aria-label="Menú">
-                <a href="/clase-en-vivo" data-c-link>Próxima clase</a>
+                <a href="/clase-en-vivo">Próxima clase</a>
                 <a href="/clases">Todas las clases</a>
                 <a href="/#comunidad">Comunidad</a>
                 <a href="/#preguntas">Preguntas frecuentes</a>
@@ -144,7 +167,7 @@ const graph = [
           <p>Comunidad educativa del sector inmobiliario. Clase en vivo y gratis cada {CLASE.dia} a las 7:00 pm (CDMX).</p>
         </div>
         <nav class="ftr__nav" aria-label="Pie de página">
-          <a href="/clase-en-vivo" data-c-link>Próxima clase</a>
+          <a href="/clase-en-vivo">Próxima clase</a>
           <a href="/clases">Todas las clases</a>
           <a href="/aviso-de-privacidad" rel="nofollow">Aviso de privacidad</a>
         </nav>
@@ -178,10 +201,6 @@ const graph = [
       let temas = {};
       try { temas = JSON.parse(document.getElementById('temas')?.textContent || '{}'); } catch {}
       const n = nextClass(new Date(), temas);
-      // /clase-en-vivo se genera al publicar: si ya cambió la clase de la semana, lleva a la vigente (con sus parámetros).
-      if (location.pathname.replace(/\/$/, '') === '/clase-en-vivo' && n.tema.slug && document.body.dataset.clase && document.body.dataset.clase !== n.key) {
-        location.replace(`/clases/${n.tema.slug}${location.search}`);
-      }
       const l = labels(n.start, n.today, n.tomorrow);
       const cal = calendarLinks(n.start, n.end, n.tema.titulo, location.origin + '/clase-en-vivo');
       const set = (sel: string, v: string) => document.querySelectorAll<HTMLElement>(sel).forEach((e) => (e.textContent = v));
@@ -196,8 +215,6 @@ const graph = [
       });
       document.querySelectorAll<HTMLAnchorElement>('[data-cal="google"]').forEach((a) => (a.href = cal.google));
       document.querySelectorAll<HTMLAnchorElement>('[data-cal="ics"]').forEach((a) => (a.href = cal.ics));
-      const href = n.tema.slug ? `/clases/${n.tema.slug}` : '/clase-en-vivo';
-      document.querySelectorAll<HTMLAnchorElement>('[data-c-link]').forEach((a) => (a.href = href));
       if (n.live) document.querySelectorAll('.dot').forEach((d) => d.classList.add('dot--live'));
       document.querySelectorAll<HTMLAnchorElement>('.mnu__panel a').forEach((a) => a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')));
     </script>

@@ -15,7 +15,7 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 | `/` | Home ordenado por las dudas del visitante: hero (collage) → cinta → qué recibes (con temas) → para quién → cómo funciona + registro a la próxima clase → ponente (CANSECO OS en 4 pasos y cifras en USD) → próximas clases → FAQ → cierre |
 | `/clases` | Biblioteca con filtros por tema. De las próximas, solo la siguiente se ve normal; las demás atenuadas (aún no abren registro) |
 | `/clases/[slug]` | Página única por clase (estilo Luma): antes de la fecha = registro sin distracciones (sin "agregar al calendario" ni "más clases"; botón fijo "Reservar mi lugar" en móvil); después = grabación (YouTube) y más clases |
-| `/clase-en-vivo` | Siempre la próxima clase (URL para anuncios y bio) |
+| `/clase-en-vivo` | **Enlace fijo**: siempre la próxima clase (botones del sitio, anuncios, bio y WhatsApp). La dirección no cambia; cambia el contenido. `/clases/[slug]` es solo para la biblioteca y las grabaciones |
 | `/clase?t=TOKEN` | Enlace personal: registra el clic y redirige a la sala de Meet (noindex) |
 | `/gracias` | Último paso: confirmar por WhatsApp (botón con mensaje prellenado) + calendario |
 | `/agendar?f=&t=` | Agregar la clase a Google Calendar o Apple/Outlook con el enlace personal (lo manda el agente; noindex) |

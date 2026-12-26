@@ -8,11 +8,12 @@ import { proximaClase } from '../lib/clases';
 const { clase, clases } = await proximaClase();
 const siguiente = clase ? (clases.find((c) => !c.pasada && c.start > clase.start) ?? null) : null;
 const similares = clase ? clases.filter((c) => c.slug !== clase.slug).slice(0, 3) : [];
+const vigentes = clase ? [clase, ...clases.filter((c) => c.start > clase.start).sort((a, b) => +a.start - +b.start)].map((c) => ({ slug: c.slug, fin: +c.end })) : undefined;
 const n = nextClass();
 const l = labels(n.start, n.today, n.tomorrow);
 ---
 {clase ? (
-<Base title={clase.data.titulo} description={clase.data.resumen} canonicalPath={`/clases/${clase.slug}`} claseFecha={clase.data.fecha} registro={!clase.pasada}>
+<Base title={clase.data.titulo} description={clase.data.resumen} canonicalPath={`/clases/${clase.slug}`} vigentes={vigentes} registro={!clase.pasada}>
   <ClassLanding clase={clase} siguiente={siguiente} similares={similares} />
 </Base>
 ) : (
@@ -51,15 +52,6 @@ const l = labels(n.start, n.today, n.tomorrow);
   </section>
 </Base>
 )}
-
-<script>
-  // Si ya hay una clase más reciente cargada, manda a su página.
-  import { nextClass } from '../lib/clase';
-  let temas = {};
-  try { temas = JSON.parse(document.getElementById('temas')?.textContent || '{}'); } catch {}
-  const n = nextClass(new Date(), temas);
-  if (n.tema.slug && !location.pathname.endsWith(n.tema.slug) && !document.querySelector(`[data-clase="${n.tema.slug}"]`)) location.replace(`/clases/${n.tema.slug}${location.search}`);
-</script>
 
 <style>
   .reg { margin-top: -78px; padding: calc(78px + clamp(28px, 5vw, 64px)) 0 clamp(56px, 8vw, 96px); background: radial-gradient(1200px 500px at 85% -10%, rgba(228,41,57,.35), transparent 60%), radial-gradient(900px 500px at -10% 30%, rgba(38,120,170,.3), transparent 60%); }
