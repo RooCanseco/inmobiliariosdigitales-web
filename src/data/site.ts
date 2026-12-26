@@ -100,7 +100,7 @@ export const LADAS = [
 ];
 
 export const RECIBES = [
-  { t: `Una clase en vivo cada ${DIA}`, d: 'Una hora práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
+  { t: `Una clase en vivo cada ${DIA}`, d: '90 minutos prácticos sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.' },
   { t: 'Historial de clases', d: 'Todas las clases quedan en el historial: de qué trató cada una y cuál sigue.' },
   { t: 'Casos y herramientas', d: 'Casos reales con números, prompts y flujos que puedes aplicar en tu inmobiliaria al día siguiente.' },
 ]
@@ -144,7 +144,7 @@ export const SI_VAS = [
 export const PASOS = [
   { t: 'Reserva tu lugar', d: 'Te registras en un minuto. Es gratis.' },
   { t: 'Confirma por WhatsApp', d: 'Ahí recibes tu enlace de acceso y los recordatorios.' },
-  { t: `Conéctate el ${DIA}`, d: 'Una hora práctica a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
+  { t: `Conéctate el ${DIA}`, d: '90 minutos prácticos a las 7:00 pm (CDMX), con preguntas en vivo al final.' },
 ];
 
 export const FAQ = [
