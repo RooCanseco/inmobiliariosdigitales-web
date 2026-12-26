@@ -26,11 +26,26 @@ const clases = defineCollection({
     registro: z.object({
       resumen: z.string().optional(),
       aprenderas: z.array(z.string()).optional(),
+      teSuena: z.string().optional(), // frase debajo de "¿Te suena?"
+      siNoVas: z.array(z.string()).optional(),
       siVas: z.array(z.string()).optional(),
       caso: z.object({ pasos: z.array(z.object({ n: z.string(), t: z.string() })), nota: z.string() }).optional(),
     }).default({}),
     materiales: z.array(z.object({ t: z.string(), url: z.string() })).default([]),
     borrador: z.boolean().default(false),
+  }).superRefine((c, ctx) => {
+    // Plantilla (docs/plantilla-clase.md): desde el 5-ene-2027 cada clase trae su estructura completa; si falta algo, el sitio no se construye.
+    if (c.borrador || c.fecha < '2027-01-05') return;
+    const falta = (path: string[], que: string) => ctx.addIssue({ code: 'custom', path, message: `Falta en la clase del ${c.fecha}: ${que}. Revisa docs/plantilla-clase.md` });
+    const r = c.registro;
+    if (c.aprenderas.length !== 4) falta(['aprenderas'], '4 puntos en aprenderas');
+    if (c.escenas?.length !== 4) falta(['escenas'], '4 escenas de "¿Te suena?"');
+    if (!r.resumen) falta(['registro', 'resumen'], 'el resumen de la página');
+    if (r.aprenderas?.length !== 4) falta(['registro', 'aprenderas'], '4 puntos de "Qué vas a aprender"');
+    if (!r.teSuena) falta(['registro', 'teSuena'], 'la frase de "¿Te suena?"');
+    if (r.siNoVas?.length !== 4) falta(['registro', 'siNoVas'], '4 puntos de "Si no vas"');
+    if (r.siVas?.length !== 4) falta(['registro', 'siVas'], '4 puntos de "Si vas"');
+    if (r.caso?.pasos.length !== 4) falta(['registro', 'caso'], 'el caso real con 4 números y su nota');
   }),
 });
 

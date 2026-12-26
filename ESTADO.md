@@ -26,7 +26,7 @@ Comunidad **educativa** del sector inmobiliario (México y LATAM). Clase en vivo
 Solo se puede registrar a la clase de esta semana: el registro a cada clase **abre 6 días antes, el miércoles a las 00:00 (CDMX)**. Lo valida `id_registrar` (error `aun_no_abre`, aplica a landing y agente); la página de una clase que aún no abre muestra "El registro abre el miércoles …" en lugar del formulario, y el agente ofrece la clase abierta.
 
 ## Cómo se agrega una clase
-Archivo `src/content/clases/AAAA-MM-DD-slug.md` (ver los existentes). **Mantener siempre 2 clases futuras cargadas**; si no, `/clase-en-vivo` muestra una clase pasada. Después: push + Deploy.
+Archivo `src/content/clases/AAAA-MM-DD-slug.md`, con la plantilla `docs/plantilla-clase.md` (desde el 5-ene-2027 el build se detiene si falta una sección). **Mantener siempre 2 clases futuras cargadas**; si no, `/clase-en-vivo` muestra una clase pasada. Después: push + Deploy.
 Serie actual "Del anuncio a la venta": 1) 15 oct agente de IA en WhatsApp; 2) 22 oct más leads no es más ventas. Propuestas: 29 oct anuncios de la competencia; 5 nov seguimiento y CRM; 12 nov atribución.
 Fecha de inicio y martes sin clase: `src/data/site.ts` → `CLASE.inicio`, `CLASE.sinClase`.
 

@@ -1,13 +1,14 @@
 ---
 // "Si no vas / Si vas", antes del cierre de la página de registro de la clase.
 import { SI_NO_VAS, SI_VAS } from '../data/site';
-interface Props { siVas?: string[] }
+interface Props { siNoVas?: string[]; siVas?: string[] }
+const no = Astro.props.siNoVas?.length ? Astro.props.siNoVas : SI_NO_VAS;
 const si = Astro.props.siVas?.length ? Astro.props.siVas : SI_VAS;
 ---
 <div class="vs">
   <div class="vs__c vs__c--no">
     <span class="vs__h">Si no vas</span>
-    <ul>{SI_NO_VAS.map((t) => <li><i aria-hidden="true">✕</i>{t}</li>)}</ul>
+    <ul>{no.map((t) => <li><i aria-hidden="true">✕</i>{t}</li>)}</ul>
   </div>
   <div class="vs__c vs__c--si">
     <span class="vs__h">Si vas</span>

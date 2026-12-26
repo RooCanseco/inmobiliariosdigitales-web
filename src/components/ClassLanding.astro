@@ -51,7 +51,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           </div>
         )}
 
-        {!clase.pasada && <div class="cl__block"><ClassPain escenas={d.escenas} /></div>}
+        {!clase.pasada && <div class="cl__block"><ClassPain escenas={d.escenas} frase={r.teSuena} /></div>}
 
         <div class="cl__block">
           <h2>Acerca de la clase</h2>
@@ -63,7 +63,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
           <ul class="learn">{(r.aprenderas ?? d.aprenderas).map((a) => <li>{a}</li>)}</ul>
         </div>
 
-        {!clase.pasada && <div class="cl__block"><ClassVs siVas={r.siVas} /></div>}
+        {!clase.pasada && <div class="cl__block"><ClassVs siNoVas={r.siNoVas} siVas={r.siVas} /></div>}
 
         <div class="cl__block">
           <h2>Para quién es</h2>

@@ -22,6 +22,12 @@ registro:
     - 'Cómo hacer un anuncio que no se parezca a los otros diez de tu zona'
     - 'Qué dejarle a la IA en tu WhatsApp y cuándo debe entrar tu asesor'
     - 'Qué hacer antes y después de la cita para que no todo termine en "lo voy a pensar"'
+  teSuena: 'Casi nunca faltan leads. Se pierden en el camino.'
+  siNoVas:
+    - 'Sigues pagando por leads sin saber en qué paso se pierden.'
+    - 'El prospecto de las 11 de la noche se lo queda quien contesta primero.'
+    - 'La IA se queda en algo que ves en redes, no en tu operación.'
+    - 'Sigues preguntándote cómo le hacen los que sí venden con IA.'
   siVas:
     - 'Ves un caso real, con números, del anuncio a la venta.'
     - 'Identificas en cuál de los 4 pasos se te van las ventas.'
@@ -39,7 +45,5 @@ registro:
 **El problema.** Casi siempre se arregla una sola parte: otro anuncio, otra herramienta, otro asesor. Pero si atraes a la persona equivocada, tardas en contestar o llegas a la cita sin saber qué busca, la venta se cae igual.
 
 **La clase.** Vamos a recorrer los 4 pasos en orden: estrategia, atracción, seguimiento y cierre. En cada uno vas a ver qué tiene que pasar, un ejemplo de cómo ayuda la IA y qué le toca a una persona.
-
-**Un caso real.** En un desarrollo de casas de alrededor de US$500 mil que operó nuestro equipo, el agente de IA atendió a 81 prospectos. El asesor habló con los 16 que querían avanzar, y de ahí salieron 9 citas y 2 ventas en 5 semanas.
 
 Al final abrimos preguntas en vivo: trae tus dudas sobre lo que vendes.
