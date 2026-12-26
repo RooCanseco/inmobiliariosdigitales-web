@@ -4,9 +4,8 @@ import Base from '../layouts/Base.astro';
 import NextClass from '../components/NextClass.astro';
 import ClassCard from '../components/ClassCard.astro';
 import Faq from '../components/Faq.astro';
-import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS, CLASE, COMUNIDAD, OFERTA } from '../data/site';
-import { getClases, temasMap } from '../lib/clases';
-import { nextClass, labels } from '../lib/clase';
+import { RECIBES, PERFILES, PASOS, FAQ, SITE, TOPICOS, CLASE, COMUNIDAD } from '../data/site';
+import { getClases } from '../lib/clases';
 import taller from '../assets/comunidad-taller.jpg';
 import generacion from '../assets/comunidad-generacion.jpg';
 import clase from '../assets/comunidad-clase.jpg';
@@ -16,9 +15,6 @@ import expoSala from '../assets/expo-sala.jpg';
 import speaker from '../assets/speaker.jpg';
 
 const clases = await getClases();
-const n = nextClass(new Date(), temasMap(clases));
-const l = labels(n.start, n.today, n.tomorrow);
-const embudo = [[81, 'prospectos llegaron por los anuncios'], [16, 'hablaron con el asesor'], [9, 'fueron a una cita'], [2, 'compraron']] as const;
 // Una tarjeta por tema: la siguiente fecha de cada clase (o la última, si ya pasaron todas). Máximo 3.
 // El navegador vuelve a hacer esta selección con la hora real (ver ClassCard), porque el sitio es estático.
 const porTema = new Map<string, (typeof clases)[number]>();
@@ -44,14 +40,12 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     <Image src={expoSala} alt="Sala llena en una conferencia del sector inmobiliario" class="hero__bg" widths={[800, 1400, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
     <div class="wrap hero__in">
       <div>
-        <h1>La comunidad de IA <span class="t2 t2--b">del sector inmobiliario.</span></h1>
+        <h1>La comunidad de IA <span class="t2">del sector inmobiliario.</span></h1>
         <p class="hero__p">Asesores, brokers, inmobiliarias y desarrolladores de México y Latinoamérica aprendiendo a vender con inteligencia artificial. Una clase en vivo y gratis cada {CLASE.dia}.</p>
-      </div>
-      <div class="cita claro">
-        <p class="cita__e"><span class="dot"></span><span data-c="estado">Próxima clase en vivo · Gratis</span></p>
-        <div class="cita__f"><b><span data-c="num">{l.num}</span><small data-c="mes">{l.mes}</small></b><p><strong><span data-c="dia">{l.dia}</span>, <span style="white-space:nowrap"><span data-c="hora">{l.hora}</span> (CDMX)</span></strong>{CLASE.plataforma}</p></div>
-        <h2 data-c="titulo">{n.tema.titulo}</h2>
-        <a href="/clase-en-vivo" data-c-link class="btn btn--red">Reservar mi lugar gratis</a>
+        <div class="hero__ctas">
+          <a href="/clase-en-vivo" data-c-link class="btn btn--red">Reservar mi lugar gratis</a>
+          <a href="#proxima" class="btn btn--ghost">Próxima clase en vivo ↓</a>
+        </div>
       </div>
     </div>
   </section>
@@ -61,39 +55,11 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     <div class="mq__track">{[...marquee, ...marquee, ...marquee].map((m) => <span>{m}<i>✦</i></span>)}</div>
   </div>
 
-  <!-- Martes y jueves -->
-  <section class="section">
-    <div class="wrap">
-      <div class="cab"><h2 class="h2">Aprende el {CLASE.dia}. <span class="t2 t2--b">Impleméntalo el {COMUNIDAD.dia}.</span></h2><p>La clase es abierta y gratis. La comunidad es privada, de pago, y es donde lo dejas funcionando.</p></div>
-      <div class="dias">
-        <article>
-          <Image src={taller} alt="" widths={[600, 1000]} sizes="(max-width: 860px) 100vw, 50vw" />
-          <b class="dias__d">{CLASE.Dia}</b><h3>Clase en vivo, gratis</h3>
-          <p>Una clase práctica sobre IA, pauta y ventas inmobiliarias, con preguntas en vivo al final.</p>
-          <a class="btn btn--blanco" href="/clase-en-vivo" data-c-link>Reservar mi lugar</a>
-        </article>
-        <article class="dias__j" id="comunidad">
-          <Image src={clase} alt="" widths={[600, 1000]} sizes="(max-width: 860px) 100vw, 50vw" />
-          <b class="dias__d">Jueves</b><h3>Comunidad privada, de pago</h3>
-          <p>El método completo, implementado en tu negocio. Los miembros nos reunimos en vivo cada {COMUNIDAD.dia} a las {COMUNIDAD.hora} (CDMX) para implementar y resolver dudas.</p>
-          <p>Toma la clase gratis y al final te explicamos cómo unirte.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Método -->
-  <section class="section sin-arriba" id="metodo">
-    <div class="wrap">
-      <div class="cab"><h2 class="h2">Un sistema completo, <span class="t2 t2--b">del anuncio al cierre.</span></h2><p>4 módulos para implementar en 12 semanas, o a tu ritmo, dentro de la comunidad privada.</p></div>
-      <ol class="met">{OFERTA.modulos.map((m, i) => <li><b>{i + 1}</b><h3>{m.t}</h3><p>{m.temas.join(' · ')}</p></li>)}</ol>
-    </div>
-  </section>
-
   <!-- Qué recibes -->
-  <section class="section sin-arriba" id="recibes">
+  <section class="section" id="recibes">
     <div class="wrap">
-      <h2 class="h2">Qué recibes <span class="t2">en la clase gratis.</span></h2>
+      <span class="eyebrow">La clase de los {CLASE.dia}</span>
+      <h2 class="h2 tras">Qué recibes <span class="t2">en la clase gratis.</span></h2>
       <ul class="topics" aria-label="Temas">{TOPICOS.map((t) => <li>{t}</li>)}</ul>
       <div class="rec">
         {RECIBES.map((r, i) => (
@@ -104,23 +70,22 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
           </article>
         ))}
       </div>
-    </div>
-  </section>
-
-  <!-- Caso -->
-  <section class="section banda">
-    <div class="wrap">
-      <div class="cab"><h2 class="h2">De 81 prospectos <span class="t2 t2--b">a 2 casas vendidas.</span></h2><p>En 5 semanas, con casas de unos US$500 mil en Ciudad de México.</p></div>
-      <div class="emb">{embudo.map(([x, d], i) => <div class:list={{ emb__v: i === 3 }}><b>{x}</b><span><i style={`width:${(x / 81) * 100}%`}></i></span><p>{d}</p></div>)}</div>
-      <p class="emb__n">Proyecto operado por el equipo de Rodrigo Canseco. Es un caso real, no una promesa.</p>
+      <div class="priv" id="comunidad">
+        <div>
+          <span>Comunidad privada · De pago</span>
+          <h3>El método completo,<br />implementado en tu negocio.</h3>
+        </div>
+        <p>4 módulos, del anuncio al cierre, para implementar en 12 semanas o a tu ritmo. Los miembros nos reunimos en vivo cada {COMUNIDAD.dia} a las {COMUNIDAD.hora} (CDMX) para implementar y resolver dudas. Toma la clase gratis y al final te explicamos cómo unirte.</p>
+      </div>
     </div>
   </section>
 
   <!-- Para quién -->
-  <section class="section">
+  <section class="section sin-arriba">
     <div class="wrap who__grid">
       <div>
-        <h2 class="h2">Si vendes inmuebles, <span class="t2 t2--b">esta clase es para ti.</span></h2>
+        <span class="eyebrow">Para quién es</span>
+        <h2 class="h2 tras">Si vendes inmuebles, <span class="t2 t2--b">esta clase es para ti.</span></h2>
         <div class="who">{PERFILES.map((p) => (<article><h3>{p.t}</h3><p>{p.d}</p></article>))}</div>
       </div>
       <div class="collage" aria-label="Fotos del sector inmobiliario">
@@ -136,7 +101,8 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   <section class="section banda how" id="como-funciona">
     <div class="wrap how__grid" id="proxima">
       <div>
-        <h2 class="h2">Tres pasos <span class="t2 t2--b">y estás dentro.</span></h2>
+        <span class="eyebrow">Cómo funciona</span>
+        <h2 class="h2 tras">Tres pasos <span class="t2 t2--b">y estás dentro.</span></h2>
         <p class="lead" style="margin-top:20px">Cada {CLASE.dia}, <span style="white-space:nowrap">7:00 pm</span> (CDMX), en vivo por Google Meet. 90 minutos prácticos con casos reales y preguntas al final.</p>
         <ol class="how__steps">{PASOS.map((s) => (<li><b>{s.t}</b><span>{s.d}</span></li>))}</ol>
       </div>
@@ -150,7 +116,8 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
       <div class="host__grid">
         <div class="host__img"><Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 900]} sizes="(max-width: 860px) 100vw, 45vw" /></div>
         <div class="host__copy">
-          <h2 class="h2">Rodrigo Canseco <span class="t2 t2--b">da la clase.</span></h2>
+          <span class="eyebrow">Ponente</span>
+          <h2 class="h2">Rodrigo <span class="t2">Canseco</span></h2>
           <p class="lead">Especialista en marketing inmobiliario e inteligencia artificial desde 2016. Creó <b>CANSECO OS</b>, el sistema con el que comercializa desarrollos en México y Latinoamérica del anuncio a la venta. Preside la Comisión de Vivienda, Desarrollo Urbano e Inmobiliaria de COPARMEX Hidalgo.</p>
           <ul class="creds">
             <li><b>Top 3</b><span>en ventas de Mérida, dos años seguidos (Softec)</span></li>
@@ -230,49 +197,24 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
 <style>
   .sin-arriba { padding-top: 0; }
   .banda { background: var(--bg2); border-block: 1px solid var(--line); }
-  .cab { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px 40px; align-items: end; margin-bottom: clamp(32px, 4vw, 52px); }
-  .cab p { color: var(--muted); font-size: 18px; }
-  #metodo, #comunidad, #preguntas, #recibes, #proxima { scroll-margin-top: 96px; }
+  .tras { margin-top: 18px; }
+  #comunidad, #preguntas, #recibes, #proxima { scroll-margin-top: 96px; }
 
   .hero { position: relative; margin-top: -78px; min-height: min(900px, 100svh); display: grid; align-items: end; padding: 170px 0 64px; overflow: hidden; }
   .hero__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
   .hero::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(6,19,29,.55), rgba(6,19,29,.25) 30%, rgba(6,19,29,.9) 78%, var(--bg)), linear-gradient(90deg, rgba(6,19,29,.75), transparent 75%); }
-  .hero__in { position: relative; z-index: 2; width: 100%; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr); gap: 48px; align-items: end; }
+  .hero__in { position: relative; z-index: 2; width: 100%; display: grid; }
+  .hero h1 { max-width: 1080px; }
+  .hero__ctas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 32px; }
+  .hero__ctas .btn--ghost { border-color: rgba(255, 255, 255, .45); }
   h1 { font-size: clamp(44px, 7.4vw, 108px); line-height: 1; }
   .hero .t2 { color: #b4c6d2; }
   .hero__p { font-size: 20px; max-width: 600px; margin-top: 26px; color: #cfdbe4; }
-  .cita { border-radius: var(--r); padding: 28px; display: grid; gap: 18px; }
-  .cita__e { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--acento); }
-  .cita__f { display: flex; align-items: center; gap: 16px; }
-  .cita__f > b { display: grid; place-items: center; align-content: center; gap: 4px; flex: none; width: 74px; height: 78px; border-radius: 18px; background: var(--red); color: #fff; font-size: 36px; font-weight: 600; line-height: .9; letter-spacing: -.04em; }
-  .cita__f small { font-size: 14px; letter-spacing: 0; }
-  .cita__f p { color: var(--muted); font-size: 16px; }
-  .cita__f strong { display: block; color: var(--ink); font-size: 19px; line-height: 1.25; font-weight: 600; }
-  .cita h2 { font-size: 26px; letter-spacing: -.03em; line-height: 1.12; }
-
   .mq { border-bottom: 1px solid var(--line); overflow: hidden; padding-block: 22px; }
   .mq__track { display: flex; width: max-content; animation: mq 40s linear infinite; }
   .mq span { display: inline-flex; align-items: center; gap: 34px; padding-right: 34px; font-size: 22px; letter-spacing: -.02em; white-space: nowrap; }
   .mq i { color: var(--acento); font-style: normal; }
   @keyframes mq { to { transform: translateX(-33.333%); } }
-
-  .dias { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .dias article { position: relative; border-radius: var(--r); overflow: hidden; min-height: 580px; padding: clamp(26px, 3vw, 38px); display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; }
-  .dias img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .dias article::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(6,24,37,.1), rgba(6,24,37,.94) 72%); }
-  .dias .dias__j::before { background: linear-gradient(180deg, rgba(196,24,42,.35), #c91f30 60%); }
-  .dias article > :not(img) { position: relative; z-index: 2; }
-  .dias__d { font-size: clamp(56px, 7.6vw, 112px); font-weight: 500; letter-spacing: -.055em; line-height: .9; }
-  .dias h3 { font-size: clamp(23px, 2.4vw, 32px); line-height: 1.12; }
-  .dias p { color: #dfe9f0; font-size: 18px; max-width: 500px; }
-  .dias .dias__j p { color: #fff; }
-  .dias .btn { align-self: flex-start; margin-top: 8px; }
-
-  .met { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
-  .met li { display: grid; grid-template-columns: 70px 1.5fr 1fr; gap: 6px 24px; align-items: center; padding: clamp(24px, 2.8vw, 34px) 0; border-top: 1px solid var(--line); }
-  .met b { font-size: 26px; font-weight: 500; color: var(--acento); }
-  .met h3 { font-size: clamp(28px, 3.6vw, 48px); }
-  .met p { color: var(--muted); }
 
   .topics { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .topics li { border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; font-size: 16px; }
@@ -282,14 +224,9 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
   .rec h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.12; }
   .rec p { color: var(--muted); }
 
-  .emb { display: grid; gap: 14px; }
-  .emb div { display: grid; grid-template-columns: 130px minmax(0, 1fr) 300px; gap: 28px; align-items: center; }
-  .emb b { font-size: clamp(52px, 6vw, 84px); font-weight: 500; letter-spacing: -.05em; line-height: 1; }
-  .emb i { display: block; height: 72px; border-radius: 14px; background: linear-gradient(90deg, #17486a, #226b97); }
-  .emb p { font-size: 19px; }
-  .emb__v b { color: var(--acento); }
-  .emb__v i { background: var(--red); }
-  .emb__n { margin-top: 30px; color: var(--muted); }
+  .priv { display: grid; grid-template-columns: 1.1fr .9fr; gap: 20px clamp(24px, 5vw, 72px); align-items: end; margin-top: 64px; border-radius: 34px; padding: clamp(28px, 4.4vw, 60px); background: var(--red); color: #fff; }
+  .priv h3 { font-size: clamp(30px, 4vw, 54px); line-height: 1.04; margin-top: 14px; }
+  .priv p { font-size: 18px; }
 
   .who__grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(32px, 5vw, 80px); align-items: center; }
   .who { margin-top: 36px; border-bottom: 1px solid var(--line); }
@@ -350,17 +287,11 @@ const faqSchema = { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': '
     .hero { min-height: 0; padding: 150px 0 40px; }
     .hero__bg { height: 70%; }
     .hero::before { background: linear-gradient(180deg, rgba(6,19,29,.62), rgba(6,19,29,.78) 45%, var(--bg) 70%); }
-    .hero__in { grid-template-columns: minmax(0, 1fr); gap: 34px; }
-    .cab, .dias, .who__grid, .how__grid, .host__grid, .faqg { grid-template-columns: minmax(0, 1fr); }
-    .dias article { min-height: 480px; }
-    .met li { grid-template-columns: 34px 1fr; }
-    .met p { grid-column: 2; }
-    .emb div { grid-template-columns: 84px 1fr; gap: 4px 14px; }
-    .emb i { height: 44px; border-radius: 10px; }
-    .emb p { grid-column: 1 / -1; font-size: 17px; }
+    .priv, .who__grid, .how__grid, .host__grid, .faqg { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 560px) {
     .mq span { font-size: 18px; }
+    .hero__ctas .btn { width: 100%; }
     .who article, .creds li { grid-template-columns: 1fr; }
     .collage { height: 330px; }
     .os { gap: 10px; }
