@@ -32,7 +32,7 @@ export const CLASE = {
   Dia: DIA_CAP,
   hour: 19,
   minute: 0,
-  durationMin: 75,
+  durationMin: 90,
   timeZone: 'America/Mexico_City',
   // Primera clase de la comunidad y semanas sin clase (cualquier fecha de esa semana, AAAA-MM-DD).
   inicio: '2026-10-15',
