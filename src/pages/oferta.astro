@@ -2,9 +2,13 @@
 // Invitación a la comunidad privada (no indexable). Se comparte en la clase del martes y llega con el "Gracias por
 // asistir" (?t=token de la persona). El HTML sale con el precio regular; el navegador activa el de la clase mientras
 // esté vigente (martes 7:00 pm → jueves 7:00 pm, CDMX). Precios, enlaces y textos: OFERTA (data/site.ts).
+import { Image } from 'astro:assets';
+import speaker from '../assets/speaker.jpg';
 import Base from '../layouts/Base.astro';
 import Faq from '../components/Faq.astro';
 import { OFERTA } from '../data/site';
+const CRM_ANUAL = 97 * 12; // plan de entrada de GoHighLevel, precio público de diciembre de 2026
+const usd = (n: number) => `US$${n.toLocaleString('en-US')}`;
 const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
 ---
 <Base title="Únete a la comunidad" noindex bare>
@@ -12,13 +16,61 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
     <section class="of__hero">
       <div class="wrap">
         <span class="eyebrow">Comunidad privada</span>
-        <h1>Implementa en 12 semanas el sistema para lograr tu próxima venta.</h1>
-        <p class="lead">Del anuncio al cierre, en 4 módulos. Lo implementas a tu ritmo y cada jueves resolvemos tus dudas en vivo.</p>
-        <p class="of__aviso" data-solo="clase bonos"><span class="dot"></span><span>Precio de la clase: vence el <b data-vence>jueves a las 7:00 pm</b> (CDMX).</span></p>
+        <h1>Ve por tu próxima venta con todo tu sistema funcionando en 12 semanas.</h1>
+        <p class="lead">Tus anuncios, tu página, tu WhatsApp, tu CRM y tus citas, trabajando juntos.</p>
+        <div class="of__cta">
+          <a class="btn btn--red" href="#planes">Quiero entrar</a>
+          <p class="of__aviso" data-solo="clase bonos"><span class="dot"></span><span>Precio de la clase: vence el <b data-vence>jueves a las 7:00 pm</b> (CDMX).</span></p>
+        </div>
       </div>
     </section>
 
-    <section class="wrap of__planes" id="planes" aria-label="Planes">
+    <section class="wrap of__sec">
+      <h2 class="h2">Esto es lo que dejas listo</h2>
+      <ol class="of__mod">{modulos.map((m, i) => <li><b class="of__n">{i + 1}</b><div><h3>{m.t}</h3><p>{m.d}</p></div><p class="of__temas">{m.temas.join(' · ')}</p></li>)}</ol>
+    </section>
+
+    <section class="wrap">
+      <div class="crm">
+        <div class="crm__t">
+          <h2 class="h2">Solo el CRM te costaría {usd(CRM_ANUAL)} al año.</h2>
+          <p>Aquí ya viene con tu plan anual, junto con el método, las sesiones de los jueves y la comunidad.</p>
+        </div>
+        <div class="crm__b">
+          <div><span>El CRM por tu cuenta</span><i style="width:100%"></i><b>{usd(CRM_ANUAL)}</b></div>
+          <div class="crm__si"><span>El CRM y toda la comunidad</span>
+            <i data-solo="regular" style={`width:${(anual.precio / CRM_ANUAL) * 100}%`}></i><i data-solo="clase bonos" style={`width:${(anualClase.precio / CRM_ANUAL) * 100}%`}></i>
+            <b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>US${anual.precio}</b></div>
+          <small>Costo por un año. Plan de entrada de GoHighLevel: US$97 al mes, precio público de diciembre de 2026.</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap caso">
+      <Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 800]} sizes="(max-width: 860px) 100vw, 40vw" />
+      <div>
+        <h2 class="h2">De 81 prospectos a 2 casas vendidas en 5 semanas</h2>
+        <p>Casas de unos US$500 mil en Ciudad de México. Un agente de IA contestó a los 81, el asesor habló con 16, hubo 9 citas y 2 compraron.</p>
+        <p>Lo operó mi equipo con este método. Es un caso real, no una promesa.</p>
+        <p class="caso__yo"><b>Rodrigo Canseco</b>Marketing inmobiliario desde 2016. Uno de mis proyectos lleva dos años seguidos en el top 3 de ventas de Mérida, según Softec.</p>
+      </div>
+    </section>
+
+    <section class="wrap of__sec">
+      <h2 class="h2">Todo lo que te llevas con el plan anual</h2>
+      <div class="lleva">{incluye.map((g) => <article><h3>{g.t}</h3><ul>{g.x.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}</ul></article>)}</div>
+    </section>
+
+    <section class="wrap" data-solo="bonos">
+      <div class="of__bonos">
+        <h2 class="h2">Si entras hoy, avanzas más rápido con 3 bonos</h2>
+        <p>Solo con el plan anual, hasta las 11:59 pm (CDMX) de hoy.</p>
+        <ol>{bonos.map((x) => <li><h3>{x.t}</h3><p>{x.d}</p></li>)}</ol>
+      </div>
+    </section>
+
+    <section class="wrap of__planes" id="planes">
+      <h2 class="h2">Elige cómo empezar</h2>
       <article class="pl pl--anual">
         <span class="pl__tag">Plan anual</span>
         <p class="pl__precio">
@@ -29,7 +81,7 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
         <p class="pl__nota" data-solo="clase bonos">Equivale a unos 6 meses del plan mensual.</p>
         <ul>
           <li>Los 4 módulos, abiertos desde hoy</li>
-          <li><b>Tu CRM incluido.</b> Por tu cuenta cuesta desde US$97 al mes</li>
+          <li><b>Tu propio CRM</b>, con embudo, páginas y agenda preparados</li>
           <li>Sesión en vivo cada jueves, con grabación</li>
           <li>Comunidad privada</li>
           <li>Renuevas siempre al mismo precio</li>
@@ -53,24 +105,6 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
         {mensual.url ? <a class="btn btn--ghost" href={mensual.url} data-plan="mensual">Entrar con el plan mensual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}
       </article>
       <p class="of__legal">Al unirte aceptas los <a href="/terminos">términos y condiciones</a>.</p>
-    </section>
-
-    <section class="wrap of__sec">
-      <h2 class="h2">El método: 4 módulos, 12 pasos</h2>
-      <ol class="of__grid of__mod">{modulos.map((m, i) => <li><span>Módulo {i + 1}</span><h3>{m.t}</h3><ul>{m.pasos.map((p) => <li>{p}</li>)}</ul></li>)}</ol>
-    </section>
-
-    <section class="wrap of__sec">
-      <h2 class="h2">Qué incluye</h2>
-      <div class="of__grid">{incluye.map((x) => <article><h3>{x.t}</h3><p>{x.d}</p></article>)}</div>
-    </section>
-
-    <section class="wrap" data-solo="bonos">
-      <div class="of__bonos">
-        <span class="eyebrow">Solo plan anual · Hoy hasta las 11:59 pm (CDMX)</span>
-        <h2 class="h2">3 bonos por entrar hoy</h2>
-        <ol>{bonos.map((x) => <li><h3>{x.t}</h3><p>{x.d}</p></li>)}</ol>
-      </div>
     </section>
 
     <section class="wrap of__sec">
@@ -128,13 +162,15 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
   .of[data-estado='bonos'] [data-solo]:not([data-solo~='bonos']) { display: none; }
   .of { padding-bottom: clamp(56px, 8vw, 110px); display: grid; gap: clamp(40px, 6vw, 72px); }
   .of > * { min-width: 0; width: 100%; }
-  .of__hero { background: var(--navy); color: #fff; padding-block: clamp(48px, 7vw, 88px) clamp(120px, 14vw, 170px); margin-bottom: calc(clamp(110px, 12vw, 150px) * -1); }
+  .of__hero { background: var(--navy); color: #fff; padding-block: clamp(48px, 7vw, 96px); }
   .of__hero .wrap { display: grid; gap: 20px; justify-items: start; }
   .of__hero .eyebrow { color: #ff8b95; }
   .of__hero .lead { color: rgba(255,255,255,.78); }
+  h1, .h2 { text-wrap: balance; }
   h1 { font-size: clamp(36px, 6vw, 72px); letter-spacing: -0.05em; line-height: 1.02; }
   .of__aviso { display: flex; align-items: center; gap: 12px; background: #fff; color: var(--ink); border-radius: 18px; padding: 12px 18px; font-size: 15px; }
-  .of__planes { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+  .of__planes { scroll-margin-top: 90px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+  .of__planes > h2 { grid-column: 1 / -1; margin-bottom: 12px; }
   .pl { background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: clamp(24px, 3vw, 38px); display: grid; gap: 14px; align-content: start; justify-items: start; }
   .pl--anual { border: 2px solid var(--red); }
   .pl__tag { font-weight: 700; color: var(--navy); }
@@ -148,25 +184,54 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
   .pl li.no { color: var(--muted); } .pl li.no::before { content: '–'; color: var(--muted); }
   .btn--off { background: #e6ebf0; color: var(--muted); cursor: default; }
   .of__sec { display: grid; gap: 28px; }
-  .of__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .of__grid article { background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 22px; display: grid; gap: 8px; align-content: start; }
-  .of__grid h3, .of__bonos h3 { font-size: 19px; letter-spacing: -0.02em; line-height: 1.2; }
-  .of__grid p, .of__bonos p { color: var(--muted); font-size: 15px; }
   .of__bonos { background: var(--red-soft); border-radius: var(--r); padding: clamp(26px, 4vw, 48px); display: grid; gap: 18px; }
+  .of__bonos h3 { font-size: 19px; letter-spacing: -0.02em; line-height: 1.2; }
+  .of__bonos p { color: var(--muted); }
   .of__bonos ol { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: b; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .of__bonos li { counter-increment: b; background: #fff; border-radius: var(--r-sm); padding: 22px; display: grid; gap: 8px; align-content: start; }
   .of__bonos li::before { content: counter(b); color: var(--red); font-weight: 800; font-size: 22px; }
   .of__legal { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
   .of__legal a { text-decoration: underline; }
-  .of__mod { list-style: none; margin: 0; padding: 0; }
-  .of__mod > li { background: var(--navy); color: #fff; border-radius: var(--r-sm); padding: 22px; display: grid; gap: 8px; align-content: start; }
-  .of__mod span { color: #ff8b95; font-weight: 700; font-size: 14px; }
-  .of__mod ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; color: rgba(255,255,255,.8); font-size: 15px; }
+  .of__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 8px; }
+  .of__mod { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding-inline: clamp(20px, 3vw, 40px); }
+  .of__mod li { display: grid; grid-template-columns: 56px 1.5fr 1fr; gap: 8px 20px; align-items: center; padding-block: clamp(20px, 2.4vw, 30px); }
+  .of__mod li + li { border-top: 1px solid var(--line); }
+  .of__n { font-size: 44px; line-height: 1; letter-spacing: -0.05em; color: var(--red); }
+  .of__mod h3 { font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -0.03em; line-height: 1.12; }
+  .of__mod p { margin-top: 6px; color: var(--muted); }
+  .of__mod .of__temas { font-size: 15px; margin: 0; }
+  .crm { background: var(--navy); color: #fff; border-radius: var(--r); padding: clamp(28px, 5vw, 64px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .crm__t { display: grid; gap: 16px; }
+  .crm__t p { color: rgba(255,255,255,.8); font-size: 18px; }
+  .crm__b { display: grid; gap: 24px; }
+  .crm__b div { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; }
+  .crm__b span { grid-column: 1 / -1; color: rgba(255,255,255,.85); }
+  .crm__b i { grid-column: 1; height: 44px; border-radius: 10px; background: #4d7189; }
+  .crm__b .crm__si i { background: var(--red); }
+  .crm__b b { grid-column: 2; font-size: 26px; letter-spacing: -0.03em; min-width: 104px; text-align: right; }
+  .crm__b small { color: rgba(255,255,255,.7); font-size: 13px; }
+  .caso { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(24px, 5vw, 64px); align-items: center; }
+  .caso img { width: 100%; height: 100%; max-height: 480px; object-fit: cover; object-position: 62% 40%; border-radius: var(--r); }
+  .caso > div { display: grid; gap: 16px; }
+  .caso p { color: var(--muted); font-size: 18px; }
+  .caso .caso__yo { border-top: 1px solid var(--line); padding-top: 16px; font-size: 16px; }
+  .caso__yo b { display: block; color: var(--ink); }
+  .lleva { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .lleva article { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: clamp(22px, 2.6vw, 32px); }
+  .lleva h3 { font-size: 22px; letter-spacing: -0.03em; color: var(--red); }
+  .lleva ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 16px; }
+  .lleva li b, .lleva li span { display: block; }
+  .lleva li b { font-size: 18px; letter-spacing: -0.01em; }
+  .lleva li span { color: var(--muted); font-size: 15px; }
   .of__fin { justify-self: center; }
-  @media (max-width: 900px) { .of__grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 900px) {
+    .crm, .caso, .lleva { grid-template-columns: 1fr; }
+    .of__mod li { grid-template-columns: 44px 1fr; align-items: start; }
+    .of__mod .of__temas { grid-column: 2; }
+    .caso img { max-height: 340px; }
+  }
   @media (max-width: 700px) {
     .of__planes, .of__bonos ol { grid-template-columns: 1fr; }
     .pl .btn, .pl > span:has(.btn) { width: 100%; }
   }
-  @media (max-width: 480px) { .of__grid { grid-template-columns: 1fr; } }
 </style>
