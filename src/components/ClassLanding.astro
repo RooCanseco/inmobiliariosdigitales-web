@@ -188,6 +188,24 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
   .caso li:last-child b { color: var(--acento); }
   .tray li b { font-size: 26px; font-weight: 500; letter-spacing: -.035em; line-height: 1.1; }
   .caso span, .tray span { font-size: 15px; line-height: 1.35; color: var(--muted); }
+  /* Lectura: texto más grande y claro, subtítulos en su renglón y aire entre ideas (solo en la página de registro). */
+  .cl--reg { --muted: #c6d4de; }
+  .cl--reg .cl__block { gap: 20px; }
+  .cl--reg .cl__block h2, .cl--reg :global(.pain h2) { letter-spacing: -.03em; line-height: 1.1; }
+  .cl--reg .prose { max-width: 60ch; }
+  .cl--reg .prose :global(p), .cl--reg .cl__block > .muted:not(.small) { font-size: 18px; line-height: 1.6; color: var(--fuerte); margin: 0; }
+  .cl--reg .prose :global(h3) { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; margin: 26px 0 8px; }
+  .cl--reg .prose :global(h3:first-child) { margin-top: 0; }
+  .cl--reg .prose :global(p + p) { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink); font-weight: 500; }
+  .cl--reg .learn { gap: 0; }
+  .cl--reg .learn li { font-size: 18px; line-height: 1.45; padding-block: 16px; border-top: 1px solid var(--line); }
+  .cl--reg .learn li:last-child { padding-bottom: 0; }
+  .cl--reg .caso span, .cl--reg .tray span, .cl--reg .cl__block .small { font-size: 16px; line-height: 1.45; }
+  .cl--reg .who span { font-size: 16px; }
+  .cl--reg :global(.pain__sub), .cl--reg :global(.pain__end) { font-size: 18px; line-height: 1.45; }
+  .cl--reg :global(.pain__c p), .cl--reg :global(.vs li) { font-size: 17px; line-height: 1.5; }
+  .cl--reg :global(.pain__c) { padding: 22px; }
+  .cl--reg :global(.vs ul) { gap: 16px; }
   .cl__crumb { font-size: 14px; color: var(--muted); margin-bottom: 18px; display: flex; gap: 8px; }
   .cl__crumb a { padding-block: 6px; }
   .cl__crumb a { font-weight: 600; color: var(--fuerte); }

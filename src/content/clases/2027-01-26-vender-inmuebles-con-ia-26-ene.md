@@ -42,8 +42,12 @@ registro:
     nota: 'Casas de alrededor de US$500 mil, operado por nuestro equipo. Caso real, no una promesa.'
 ---
 
-**El problema.** Casi siempre se arregla una sola parte: otro anuncio, otra herramienta, otro asesor. Pero si atraes a la persona equivocada, tardas en contestar o llegas a la cita sin saber qué busca, la venta se cae igual.
+### El problema
 
-**La clase.** Vamos a recorrer los 4 pasos en orden: estrategia, atracción, seguimiento y cierre. En cada uno vas a ver qué tiene que pasar, un ejemplo de cómo ayuda la IA y qué le toca a una persona.
+Casi siempre se arregla una sola parte: otro anuncio, otra herramienta, otro asesor. Pero si atraes a la persona equivocada, tardas en contestar o llegas a la cita sin saber qué busca, la venta se cae igual.
+
+### La clase
+
+Vamos a recorrer los 4 pasos en orden: estrategia, atracción, seguimiento y cierre. En cada uno vas a ver qué tiene que pasar, un ejemplo de cómo ayuda la IA y qué le toca a una persona.
 
 Al final abrimos preguntas en vivo: trae tus dudas sobre lo que vendes.

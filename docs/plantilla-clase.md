@@ -66,9 +66,13 @@ registro: # solo para la página de registro
     nota: '[Contexto]. Caso real, no una promesa.'
 ---
 
-**El problema.** [Qué se hace mal hoy y qué provoca.]
+### El problema
 
-**La clase.** [Qué se va a recorrer y en qué orden.]
+[Qué se hace mal hoy y qué provoca.]
+
+### La clase
+
+[Qué se va a recorrer y en qué orden.]
 
 Al final abrimos preguntas en vivo: [invitación].
 ```
