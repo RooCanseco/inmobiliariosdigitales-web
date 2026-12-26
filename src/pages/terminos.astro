@@ -1,6 +1,5 @@
 ---
 // Términos de la comunidad privada. Se enlazan junto a los planes en /oferta.
-// FALTA (decisión de Rodrigo): cancelación, reembolsos y facturación.
 import Base from '../layouts/Base.astro';
 import { PRIVACY, OFERTA } from '../data/site';
 const p = PRIVACY;
@@ -26,7 +25,16 @@ const p = PRIVACY;
       <p>US${OFERTA.mensual.precio} al mes o US${OFERTA.anual.precio} al año. El anual cuesta US${OFERTA.anualClase.precio} desde que empieza la clase del martes hasta el jueves a las 7:00 pm (CDMX). Los precios están en dólares estadounidenses.</p>
       <p><strong>Tu precio de entrada se mantiene.</strong> Mientras tu plan siga activo, renuevas al mismo precio con el que entraste, sea mensual o anual, aunque los precios suban para miembros nuevos. Si tu plan se cancela o vence y vuelves después, aplica el precio vigente en ese momento.</p>
 
-      <h2>4. Servicios de terceros y consumos</h2>
+      <h2>4. Cancelación, reembolsos y factura</h2>
+      <ul>
+        <li><strong>Cancelación:</strong> puedes cancelar cuando quieras. Conservas tu acceso hasta que termine el periodo que ya pagaste.</li>
+        <li><strong>Plan anual:</strong> te devolvemos el pago completo si lo pides por correo dentro de los 7 días naturales siguientes a tu pago. Con el reembolso terminan tu acceso y tu cuenta de CRM. Después de esos 7 días no hay reembolso.</li>
+        <li><strong>Plan mensual:</strong> no tiene reembolso.</li>
+        <li><strong>Factura:</strong> pídela por correo dentro del mismo mes de tu pago, con tu constancia de situación fiscal.</li>
+      </ul>
+      <p>Las solicitudes se envían a <a href={`mailto:${p.email}`}>{p.email}</a> con tu nombre, tu plan y la fecha de pago. Nada de esto limita los derechos que te da la ley.</p>
+
+      <h2>5. Servicios de terceros y consumos</h2>
       <p>La cuenta de CRM está incluida en el plan anual. Los servicios que se cobran por uso no forman parte del plan y los paga cada miembro según su consumo:</p>
       <ul>
         <li>WhatsApp: conexión mensual y mensajes.</li>
@@ -36,24 +44,24 @@ const p = PRIVACY;
       </ul>
       <p>Las tarifas las fija cada proveedor y pueden cambiar. Antes de activar un servicio con costo te informamos su tarifa, y solo se activa si lo aceptas.</p>
 
-      <h2>5. Tu cuenta de CRM</h2>
+      <h2>6. Tu cuenta de CRM</h2>
       <p>La cuenta está activa mientras tu plan anual esté vigente. Los contactos que registres son tuyos. Antes de que termine tu plan puedes exportarlos.</p>
       <p>Tú respondes por los datos que subas y por los mensajes que envíes, incluido el permiso de las personas a las que contactas.</p>
 
-      <h2>6. Resultados</h2>
+      <h2>7. Resultados</h2>
       <p>La comunidad enseña un método y acompaña su implementación. No garantizamos ventas, ingresos ni un número de prospectos: dependen de tu propiedad, tu precio, tu inversión y tu atención. Los casos que mostramos son ejemplos, no una promesa. El plazo de 12 semanas es el ritmo sugerido para implementar el método.</p>
 
-      <h2>7. Uso del contenido</h2>
+      <h2>8. Uso del contenido</h2>
       <p>Tu acceso es personal. Puedes usar los materiales en tu negocio. No puedes compartir tu acceso, revender ni publicar los videos, las plantillas o los prompts.</p>
 
-      <h2>8. Convivencia</h2>
+      <h2>9. Convivencia</h2>
       <p>Pedimos trato respetuoso y no enviar publicidad ni mensajes no solicitados a otros miembros.</p>
       <p>Las sesiones de los jueves se graban y se publican dentro de la comunidad. Al participar con voz, cámara o chat aceptas aparecer en esa grabación.</p>
 
-      <h2>9. Datos personales</h2>
+      <h2>10. Datos personales</h2>
       <p>Tratamos tus datos conforme al <a href="/aviso-de-privacidad">aviso de privacidad</a>.</p>
 
-      <h2>10. Contacto</h2>
+      <h2>11. Contacto</h2>
       <p>Para dudas sobre tu plan, tu pago o tu factura, escríbenos a <a href={`mailto:${p.email}`}>{p.email}</a>.</p>
     </div>
   </section>

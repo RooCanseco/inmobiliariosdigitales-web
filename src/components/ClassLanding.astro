@@ -86,7 +86,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
         ) : (
           <div class="box">
             <h2>Esta clase ya pasó</h2>
-            <p class="muted small">Cada {CLASE.dia} hay una nueva clase en vivo, gratis. Reserva tu lugar en la siguiente.</p>
+            <p class="muted small">Cada {CLASE.dia} hay clase en vivo, gratis. Reserva tu lugar en la siguiente.</p>
             {siguiente ? <a class="btn btn--red full" href={`/clases/${siguiente.slug}`}>Ver la próxima clase</a> : <a class="btn btn--red full" href="/clase-en-vivo">Reservar la próxima clase</a>}
           </div>
         )}
@@ -127,7 +127,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
     // La página se genera al publicar: si la clase ya terminó (desde las 9 pm CDMX del día de la clase), ya no se registra.
     const horaCdmx = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', hour: 'numeric', hour12: false }));
     if (fecha < hoy || (fecha === hoy && horaCdmx >= 21)) {
-      cerrar('Esta clase ya pasó', `Cada ${DIA} hay una clase nueva en vivo y gratis. Reserva tu lugar en la de esta semana.`);
+      cerrar('Esta clase ya pasó', `Cada ${DIA} hay clase en vivo y gratis. Reserva tu lugar en la de esta semana.`);
     } else if (abre.toISOString().slice(0, 10) > hoy) {
       caja.querySelector<HTMLElement>('[data-abre]')!.textContent = abre.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
       cerrar();

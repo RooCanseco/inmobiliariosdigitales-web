@@ -120,6 +120,7 @@ const invitacion = (plantilla: string, texto: string): Paso => ({ ...GRACIAS, pl
   correo: { asunto: () => 'Ya puedes unirte a la comunidad', boton: 'oferta', texto: (d) => llenar(texto, [d.nombre, PRECIO.clase, PRECIO.anual]) } });
 const GRACIAS_BONOS = invitacion('id_gracias_bonos', `${INVITACION}\n\n🎁 Si entras hoy antes de las 11:59 pm, te llevas 3 bonos: biblioteca de prompts, plantillas y plan de implementación.\n\n${FINAL}`);
 const GRACIAS_TARDE = invitacion('id_gracias_precio', `${INVITACION}\n\n${FINAL}`);
+const repite = (d: Datos) => d.siguiente?.titulo === d.titulo;
 const CIERRE: Paso[] = [
   // Martes 9:30 pm, solo correo: último aviso de los bonos.
   { paso: 'cierre_bonos', desde: 150, categoria: 'MARKETING', plantilla: '', texto: '', vars: () => [], publico: 'asistio', soloCorreo: true,
@@ -127,10 +128,10 @@ const CIERRE: Paso[] = [
       texto: (d) => `Hola ${d.nombre}, un recordatorio corto.\n\nSi entras hoy al plan anual, te llevas los 3 bonos:\n\n1. Biblioteca de prompts, ordenada por los 12 pasos del método.\n2. Plantillas de anuncios, mensajes y guion de cita.\n3. Plan de implementación, con una ruta de 2 semanas y otra de 12.\n\nEl precio de ${PRECIO.clase} sigue hasta el jueves a las 7:00 pm (CDMX). Los bonos, solo hasta las 11:59 pm de hoy.` } },
   // Miércoles 11 am: abrir la conversación y resolver dudas.
   { paso: 'cierre_duda', desde: 16 * 60, categoria: 'MARKETING', plantilla: 'id_duda_comunidad', boton: 'duda', publico: 'asistio',
-    texto: 'Hola {{1}}, ¿cómo te fue con lo que vimos ayer?\n\nEsa clase es una parte del método. En la comunidad tienes los 4 módulos, del anuncio al cierre, y cada jueves resolvemos en vivo las dudas de tu implementación.\n\n¿Tienes alguna duda antes de entrar? Contéstame por aquí.',
+    texto: 'Hola {{1}}, ¿cómo te fue con lo que vimos ayer?\n\nLa clase te da el panorama. En la comunidad implementas los 4 módulos, del anuncio al cierre, y cada jueves resolvemos en vivo tus dudas.\n\n¿Tienes alguna duda antes de entrar? Contéstame por aquí.',
     vars: (d) => [d.nombre],
     correo: { asunto: () => 'Cómo se trabaja en la comunidad', boton: 'oferta',
-      texto: (d) => `Hola ${d.nombre}, la clase del martes es una parte del método. En la comunidad lo tienes completo:\n\n1. Estrategia y comunicación: tu mercado, tu cliente ideal y tu imagen.\n2. Atracción y conversión: tus anuncios, tu página de venta y el reimpacto.\n3. Contacto y seguimiento: tus respuestas, tu agente de IA y la calificación.\n4. Citas y cierres: tu agenda, tu cita y tu cierre.\n\nVes el video, lo haces en tu negocio y llegas el jueves a las 7:00 pm (CDMX) con tus dudas. Ahí las resolvemos en vivo.\n\nEl ritmo sugerido es de 12 semanas. Con el plan anual tienes todo abierto y avanzas como prefieras.\n\nEl año también incluye tu propio CRM, con el embudo, las páginas y la agenda ya preparados. Contratarlo por tu cuenta cuesta desde US$97 al mes.\n\nSi un jueves no puedes, la sesión queda grabada.\n\n¿Tienes alguna duda? Responde a este correo.` } },
+      texto: (d) => `Hola ${d.nombre}, la clase del martes te da el panorama. En la comunidad implementas el método completo:\n\n1. Estrategia y comunicación: tu mercado, tu cliente ideal y tu imagen.\n2. Atracción y conversión: tus anuncios, tu página de venta y el reimpacto.\n3. Contacto y seguimiento: tus respuestas, tu agente de IA y la calificación.\n4. Citas y cierres: tu agenda, tu cita y tu cierre.\n\nVes el video, lo haces en tu negocio y llegas el jueves a las 7:00 pm (CDMX) con tus dudas. Ahí las resolvemos en vivo.\n\nEl ritmo sugerido es de 12 semanas. Con el plan anual tienes todo abierto y avanzas como prefieras.\n\nEl año también incluye tu propio CRM, con el embudo, las páginas y la agenda ya preparados. Contratarlo por tu cuenta cuesta desde US$97 al mes.\n\nSi un jueves no puedes, la sesión queda grabada.\n\n¿Tienes alguna duda? Responde a este correo.` } },
   // Miércoles 12 pm: a quien se registró y no entró. Invita a la siguiente clase; no lleva la oferta.
   { paso: 'cierre_falto', desde: 17 * 60, categoria: 'MARKETING', plantilla: 'id_siguiente_clase', boton: 'apartame', publico: 'falto', usaSiguiente: true,
     texto: 'Hola {{1}}, ayer no alcanzaste a entrar a la clase. La siguiente también es gratis y en vivo:\n\n*{{2}}*\n📅 {{3}}, 7:00 pm (CDMX)\n\n¿Quieres que te aparte tu lugar?',
@@ -147,10 +148,13 @@ const CIERRE: Paso[] = [
   { paso: 'cierre_ultimas', desde: 46 * 60, categoria: 'MARKETING', plantilla: 'id_ultimas_horas', boton: 'oferta', publico: 'abrio_oferta',
     texto: '{{1}}, en dos horas empezamos la sesión de la comunidad.\n\nSi vas a entrar con el precio de la clase, es hasta las 7:00 pm (CDMX). Si algo te detiene, dímelo por aquí y lo vemos.',
     vars: (d) => [d.nombre] },
-  // Viernes 12 pm, solo correo: vuelve a la clase gratis. Ya no se habla de la oferta.
+  // Viernes 12 pm, solo correo: vuelve a la clase gratis. Ya no se habla de la oferta. Si la clase se repite, no se le
+  // invita otra vez a lo que ya vio: se le pide que la comparta.
   { paso: 'cierre_siguiente', desde: 65 * 60, categoria: 'MARKETING', plantilla: '', texto: '', vars: () => [], publico: 'asistio', soloCorreo: true, usaSiguiente: true,
-    correo: { asunto: (d) => `La próxima clase gratis: ${d.siguiente?.titulo}`, boton: 'siguiente',
-      texto: (d) => `Hola ${d.nombre}, la siguiente clase ya tiene fecha:\n\n${d.siguiente?.titulo}\n${d.siguiente?.dia}, 7:00 pm (CDMX)\n\nEs gratis y en vivo, como la anterior. Aparta tu lugar:` } },
+    correo: { asunto: (d) => repite(d) ? '¿A quién de tu equipo le serviría la clase?' : `La próxima clase gratis: ${d.siguiente?.titulo}`, boton: 'siguiente',
+      texto: (d) => repite(d)
+        ? `Hola ${d.nombre}, la clase en la que estuviste se repite:\n\n${d.titulo}\n${d.siguiente?.dia}, 7:00 pm (CDMX)\n\nEs gratis y en vivo. Si le sirve a alguien de tu equipo o a un colega, reenvíale este correo. Con este botón aparta su lugar:`
+        : `Hola ${d.nombre}, la siguiente clase ya tiene fecha:\n\n${d.siguiente?.titulo}\n${d.siguiente?.dia}, 7:00 pm (CDMX)\n\nEs gratis y en vivo, como la anterior. Aparta tu lugar:` } },
 ];
 const POSTERIORES = new Set(['gracias', ...CIERRE.map((p) => p.paso)]);
 // Con el cierre encendido, el "gracias" lleva la oferta que siga vigente en ese momento.

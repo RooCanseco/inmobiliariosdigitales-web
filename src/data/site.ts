@@ -191,7 +191,7 @@ export const OFERTA = {
     { q: '¿Y si no puedo un jueves?', a: 'La sesión se graba y se agrega a la comunidad para que la veas cuando quieras.' },
     { q: '¿Me va a subir el precio cuando renueve?', a: 'No. Mientras sigas activo, renuevas al mismo precio con el que entraste, aunque la comunidad suba.' },
     { q: '¿Qué CRM es?', a: 'GoHighLevel. Con el plan anual tienes tu propia cuenta, con el embudo, las páginas y la agenda del método ya cargados.' },
-    { q: '¿Qué diferencia hay con la clase del martes?', a: 'La clase del martes es gratis y trata un tema. En la comunidad tienes el método completo, en orden, y acompañamiento para implementarlo.' },
+    { q: '¿Qué diferencia hay con la clase del martes?', a: 'La clase del martes es gratis y te muestra cómo funciona el método. En la comunidad tienes cada paso en video, tu CRM con el plan anual y acompañamiento para implementarlo.' },
     { q: '¿Cómo funciona el plan mensual?', a: 'Se abre un módulo por mes. Incluye la sesión de los jueves y la comunidad. El CRM y los bonos son del plan anual.' },
     { q: '¿Necesito saber de tecnología?', a: 'No. Cada video va paso a paso y con ejemplos del sector inmobiliario.' },
     { q: '¿Me garantizan una venta?', a: 'No. Una venta depende también de tu propiedad, tu precio y tu atención. Lo que sí te llevas es el sistema funcionando, si haces la implementación.' },
