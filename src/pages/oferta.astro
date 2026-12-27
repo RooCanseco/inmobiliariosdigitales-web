@@ -126,28 +126,29 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
     if (token) localStorage.setItem('id_oferta_t', JSON.stringify({ t: token, en: Date.now() }));
     else token = JSON.parse(localStorage.getItem('id_oferta_t') ?? '{}').t ?? '';
   } catch {}
+  // Vista previa para el equipo: ?ver=bonos|clase|regular muestra ese precio con los datos de la próxima clase, sin poder pagar ni contar visita.
+  const ver = ['bonos', 'clase', 'regular'].find((x) => x === q.get('ver'));
   // Avisa que esta persona abrió la oferta o tocó un botón de pago (para el seguimiento y el embudo del panel).
   const avisar = (plan: string | null) => {
-    if (!token || import.meta.env.DEV) return;
+    if (!token || ver || import.meta.env.DEV) return;
     fetch(`${DB.url}/rest/v1/rpc/id_oferta`, {
       method: 'POST', keepalive: true, headers: { apikey: DB.key, Authorization: `Bearer ${DB.key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_token: token, p_plan: plan }),
     }).catch(() => {});
   };
   avisar(null);
-  document.querySelectorAll<HTMLAnchorElement>('a[data-plan]').forEach((a) => a.addEventListener('click', () => avisar(a.dataset.plan!)));
+  document.querySelectorAll<HTMLAnchorElement>('a[data-plan]').forEach((a) => a.addEventListener('click', (e) => (ver ? e.preventDefault() : avisar(a.dataset.plan!))));
 
   const H = 3600000, ahora = Date.now();
   // Última clase que ya empezó: se busca desde hace 7 días (respeta las semanas sin clase).
   const c = nextClass(new Date(ahora - 7 * 24 * H));
-  const inicio = [c, nextClass(new Date(+c.end + 60000))].map((x) => +classStart(x.key)).filter((x) => x <= ahora).pop();
+  const inicio = ver ? +classStart(nextClass().key) : [c, nextClass(new Date(+c.end + 60000))].map((x) => +classStart(x.key)).filter((x) => x <= ahora).pop();
   const vence = inicio ? inicio + ((COMUNIDAD.weekday - CLASE.weekday) * 24 + COMUNIDAD.hour - CLASE.hour) * H : 0;
   const finBonos = inicio ? inicio + (24 - CLASE.hour) * H : 0;
   const root = document.querySelector<HTMLElement>('.of')!;
   const pintar = () => {
     const n = Date.now();
-    let e = inicio && n < finBonos ? 'bonos' : inicio && n < vence ? 'clase' : 'regular';
-    if (import.meta.env.DEV && q.get('ver')) e = q.get('ver')!; // solo para revisar en local: ?ver=bonos|clase|regular
+    const e = ver ?? (inicio && n < finBonos ? 'bonos' : inicio && n < vence ? 'clase' : 'regular');
     root.dataset.estado = e;
     root.querySelectorAll<HTMLElement>('[data-precio]').forEach((p) => (p.textContent = `US$${e === 'regular' ? p.dataset.regular : p.dataset.clase}`));
   };
