@@ -12,22 +12,23 @@ import { OFERTA } from '../data/site';
 // Ejemplo de Rodrigo: la comisión de una venta contra lo que cuesta el año.
 const PROPIEDAD = 150000, COMISION = PROPIEDAD * 0.03;
 const veces = (d: number) => Math.floor(COMISION / d);
-const usd = (n: number) => `US$${n.toLocaleString('en-US')}`;
+const ahorro = (d: number) => Math.floor(100 - (d * 100) / (OFERTA.mensual.precio * 12)); // contra 12 meses del plan mensual
+const usd = (n: number) => `$${n.toLocaleString('en-US')} USD`;
 const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
 ---
-<Base title="Únete a la comunidad" noindex bare>
+<Base title="Únete a la comunidad" noindex venta>
   <div class="of" data-estado="regular">
     <section class="of__hero">
       <div class="wrap">
         <div class="of__txt">
           <span class="eyebrow">Comunidad privada</span>
           <h1>Ve por tu próxima venta <span class="t2 t2--b">con todo tu sistema funcionando en 12 semanas.</span></h1>
-          <p class="lead">Tus anuncios, tu página, tu WhatsApp, tu CRM y tus citas, trabajando juntos.</p>
+          <p class="lead">Tus anuncios, tu página, tu WhatsApp, tu CRM y tus citas, trabajando juntos. Con reuniones semanales en vivo, cada jueves, para implementarlo.</p>
         </div>
         <div class="of__pack">
           <Image data-solo="bonos" src={packBonos} alt="Rodrigo Canseco con todo lo que incluye la comunidad: 4 módulos, CRM, sesión en vivo cada jueves, comunidad y 3 bonos" widths={[480, 800, 1200, 1620]} sizes="(max-width: 1000px) 100vw, 680px" loading="eager" />
           <Image data-solo="clase regular" src={packBase} alt="Rodrigo Canseco con todo lo que incluye la comunidad: 4 módulos, CRM, sesión en vivo cada jueves y comunidad" widths={[480, 800, 1200, 1620]} sizes="(max-width: 1000px) 100vw, 680px" loading="eager" />
-          <p class="of__precio"><s data-solo="clase bonos">US${anual.precio}</s><b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>US${anual.precio}</b> al año</p>
+          <p class="of__precio"><s data-solo="clase bonos">${anual.precio}</s><b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>${anual.precio}</b> USD al año</p>
         </div>
         <div class="of__cta">
           <a class="btn btn--red" href="#planes">Quiero entrar</a>
@@ -62,7 +63,7 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
       <Image src={speaker} alt="Rodrigo Canseco en una conferencia" widths={[500, 800]} sizes="(max-width: 860px) 100vw, 40vw" />
       <div>
         <h2 class="h2">De 81 prospectos <span class="t2 t2--b">a 2 casas vendidas en 5 semanas</span></h2>
-        <p>Casas de unos US$500 mil en Ciudad de México. Un agente de IA contestó a los 81, el asesor habló con 16, hubo 9 citas y 2 compraron.</p>
+        <p>Casas de unos $500 mil USD en Ciudad de México. Un agente de IA contestó a los 81, el asesor habló con 16, hubo 9 citas y 2 compraron.</p>
         <p>Lo operó mi equipo con este método. Es un caso real, no una promesa.</p>
         <p class="caso__yo"><b>Rodrigo Canseco</b>Marketing inmobiliario desde 2016. Uno de mis proyectos lleva dos años seguidos en el top 3 de ventas de Mérida, según Softec.</p>
       </div>
@@ -89,18 +90,17 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
       <article class="pl pl--anual claro">
         <span class="pl__tag">Plan anual</span>
         <p class="pl__precio">
-          <s data-solo="clase bonos">US${anual.precio}</s>
-          <span><b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>US${anual.precio}</b> al año</span>
+          <s data-solo="clase bonos">${anual.precio} USD</s>
+          <span><b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>${anual.precio}</b> USD al año</span>
         </p>
-        <p class="pl__nota" data-solo="regular">Ahorras US${mensual.precio * 12 - anual.precio} contra pagar mes a mes.</p>
-        <p class="pl__nota" data-solo="clase bonos">Equivale a unos 6 meses del plan mensual.</p>
+        <p class="pl__nota" data-solo="regular"><b>Ahorras {ahorro(anual.precio)} %</b> contra pagar mes a mes.</p>
+        <p class="pl__nota" data-solo="clase bonos"><b>Ahorras {ahorro(anualClase.precio)} %</b> contra pagar mes a mes.</p>
         <ul>
           <li>Los 4 módulos, abiertos desde hoy</li>
-          <li><b>Tu propio CRM</b>, con embudo, páginas y agenda preparados</li>
-          <li>Sesión en vivo cada jueves, con grabación</li>
+          <li><b>Reuniones semanales</b>: sesión en vivo cada jueves, con grabación</li>
+          <li><b>Tu propio CRM</b>, con embudo, páginas y agenda preparados. Por tu cuenta cuesta desde $97 USD al mes</li>
           <li>Comunidad privada</li>
           <li>Renuevas siempre al mismo precio</li>
-          <li>7 días para pedir tu reembolso completo</li>
         </ul>
         <div class="pl__bonos" data-solo="bonos"><b>+ 3 bonos si entras hoy</b><ul>{bonos.map((x) => <li>{x.t}</li>)}</ul><span>Terminan a las 11:59 pm (CDMX).</span></div>
         <span data-solo="regular">{anual.url ? <a class="btn btn--red" href={anual.url} data-plan="anual">Entrar con el plan anual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}</span>
@@ -108,18 +108,18 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
       </article>
       <article class="pl">
         <span class="pl__tag">Plan mensual</span>
-        <p class="pl__precio"><span><b>US${mensual.precio}</b> al mes</span></p>
+        <p class="pl__precio"><span><b>${mensual.precio}</b> USD al mes</span></p>
         <p class="pl__nota">Para empezar sin pagar el año.</p>
         <ul>
           <li>Un módulo por mes</li>
-          <li>Sesión en vivo cada jueves, con grabación</li>
+          <li><b>Reuniones semanales</b>: sesión en vivo cada jueves, con grabación</li>
           <li>Comunidad privada</li>
           <li>Conservas tu precio de entrada</li>
           <li class="no">No incluye CRM ni bonos</li>
         </ul>
         {mensual.url ? <a class="btn btn--ghost" href={mensual.url} data-plan="mensual">Entrar con el plan mensual</a> : <span class="btn btn--off" aria-disabled="true">Muy pronto</span>}
       </article>
-      <p class="of__legal">Al unirte aceptas los <a href="/terminos">términos y condiciones</a>.</p>
+      <p class="of__legal">Al unirte aceptas los <a href="/terminos" target="_blank" rel="noopener">términos y condiciones</a>.</p>
     </section>
 
     <section class="wrap of__sec">
@@ -165,7 +165,7 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
     root.dataset.estado = e;
     const min = Math.max(1, Math.ceil((ver ? 3.5 * H : finBonos - n) / 60000)), hh = Math.floor(min / 60);
     root.querySelectorAll('[data-resta]').forEach((x) => (x.textContent = `${hh ? `${hh} h ` : ''}${min % 60} min`));
-    root.querySelectorAll<HTMLElement>('[data-precio]').forEach((p) => (p.textContent = `US$${e === 'regular' ? p.dataset.regular : p.dataset.clase}`));
+    root.querySelectorAll<HTMLElement>('[data-precio]').forEach((p) => (p.textContent = `$${e === 'regular' ? p.dataset.regular : p.dataset.clase}`));
   };
   if (vence) {
     const f = new Date(vence).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: CLASE.timeZone }).replace(',', '');
@@ -257,6 +257,7 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
   .pl li { padding-left: 28px; position: relative; font-size: 18px; }
   .pl li b { font-weight: 600; }
   .pl li::before { content: '✦'; position: absolute; left: 0; color: var(--acento); }
+  .pl__nota b { color: var(--acento); font-weight: 600; }
   .pl__bonos { width: 100%; background: var(--red-soft); border-radius: 18px; padding: 18px 22px; display: grid; gap: 8px; color: #7d101c; font-size: 16px; }
   .pl__bonos > b { font-size: 21px; font-weight: 600; letter-spacing: -.02em; color: #b51525; }
   .pl .pl__bonos ul { margin: 0; gap: 4px; }

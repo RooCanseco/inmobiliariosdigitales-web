@@ -186,7 +186,7 @@ export const OFERTA = {
   ],
   incluye: [
     { t: 'Para saber qué hacer', x: [['El método completo en video', '4 módulos y 12 lecciones, abiertos desde hoy.'], ['Un orden claro', 'Una lección por semana, o más rápido si quieres.']] },
-    { t: 'Para ponerlo a trabajar', x: [['Tu propio CRM', 'Cada prospecto, su conversación y su etapa en un solo lugar. Por tu cuenta cuesta desde US$97 al mes.'], ['Tu embudo de ventas', 'Con las etapas del método ya cargadas.'], ['Páginas y agenda', 'Preparadas para que pongas tu propiedad y tus horarios.']] },
+    { t: 'Para ponerlo a trabajar', x: [['Tu propio CRM', 'Cada prospecto, su conversación y su etapa en un solo lugar. Por tu cuenta cuesta desde $97 USD al mes.'], ['Tu embudo de ventas', 'Con las etapas del método ya cargadas.'], ['Páginas y agenda', 'Preparadas para que pongas tu propiedad y tus horarios.']] },
     { t: 'Para no hacerlo solo', x: [['Sesión en vivo cada jueves', '7:00 pm (CDMX). Implementamos y resolvemos tus dudas.'], ['Todas las grabaciones', 'Si un jueves no puedes, la ves cuando quieras.'], ['Comunidad privada', 'Para preguntar entre sesiones, con gente del sector.']] },
   ],
   bonos: [
@@ -201,11 +201,10 @@ export const OFERTA = {
     { q: '¿Me va a subir el precio cuando renueve?', a: 'No. Mientras sigas activo, renuevas al mismo precio con el que entraste, aunque la comunidad suba.' },
     { q: '¿Qué CRM es?', a: 'GoHighLevel. Con el plan anual tienes tu propia cuenta, con el embudo, las páginas y la agenda del método ya cargados.' },
     { q: '¿Qué diferencia hay con la clase del martes?', a: 'La clase del martes es gratis y te muestra cómo funciona el método. En la comunidad tienes cada lección en video, tu CRM con el plan anual y acompañamiento para implementarlo.' },
-    { q: '¿Cómo funciona el plan mensual?', a: 'Se abre un módulo por mes. Incluye la sesión de los jueves y la comunidad. El CRM y los bonos son del plan anual.' },
+    { q: '¿Cómo funciona el plan mensual?', a: 'Se abre un módulo por mes. Incluye la sesión de los jueves y la comunidad. El CRM y los bonos son del plan anual. Lo cancelas cuando quieras y conservas tu acceso hasta que termine el mes que pagaste.' },
     { q: '¿Necesito saber de tecnología?', a: 'No. Cada video va paso a paso y con ejemplos del sector inmobiliario.' },
-    { q: '¿Y si entro y no es para mí?', a: 'Con el plan anual tienes 7 días desde tu pago para pedir el reembolso completo por correo. El plan mensual no tiene reembolso, pero lo cancelas cuando quieras y conservas tu acceso hasta que termine el mes que pagaste.' },
     { q: '¿Me garantizan una venta?', a: 'No. Una venta depende también de tu propiedad, tu precio y tu atención. Lo que sí te llevas es el sistema funcionando, si haces la implementación.' },
-    { q: '¿Hasta cuándo puedo entrar con el precio de la clase?', a: 'Hasta el jueves a las 7:00 pm (CDMX), cuando empieza la sesión de la comunidad. Después, el anual cuesta US$499.' },
+    { q: '¿Hasta cuándo puedo entrar con el precio de la clase?', a: 'Hasta el jueves a las 7:00 pm (CDMX), cuando empieza la sesión de la comunidad. Después, el anual cuesta $499 USD.' },
   ],
 };
 

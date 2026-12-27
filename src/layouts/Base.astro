@@ -11,12 +11,13 @@ interface Props {
   schema?: Record<string, unknown>[];
   bare?: boolean; // sin navegación (páginas de registro)
   registro?: boolean; // página de registro de una clase: sin menú y el botón baja al formulario
+  venta?: boolean; // página de oferta: sin salidas (logo sin enlace, botón a los planes y pie solo con lo legal)
   canonicalPath?: string;
   evento?: boolean; // agrega el evento de la próxima clase (solo en el inicio; cada clase trae el suyo)
   vigentes?: { slug: string; fin: number }[]; // solo /clase-en-vivo: la clase publicada y las que siguen
   enlaceFijo?: boolean; // páginas de clase: pueden mostrarse bajo /clase-en-vivo
 }
-const { title, description = SITE.description, noindex = false, schema = [], registro = false, bare = registro, canonicalPath, evento = false, vigentes, enlaceFijo } = Astro.props;
+const { title, description = SITE.description, noindex = false, schema = [], registro = false, venta = false, bare = registro || venta, canonicalPath, evento = false, vigentes, enlaceFijo } = Astro.props;
 const fullTitle = title ? (title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title) : SITE.title;
 const cleanPath = Astro.url.pathname.replace(/\/index\.html$|\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(canonicalPath ?? cleanPath, SITE.url).href;
@@ -130,10 +131,14 @@ const graph = [
     <!-- End Google Tag Manager (noscript) -->
     <header class="hdr">
       <div class="wrap hdr__in">
-        <a href="/" class="brand" aria-label="Inmobiliarios Digitales, inicio">
-          <img src="/icono-claro.png" alt="" width="34" height="34" />
-          <span>Inmobiliarios <b>Digitales</b></span>
-        </a>
+        {venta ? (
+          <span class="brand"><img src="/icono-claro.png" alt="" width="34" height="34" /><span>Inmobiliarios <b>Digitales</b></span></span>
+        ) : (
+          <a href="/" class="brand" aria-label="Inmobiliarios Digitales, inicio">
+            <img src="/icono-claro.png" alt="" width="34" height="34" />
+            <span>Inmobiliarios <b>Digitales</b></span>
+          </a>
+        )}
         {!bare && (
           <nav class="nav" aria-label="Principal">
             <a href="/clase-en-vivo">Próxima clase</a>
@@ -143,7 +148,7 @@ const graph = [
           </nav>
         )}
         <div class="hdr__acts">
-          <a href={registro ? '#reservar' : '/clase-en-vivo'} class="btn btn--red hdr__cta" aria-label="Clase gratis">Clase<span class="hdr__cta-x"> gratis</span></a>
+          {venta ? <a href="#planes" class="btn btn--red hdr__cta">Quiero entrar</a> : <a href={registro ? '#reservar' : '/clase-en-vivo'} class="btn btn--red hdr__cta" aria-label="Clase gratis">Clase<span class="hdr__cta-x"> gratis</span></a>}
           {!bare && (
             <details class="mnu">
               <summary aria-label="Menú"><span></span><span></span><span></span></summary>
@@ -161,6 +166,7 @@ const graph = [
     <script type="application/json" id="temas" set:html={JSON.stringify(temas)} />
     <main><slot /></main>
     <footer class="ftr">
+      {!venta && (
       <div class="wrap ftr__in">
         <div class="ftr__brand">
           <a href="/" class="brand brand--light"><img src="/icono-claro.png" alt="" width="34" height="34" /><span>Inmobiliarios <b>Digitales</b></span></a>
@@ -177,6 +183,7 @@ const graph = [
           <a href="https://rodrigocanseco.com" target="_blank" rel="noopener">Rodrigo Canseco</a>
         </nav>
       </div>
+      )}
       <div class="wrap ftr__base">© {new Date().getFullYear()} Inmobiliarios Digitales es una marca de Canseco Publicidad Estratégica, S.A. de C.V. · Grupo Canseco</div>
     </footer>
     <script>
