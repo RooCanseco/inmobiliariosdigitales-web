@@ -196,7 +196,7 @@ export const OFERTA = {
   ],
   faq: [
     { q: '¿Tengo que tardarme 12 semanas?', a: 'No. Es el ritmo sugerido: una lección por semana. Con el plan anual tienes todo abierto y puedes avanzar más rápido o con más calma.' },
-    { q: '¿Qué hacemos los jueves?', a: 'Implementamos en vivo una parte del método y resolvemos las dudas que te salieron al hacerlo en tu negocio.' },
+    { q: '¿Qué hacemos los jueves?', a: 'Implementamos en vivo una parte del método y resolvemos las dudas que te salieron al hacerlo en tu negocio inmobiliario.' },
     { q: '¿Y si no puedo un jueves?', a: 'La sesión se graba y se agrega a la comunidad para que la veas cuando quieras.' },
     { q: '¿Me va a subir el precio cuando renueve?', a: 'No. Mientras sigas activo, renuevas al mismo precio con el que entraste, aunque la comunidad suba.' },
     { q: '¿Qué CRM es?', a: 'GoHighLevel. Con el plan anual tienes tu propia cuenta, con el embudo, las páginas y la agenda del método ya cargados.' },

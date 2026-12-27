@@ -1,5 +1,5 @@
 ---
-titulo: 'Cómo vender inmuebles con IA: el sistema de 4 pasos, del anuncio al cierre'
+titulo: 'Cómo vender inmuebles con IA en 2027: el sistema de 4 pasos, del anuncio al cierre'
 fecha: '2027-01-12'
 resumen: 'Más prospectos no siempre son más ventas. Conoce los 4 pasos que tienen que funcionar juntos y cómo usar la IA en cada uno para vender tus propiedades.'
 tema: 'Ventas'
