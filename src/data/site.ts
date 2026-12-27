@@ -190,9 +190,9 @@ export const OFERTA = {
     { t: 'Para no hacerlo solo', x: [['Sesión en vivo cada jueves', '7:00 pm (CDMX). Implementamos y resolvemos tus dudas.'], ['Todas las grabaciones', 'Si un jueves no puedes, la ves cuando quieras.'], ['Comunidad privada', 'Para preguntar entre sesiones, con gente del sector.']] },
   ],
   bonos: [
-    { t: 'Biblioteca de prompts', d: 'Ordenados por los 4 módulos: anuncios, página, WhatsApp, seguimiento y citas.' },
-    { t: 'Plantillas', d: 'Anuncios, mensajes y guion de cita, listos para adaptar.' },
-    { t: 'Plan de implementación', d: 'Ruta rápida de 2 semanas o ruta completa de 12, con tareas para cada una.' },
+    { t: 'Biblioteca de prompts', d: 'Ordenados por los 4 módulos: anuncios, página, WhatsApp, seguimiento y citas.', l: 'Escribes tu anuncio o tu respuesta en minutos, sin empezar con la hoja en blanco.' },
+    { t: 'Plantillas', d: 'Anuncios, mensajes y guion de cita, listos para adaptar.', l: 'Cambias los datos de tu propiedad y los usas el mismo día.' },
+    { t: 'Plan de implementación', d: 'Ruta rápida de 2 semanas o ruta completa de 12, con tareas para cada una.', l: 'Sabes qué sigue cada semana y no dejas tu sistema a medias.' },
   ],
   faq: [
     { q: '¿Tengo que tardarme 12 semanas?', a: 'No. Es el ritmo sugerido: una lección por semana. Con el plan anual tienes todo abierto y puedes avanzar más rápido o con más calma.' },
