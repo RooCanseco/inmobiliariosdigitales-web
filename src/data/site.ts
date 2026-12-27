@@ -179,15 +179,10 @@ export const OFERTA = {
   anualClase: { precio: 299, url: '' },
   // Cada módulo dice lo que la persona deja listo; `temas` son las lecciones.
   modulos: [
-    { t: 'Sabes a quién venderle', d: 'Tu cliente ideal, tu mensaje y tu imagen, definidos.', temas: ['Investigación de mercado', 'Cliente ideal', 'Identidad visual'] },
-    { t: 'Atraes a quien sí puede comprar', d: 'Tus anuncios y tu página, publicados.', temas: ['Anuncios', 'Página de venta', 'Reimpacto'] },
-    { t: 'Nadie se queda sin respuesta', d: 'Tu WhatsApp contesta, da seguimiento y califica.', temas: ['Contacto', 'Conversación', 'Calificación'] },
-    { t: 'Llegas preparado a cada cita', d: 'Tu agenda, tu guion y tu seguimiento hasta el cierre.', temas: ['Agendamiento', 'Cita', 'Cierre'] },
-  ],
-  incluye: [
-    { t: 'Para saber qué hacer', x: [['El método completo en video', '4 módulos y 12 lecciones, abiertos desde hoy.'], ['Un orden claro', 'Una lección por semana, o más rápido si quieres.']] },
-    { t: 'Para ponerlo a trabajar', x: [['Tu propio CRM', 'Cada prospecto, su conversación y su etapa en un solo lugar. Por tu cuenta cuesta desde $97 USD al mes.'], ['Tu embudo de ventas', 'Con las etapas del método ya cargadas.'], ['Páginas y agenda', 'Preparadas para que pongas tu propiedad y tus horarios.']] },
-    { t: 'Para no hacerlo solo', x: [['Sesión en vivo cada jueves', '7:00 pm (CDMX). Implementamos y resolvemos tus dudas.'], ['Todas las grabaciones', 'Si un jueves no puedes, la ves cuando quieras.'], ['Comunidad privada', 'Para preguntar entre sesiones, con gente del sector.']] },
+    { t: 'Sabes a quién venderle', d: 'Tu cliente ideal, tu mensaje y tu imagen, definidos.', temas: ['Investigación de mercado', 'Cliente ideal', 'Identidad visual'], logras: ['Quién sí puede comprar tu propiedad', 'Qué decirle para que te escriba', 'Cómo verte profesional desde el primer contacto'], jueves: 'tu cliente ideal, tu mensaje y tu imagen.' },
+    { t: 'Atraes a quien sí puede comprar', d: 'Tus anuncios y tu página, publicados.', temas: ['Anuncios', 'Página de venta', 'Reimpacto'], logras: ['Montar campañas en Meta y en Google', 'Medir cuánto te cuesta cada prospecto', 'Optimizar: qué apagar, qué cambiar y qué dejar'], jueves: 'tus anuncios, tu página y tus números.' },
+    { t: 'Nadie se queda sin respuesta', d: 'Tu WhatsApp contesta, da seguimiento y califica.', temas: ['Contacto', 'Conversación', 'Calificación'], logras: ['Contestar al momento, con ayuda de la IA', 'Retomar a quien dejó de responder', 'Distinguir quién va en serio'], jueves: 'tus conversaciones y en qué punto se enfrían.' },
+    { t: 'Llegas preparado a cada cita', d: 'Tu agenda, tu guion y tu seguimiento hasta el cierre.', temas: ['Agendamiento', 'Cita', 'Cierre'], logras: ['Lograr que lleguen a la cita', 'Qué preguntar y cómo presentar la propiedad', 'Dar seguimiento hasta el cierre'], jueves: 'tu guion, tus citas y las que no cerraron.' },
   ],
   bonos: [
     { t: 'Biblioteca de prompts', d: 'Ordenados por los 4 módulos: anuncios, página, WhatsApp, seguimiento y citas.', l: 'Escribes tu anuncio o tu respuesta en minutos, sin empezar con la hoja en blanco.' },
@@ -196,7 +191,7 @@ export const OFERTA = {
   ],
   faq: [
     { q: '¿Tengo que tardarme 12 semanas?', a: 'No. Es el ritmo sugerido: una lección por semana. Con el plan anual tienes todo abierto y puedes avanzar más rápido o con más calma.' },
-    { q: '¿Qué hacemos los jueves?', a: 'Implementamos en vivo una parte del método y resolvemos las dudas que te salieron al hacerlo en tu negocio inmobiliario.' },
+    { q: '¿Qué hacemos los jueves?', a: 'Te comparto lo que me está funcionando con mis clientes y revisamos casos de la comunidad: anuncios, páginas, conversaciones y citas. También resolvemos tus dudas al implementar el método.' },
     { q: '¿Y si no puedo un jueves?', a: 'La sesión se graba y se agrega a la comunidad para que la veas cuando quieras.' },
     { q: '¿Me va a subir el precio cuando renueve?', a: 'No. Mientras sigas activo, renuevas al mismo precio con el que entraste, aunque la comunidad suba.' },
     { q: '¿Qué CRM es?', a: 'GoHighLevel. Con el plan anual tienes tu propia cuenta, con el embudo, las páginas y la agenda del método ya cargados.' },
