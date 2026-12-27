@@ -186,7 +186,7 @@ export const OFERTA = {
   ],
   incluye: [
     { t: 'Para saber qué hacer', x: [['El método completo en video', '4 módulos y 12 lecciones, abiertos desde hoy.'], ['Un orden claro', 'Una lección por semana, o más rápido si quieres.']] },
-    { t: 'Para ponerlo a trabajar', x: [['Tu propio CRM', 'Cada prospecto, su conversación y su etapa en un solo lugar.'], ['Tu embudo de ventas', 'Con las etapas del método ya cargadas.'], ['Páginas y agenda', 'Preparadas para que pongas tu propiedad y tus horarios.']] },
+    { t: 'Para ponerlo a trabajar', x: [['Tu propio CRM', 'Cada prospecto, su conversación y su etapa en un solo lugar. Por tu cuenta cuesta desde US$97 al mes.'], ['Tu embudo de ventas', 'Con las etapas del método ya cargadas.'], ['Páginas y agenda', 'Preparadas para que pongas tu propiedad y tus horarios.']] },
     { t: 'Para no hacerlo solo', x: [['Sesión en vivo cada jueves', '7:00 pm (CDMX). Implementamos y resolvemos tus dudas.'], ['Todas las grabaciones', 'Si un jueves no puedes, la ves cuando quieras.'], ['Comunidad privada', 'Para preguntar entre sesiones, con gente del sector.']] },
   ],
   bonos: [

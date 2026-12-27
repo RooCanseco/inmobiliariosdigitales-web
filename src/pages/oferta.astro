@@ -7,7 +7,9 @@ import speaker from '../assets/speaker.jpg';
 import Base from '../layouts/Base.astro';
 import Faq from '../components/Faq.astro';
 import { OFERTA } from '../data/site';
-const CRM_ANUAL = 97 * 12; // plan de entrada de GoHighLevel, precio público de diciembre de 2026
+// Ejemplo de Rodrigo: la comisión de una venta contra lo que cuesta el año.
+const PROPIEDAD = 150000, COMISION = PROPIEDAD * 0.03;
+const veces = (d: number) => Math.floor(COMISION / d);
 const usd = (n: number) => `US$${n.toLocaleString('en-US')}`;
 const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
 ---
@@ -20,7 +22,7 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
         <p class="lead">Tus anuncios, tu página, tu WhatsApp, tu CRM y tus citas, trabajando juntos.</p>
         <div class="of__cta">
           <a class="btn btn--red" href="#planes">Quiero entrar</a>
-          <p class="of__aviso" data-solo="clase bonos"><span class="dot"></span><span>Precio de la clase: vence el <b data-vence>jueves a las 7:00 pm</b> (CDMX).</span></p>
+          <p class="of__aviso" data-solo="clase bonos"><span class="dot"></span><span>Precio de la clase: <b>US${anualClase.precio} el año en lugar de US${anual.precio}</b>. Vence el <b data-vence>jueves a las 7:00 pm</b> (CDMX).</span></p>
         </div>
       </div>
     </section>
@@ -33,15 +35,15 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
     <section class="wrap">
       <div class="crm">
         <div class="crm__t">
-          <h2 class="h2">Solo el CRM te costaría {usd(CRM_ANUAL)} al año.</h2>
-          <p>Aquí ya viene con tu plan anual, junto con el método, las sesiones de los jueves y la comunidad.</p>
+          <h2 class="h2">Una sola venta paga tu inversión <span data-solo="regular">{veces(anual.precio)} veces.</span><span data-solo="clase bonos">{veces(anualClase.precio)} veces.</span></h2>
+          <p>Y el sistema se queda contigo para ir por la siguiente.</p>
         </div>
         <div class="crm__b">
-          <div><span>El CRM por tu cuenta</span><i style="width:100%"></i><b>{usd(CRM_ANUAL)}</b></div>
-          <div class="crm__si"><span>El CRM y toda la comunidad</span>
-            <i data-solo="regular" style={`width:${(anual.precio / CRM_ANUAL) * 100}%`}></i><i data-solo="clase bonos" style={`width:${(anualClase.precio / CRM_ANUAL) * 100}%`}></i>
-            <b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>US${anual.precio}</b></div>
-          <small>Costo por un año. Plan de entrada de GoHighLevel: US$97 al mes, precio público de diciembre de 2026.</small>
+          <div><span>Tu comisión por una venta</span><i style="width:100%"></i><b>{usd(COMISION)}</b></div>
+          <div class="crm__si"><span>Tu inversión de todo el año</span>
+            <i data-solo="regular" style={`width:${(anual.precio / COMISION) * 100}%`}></i><i data-solo="clase bonos" style={`width:${(anualClase.precio / COMISION) * 100}%`}></i>
+            <b data-solo="regular">{usd(anual.precio)}</b><b data-solo="clase bonos">{usd(anualClase.precio)}</b></div>
+          <small>Ejemplo: propiedad de {usd(PROPIEDAD)} con comisión del 3 %. No es una promesa de ventas: tu resultado depende de tu propiedad, tu precio y tu atención.</small>
         </div>
       </div>
     </section>
@@ -186,10 +188,10 @@ const { mensual, anual, anualClase, modulos, incluye, bonos, faq } = OFERTA;
   .crm__b { display: grid; gap: 24px; }
   .crm__b div { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; }
   .crm__b span { grid-column: 1 / -1; }
-  .crm__b i { grid-column: 1; height: 72px; border-radius: 16px; background: #a3101f; }
-  .crm__b .crm__si i { background: #fff; }
+  .crm__b i { grid-column: 1; height: 72px; border-radius: 16px; background: #fff; }
+  .crm__b .crm__si i { background: #a3101f; }
   .crm__b b { grid-column: 2; font-size: clamp(28px, 3vw, 40px); font-weight: 500; letter-spacing: -.045em; min-width: 124px; text-align: right; }
-  .crm__b small { font-size: 14px; }
+  .crm__b small { font-size: 15px; line-height: 1.5; }
 
   .caso { display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(28px, 6vw, 80px); align-items: center; }
   .caso img { width: 100%; height: auto; aspect-ratio: 1 / 1.08; object-fit: cover; object-position: 60% 40%; -webkit-mask: radial-gradient(closest-side, #000 62%, transparent); mask: radial-gradient(closest-side, #000 62%, transparent); }
