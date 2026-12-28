@@ -5,8 +5,8 @@
 import { Image } from 'astro:assets';
 import speaker from '../assets/speaker.jpg';
 import enVivo from '../assets/oferta-en-vivo.jpg';
-import packBonos from '../assets/oferta-pack-bonos.png';
-import packBase from '../assets/oferta-pack-base.png';
+import packBonos from '../assets/oferta-pack-bonos-v4.png';
+import packBase from '../assets/oferta-pack-base-v4.png';
 import Base from '../layouts/Base.astro';
 import Faq from '../components/Faq.astro';
 import { OFERTA } from '../data/site';
@@ -27,8 +27,8 @@ const { mensual, anual, anualClase, modulos, bonos, faq } = OFERTA;
           <p class="lead">Tus anuncios, tu página, tu WhatsApp, tu CRM y tus citas, trabajando juntos. Con reuniones semanales en vivo, cada jueves, para implementarlo.</p>
         </div>
         <div class="of__pack">
-          <Image data-solo="bonos" src={packBonos} alt="Rodrigo Canseco con todo lo que incluye la comunidad: 4 módulos, CRM, sesión en vivo cada jueves, comunidad y 3 bonos" widths={[480, 800, 1200, 1620]} sizes="(max-width: 1000px) 100vw, 680px" loading="eager" />
-          <Image data-solo="clase regular" src={packBase} alt="Rodrigo Canseco con todo lo que incluye la comunidad: 4 módulos, CRM, sesión en vivo cada jueves y comunidad" widths={[480, 800, 1200, 1620]} sizes="(max-width: 1000px) 100vw, 680px" loading="eager" />
+          <Image data-solo="bonos" src={packBonos} alt="Rodrigo Canseco y los 4 personajes de Inmobiliarios Digitales con todo lo que incluye la comunidad: 4 módulos, CRM, sesión en vivo cada jueves, comunidad y 3 bonos" widths={[480, 800, 1200, 1620]} sizes="(max-width: 1000px) 100vw, 680px" loading="eager" />
+          <Image data-solo="clase regular" src={packBase} alt="Rodrigo Canseco y los 4 personajes de Inmobiliarios Digitales con todo lo que incluye la comunidad: 4 módulos, CRM, sesión en vivo cada jueves y comunidad" widths={[480, 800, 1200, 1620]} sizes="(max-width: 1000px) 100vw, 680px" loading="eager" />
           <p class="of__precio"><s data-solo="clase bonos">${anual.precio}</s><b data-precio data-regular={anual.precio} data-clase={anualClase.precio}>${anual.precio}</b> USD al año</p>
         </div>
         <div class="of__cta">

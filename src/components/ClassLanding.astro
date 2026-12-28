@@ -6,6 +6,8 @@ import ClassCard from './ClassCard.astro';
 import RegisterForm from './RegisterForm.astro';
 import ClassPain from './ClassPain.astro';
 import ClassVs from './ClassVs.astro';
+import { Image } from 'astro:assets';
+import equipo from '../assets/personajes/equipo.png'; // los 4 personajes: uno por paso
 import { CLASE, SITE, TRAYECTORIA } from '../data/site';
 import { labels, horasHTML } from '../lib/clase';
 import type { Clase } from '../lib/clases';
@@ -34,7 +36,8 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
         </div>
 
         {r.caso && (
-          <div class="cl__block">
+          <div class="cl__block cl__block--caso">
+            <Image class="equipo equipo--caso" src={equipo} alt="" widths={[300, 600]} sizes="300px" loading="eager" />
             <h2>Un caso real</h2>
             <ol class="caso">{r.caso.pasos.map((p) => <li><b>{p.n}</b><span>{p.t}</span></li>)}</ol>
             <p class="muted small">{r.caso.nota}</p>
@@ -86,6 +89,7 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
       <aside class="cl__side">
         {!clase.pasada ? (
           <div class="box claro" id="reservar" data-fecha={d.fecha}>
+            <Image class="equipo equipo--form" src={equipo} alt="" widths={[220, 440, 660]} sizes="220px" loading="eager" />
             <div class="when">
               <span class="cal"><small>{mes}</small><b>{dia}</b></span>
               <div><b>{l.fechaLarga}</b><span>{l.hora} (CDMX) · {CLASE.plataforma.replace('En vivo por ', '')}</span></div>
@@ -188,6 +192,17 @@ const dia = new Intl.DateTimeFormat('es-MX', { timeZone: CLASE.timeZone, day: 'n
   .caso li:last-child b { color: var(--acento); }
   .tray li b { font-size: 26px; font-weight: 500; letter-spacing: -.035em; line-height: 1.1; }
   .caso span, .tray span { font-size: 15px; line-height: 1.35; color: var(--muted); }
+  /* Personajes: parados en el borde de la tarjeta. En computadora, sobre el caso; en celular, sobre el formulario. */
+  .equipo { position: absolute; bottom: calc(100% - 5px); height: auto; pointer-events: none; filter: drop-shadow(0 5px 4px rgba(0,0,0,.35)); }
+  .cl__block--caso, #reservar { position: relative; }
+  .equipo--caso { right: 26px; width: 290px; }
+  .equipo--form { display: none; }
+  @media (min-width: 981px) { .cl__head:has(+ .cl__block--caso) .lead { max-width: calc(100% - 340px); } }
+  @media (max-width: 980px) {
+    .equipo--caso { display: none; }
+    .equipo--form { display: block; right: 22px; width: 200px; }
+    .cl--reg #reservar { margin-top: 94px; }
+  }
   /* Lectura: texto más grande y claro, subtítulos en su renglón y aire entre ideas (solo en la página de registro). */
   .cl--reg { --muted: #c6d4de; }
   .cl--reg .cl__block { gap: 20px; }

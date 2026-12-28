@@ -1,6 +1,12 @@
 ---
 // "¿Te suena?": escenas de dolor en la página de registro de la clase (modelo: webinars de Marblism).
 import { ESCENAS } from '../data/site';
+import { Image } from 'astro:assets';
+import lupa from '../assets/personajes/lupa-busca.png';
+import clic from '../assets/personajes/clic-presume.png';
+import ping from '../assets/personajes/ping-corre.png';
+import martes from '../assets/personajes/martes-llaves.png';
+const PERSONAJES = [lupa, clic, ping, martes]; // uno por paso, en el orden de las escenas
 interface Props { escenas?: { tag: string; d: string }[]; frase?: string }
 const frase = Astro.props.frase ?? 'Casi nunca faltan leads. Se pierden en el camino.';
 const lista = Astro.props.escenas?.length ? Astro.props.escenas : ESCENAS;
@@ -8,8 +14,8 @@ const lista = Astro.props.escenas?.length ? Astro.props.escenas : ESCENAS;
 <div class="pain">
   <h2>¿Te suena?</h2>
   <p class="pain__sub">{frase}</p>
-  <div class="pain__grid">
-    {lista.map((e) => (<article class="pain__c"><span class="pain__tag">{e.tag}</span><p>{e.d}</p></article>))}
+  <div class:list={["pain__grid", lista.length === 4 && "pain__grid--p"]}>
+    {lista.map((e, i) => (<article class="pain__c">{lista.length === 4 && <Image class="pain__p" src={PERSONAJES[i]} alt="" height={184} loading="lazy" />}<span class="pain__tag">{e.tag}</span><p>{e.d}</p></article>))}
   </div>
   <p class="pain__end">En esta clase vemos dónde pasa en tu caso y qué hacer al día siguiente.</p>
 </div>
@@ -17,7 +23,10 @@ const lista = Astro.props.escenas?.length ? Astro.props.escenas : ESCENAS;
   .pain h2 { font-size: clamp(30px, 3.4vw, 44px); }
   .pain__sub { font-size: 17px; font-weight: 600; margin-top: 6px; }
   .pain__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
-  .pain__c { background: rgba(190,220,240,.05); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 20px; display: grid; gap: 10px; align-content: start; }
+  .pain__c { position: relative; background: rgba(190,220,240,.05); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 20px; display: grid; gap: 10px; align-content: start; }
+  /* cada personaje va parado en el borde de su tarjeta */
+  .pain__grid--p { row-gap: 102px; margin-top: 100px; }
+  .pain__p { position: absolute; right: 22px; bottom: calc(100% - 4px); height: 90px; width: auto; filter: drop-shadow(0 4px 3px rgba(0,0,0,.4)); }
   .pain__tag { justify-self: start; font-weight: 500; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; color: var(--acento); }
   .pain__c p { font-size: 15px; line-height: 1.45; color: var(--ink); }
   .pain__end { margin-top: 16px; font-weight: 600; }
