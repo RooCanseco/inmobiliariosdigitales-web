@@ -173,6 +173,14 @@ const API = `${DB.url}/functions/v1/id-panel`;
         </div>
         <p class="muted small">Se importa sola el martes (9 pm y 11 pm) y el miércoles (9 am). Cada persona se empareja por su nombre en Meet con su registro; si no se pudo, elige a quién corresponde en la columna "Registro".</p>
         <div class="tablewrap"><table id="t-asis"></table></div>
+        <div id="asis-meta" hidden>
+          <div class="head" style="margin-top:26px">
+            <h2>Asistentes para Meta</h2>
+            <div class="row"><button class="btn btn--red" id="asis-enviar">Enviar asistentes a Meta</button><span class="msg" id="asis-meta-msg"></span></div>
+          </div>
+          <p class="muted small">Calificados que estuvieron 30 minutos o más. Nada sale hasta que presiones el botón, y cada persona se manda una sola vez por clase.</p>
+          <div class="tablewrap"><table id="t-asis-meta"></table></div>
+        </div>
       </section>
 
       <section class="card">
@@ -716,6 +724,7 @@ const API = `${DB.url}/functions/v1/id-panel`;
         `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nombre)} · ${esc(c.whatsapp)}</option>`).join('');
       const etiqueta = (p: any) => p.coincidencia === 'anfitrion' ? '<span class="tag">Anfitrión</span>'
         : p.coincidencia === 'manual' ? '<span class="tag ok">Manual</span>'
+        : p.coincidencia === 'parcial' ? `<button class="btn btn--ghost sm" data-confirmar="${p.id}" data-contacto="${esc(p.contacto_id)}">Confirmar</button>`
         : p.coincidencia ? '<span class="tag ok">Automático</span>' : '<span class="tag bad">Revisar</span>';
       $('t-asis').innerHTML = `<thead><tr><th>Nombre en Meet</th><th>Entrada</th><th>Minutos</th><th>En la invitación</th><th>Registro</th><th></th></tr></thead><tbody>${
         (r.participantes ?? []).map((p: any) => `<tr><td><b>${esc(p.nombre ?? 'Sin nombre')}</b><div class="small muted">${p.tipo === 'google' ? 'Cuenta de Google' : p.tipo === 'telefono' ? 'Teléfono' : 'Sin cuenta'}</div></td>
@@ -723,7 +732,38 @@ const API = `${DB.url}/functions/v1/id-panel`;
           <td>${p.coincidencia === 'anfitrion' ? '—' : `<select data-vincular="${p.id}">${opciones(p.contacto_id)}</select>`}</td><td>${etiqueta(p)}</td></tr>`).join('')
         || `<tr><td colspan="6" class="muted">${fecha > new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }) ? 'La clase todavía no ocurre. Aquí verás quién entró y cuántos minutos estuvo.' : 'Sin datos de Meet todavía. Usa "Actualizar desde Meet" después de la clase.'}</td></tr>`
       }</tbody>`;
+      await cargarMeta(fecha);
     }
+
+    // Calificados con 30 minutos o más → evento "Asistió calificado" de Meta (se manda solo con el botón).
+    async function cargarMeta(fecha: string) {
+      const r = await api('asistentes_meta', { fecha });
+      const filas = (r.filas ?? []) as any[];
+      $('asis-meta').hidden = !r.ok;
+      if (!r.ok) return;
+      const listos = filas.filter((f) => f.identificado && !f.enviado_en).length;
+      const b = $('asis-enviar') as HTMLButtonElement;
+      b.disabled = !listos; b.textContent = listos ? `Enviar asistentes a Meta (${listos})` : 'Enviar asistentes a Meta';
+      $('asis-meta-msg').textContent = r.sin_identificar ? `${r.sin_identificar} con 30 minutos o más sin identificar` : '';
+      $('t-asis-meta').innerHTML = `<thead><tr><th>Nombre</th><th>Minutos</th><th>Estado</th></tr></thead><tbody>${filas.map((f) => `<tr><td><b>${esc(f.nombre)}</b></td><td>${f.minutos}</td><td>${
+        f.enviado_en ? `<span class="tag ok">Enviado · ${fHora(f.enviado_en)}</span>` : f.identificado ? '<span class="tag">Listo para enviar</span>' : '<span class="tag bad">Confirma su nombre arriba</span>'}</td></tr>`).join('')
+        || '<tr><td colspan="3" class="muted">Todavía no hay calificados con 30 minutos o más en esta clase.</td></tr>'}</tbody>`;
+    }
+    $('asis-enviar').addEventListener('click', async (e) => {
+      if (!asisFecha || !confirm('¿Enviar a Meta a los asistentes calificados listos de esta clase?')) return;
+      const b = e.currentTarget as HTMLButtonElement; b.disabled = true; $('asis-meta-msg').textContent = 'Enviando…';
+      const r = await api('enviar_asistentes_meta', { fecha: asisFecha });
+      await cargarMeta(asisFecha);
+      $('asis-meta-msg').textContent = r.enviados === undefined ? (r.error ?? 'No se pudo enviar.') : `${r.enviados} enviados${r.errores ? ` · ${r.errores} con error` : ' ✓'}`;
+    });
+    $('t-asis').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest('button[data-confirmar]') as HTMLButtonElement | null;
+      if (!b) return;
+      b.disabled = true; $('asis-msg').textContent = 'Guardando…';
+      await api('vincular', { id: Number(b.dataset.confirmar), contacto_id: b.dataset.contacto });
+      $('asis-msg').textContent = 'Guardado ✓';
+      if (asisFecha) await cargarAsistencia(asisFecha);
+    });
     $('asis-act').addEventListener('click', async (e) => {
       if (!asisFecha) return;
       const b = e.currentTarget as HTMLButtonElement; b.disabled = true; $('asis-msg').textContent = 'Importando…';

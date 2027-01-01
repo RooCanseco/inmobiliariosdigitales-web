@@ -294,6 +294,65 @@ async function probarAgente(prueba: Record<string, unknown>) {
   return await r.json().catch(() => ({ ok: false, error: 'wa-agente' }));
 }
 
+// ---------------------------------------------------------------------------
+// "Asistió calificado" → Meta, por el contenedor de servidor (Stape, etiqueta "FB - Asistió calificado").
+// Cuenta: registrado en la clase, calificado, sin baja y con 30 minutos o más en Meet. Se envía solo desde el botón del panel,
+// una vez por persona y clase (comunidad.eventos, tipo 'asistio_calificado'). Stape responde 200 al recibirlo; Meta se revisa aparte.
+
+const MINUTOS_META = 30;
+const STAPE = 'https://srv.inmobiliariosdigitales.com/data';
+
+async function asistentesMeta(fecha: string) {
+  const filas = await sql`
+    select c.id, c.nombre, c.correo, c.whatsapp, c.pais, a.entrada, a.minutos, a.sesion_id, r.creado_en as registro_en,
+           coalesce(r.utm->>'fbclid', c.fbclid) as fbclid,
+           not exists (select 1 from comunidad.meet_participantes p where p.sesion_id = a.sesion_id and p.contacto_id = a.contacto_id
+                        and p.coincidencia is distinct from 'exacta' and p.coincidencia is distinct from 'manual') as identificado,
+           (select e.enviado_meta_en from comunidad.eventos e where e.contacto_id = c.id and e.sesion_id = a.sesion_id
+              and e.tipo = 'asistio_calificado' and e.enviado_meta_en is not null limit 1) as enviado_en
+      from comunidad.asistencias a
+      join comunidad.sesiones s on s.id = a.sesion_id
+      join comunidad.contactos c on c.id = a.contacto_id
+      join comunidad.registros r on r.contacto_id = c.id and r.sesion_id = a.sesion_id
+     where s.fecha = ${fecha}::date and c.calificado and c.baja_en is null and a.minutos >= ${MINUTOS_META}
+     order by a.minutos desc`;
+  const [x] = await sql`select count(*)::int as n from comunidad.meet_participantes p join comunidad.sesiones s on s.id = p.sesion_id
+                         where s.fecha = ${fecha}::date and p.contacto_id is null and p.coincidencia is null and p.minutos >= ${MINUTOS_META}`;
+  return { filas, sin_identificar: x.n };
+}
+
+async function mandarStape(c: any, eventId: string, hora: number, prueba?: string) {
+  const [nombre, ...resto] = String(c.nombre ?? '').trim().toLowerCase().split(/\s+/);
+  const meta_user: Record<string, string> = { external_id: String(c.id) };
+  if (c.correo) meta_user.em = String(c.correo).trim().toLowerCase();
+  if (c.whatsapp) meta_user.ph = String(c.whatsapp).replace(/\D/g, '');
+  if (nombre) meta_user.fn = nombre;
+  if (resto.length) meta_user.ln = resto.join(' ');
+  if (/^m[eé]xico/i.test(String(c.pais ?? ''))) meta_user.country = 'mx';
+  if (c.fbclid) meta_user.fbc = `fb.1.${new Date(c.registro_en).getTime()}.${c.fbclid}`;
+  const r = await fetch(STAPE, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event_name: 'AsistioCalificado', event_id: eventId, event_time: hora, meta_user, ...(prueba ? { test_event_code: prueba } : {}) }),
+    signal: AbortSignal.timeout(15000),
+  });
+  return r.ok;
+}
+
+async function enviarAsistentesMeta(fecha: string, admin: string) {
+  const { filas } = await asistentesMeta(fecha);
+  let enviados = 0, errores = 0;
+  for (const c of filas.filter((f) => f.identificado && !f.enviado_en)) {
+    const hora = Math.floor(new Date(c.entrada).getTime() / 1000);
+    if (hora < Date.now() / 1000 - 7 * 86400) { errores++; continue; } // Meta no acepta eventos de más de 7 días
+    const eventId = `asistio-${c.sesion_id}-${c.id}`; // fijo: si se repite, Meta lo descarta
+    if (!(await mandarStape(c, eventId, hora).catch(() => false))) { errores++; continue; }
+    await sql`insert into comunidad.eventos (contacto_id, sesion_id, tipo, event_id, datos, enviado_meta_en)
+              values (${c.id}, ${c.sesion_id}, 'asistio_calificado', ${eventId}, ${sql.json({ minutos: c.minutos, por: admin })}, now())`;
+    enviados++;
+  }
+  return { ok: errores === 0, enviados, errores };
+}
+
 // Llama a id-asistencia (importa de Meet y consolida en asistencias).
 async function asistencia(cuerpo: Record<string, unknown>) {
   const [s] = await sql`select decrypted_secret as v from vault.decrypted_secrets where name = 'id_cron'`;
@@ -422,6 +481,12 @@ Deno.serve(async (req) => {
         if (!p) return json({ ok: false, error: 'participante' }, 404);
         return json(await asistencia({ fecha: String(p.fecha instanceof Date ? p.fecha.toISOString() : p.fecha).slice(0, 10), forzar: true }));
       }
+      case 'asistentes_meta': {
+        const { filas, sin_identificar } = await asistentesMeta(String(b.fecha));
+        return json({ ok: true, minimo: MINUTOS_META, sin_identificar,
+          filas: filas.map((f) => ({ nombre: f.nombre, minutos: f.minutos, identificado: f.identificado, enviado_en: f.enviado_en })) });
+      }
+      case 'enviar_asistentes_meta': return json(await enviarAsistentesMeta(String(b.fecha), admin));
       case 'secuencia': return json({ ok: true, ...(await secuencia(String(b.fecha))) });
       case 'guardar_adelanto': {
         // Adelanto (viernes) y material (lunes): van a mitad de frase, sin punto final.
