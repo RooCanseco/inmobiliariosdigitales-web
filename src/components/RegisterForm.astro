@@ -34,7 +34,8 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
       <option>Todavía no</option>
     </select>
   </div>
-  <input class="hp" name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <input class="hp" type="checkbox" name="confirmo_extra" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <p class="rf__error" role="alert" hidden></p>
   <button class="btn btn--red rf__btn" type="submit">Reservar mi lugar gratis</button>
   <div class="rf__ya" hidden>
     <b>Ya tienes tu lugar en esta clase.</b>
@@ -61,8 +62,22 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
     nombre: 'Escribe tu nombre y apellido.',
     whatsapp: 'Revisa tu número de WhatsApp y el país.',
     correo: 'Revisa tu correo.',
+    perfil: 'Elige qué eres.',
+    pauta: 'Elige si inviertes en publicidad digital.',
     fecha: 'Esta clase ya no acepta registros. Recarga la página para ver la siguiente.',
   };
+
+  // Error visible junto al botón; si falta un campo, lo marca y lleva a la persona ahí.
+  const error = form.querySelector('.rf__error') as HTMLElement;
+  const avisar = (texto: string, campo?: HTMLElement | null) => {
+    form.querySelectorAll('.rf__mal').forEach((c) => c.classList.remove('rf__mal'));
+    error.textContent = texto; error.hidden = !texto;
+    if (!campo) return;
+    const caja = campo.closest('.field') as HTMLElement;
+    caja.classList.add('rf__mal'); caja.append(error);
+    campo.focus({ preventScroll: true }); caja.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  form.addEventListener('input', () => { if (!error.hidden) avisar(''); });
 
   // Preselecciona la lada según la zona horaria del navegador.
   const ladaSel = form.querySelector('#f-lada') as HTMLSelectElement;
@@ -76,9 +91,12 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!form.checkValidity()) return form.reportValidity();
+    avisar('');
+    // Aviso propio: dentro de Facebook e Instagram el globo del navegador puede no verse y parece que el botón no hace nada.
+    const falta = [...form.elements].find((c) => 'validity' in c && !(c as HTMLInputElement).validity.valid) as HTMLInputElement | undefined;
+    if (falta) return avisar(msg[falta.name] ?? 'Completa todos los campos.', falta);
     const data = new FormData(form);
-    if (data.get('sitio_web')) return; // honeypot
+    if (data.get('confirmo_extra')) return avisar('No pudimos registrar tu lugar. Recarga la página e intenta de nuevo.'); // trampa para robots (casilla: el autocompletado no la llena)
 
     // Clase: la de esta página, o la próxima (si el formulario está en una página general).
     let fecha = form.dataset.fecha, clase = form.dataset.clase, titulo = form.dataset.titulo;
@@ -114,6 +132,7 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
     };
 
     btn.disabled = true;
+    const legal = note.innerHTML;
     note.textContent = 'Reservando tu lugar…';
     let res: { ok: boolean; token?: string; calificado?: boolean; error?: string; ya_registrado?: boolean; correo?: string } = { ok: false };
     try {
@@ -127,7 +146,10 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
 
     if (!res.ok) {
       btn.disabled = false;
-      note.textContent = (res.error && msg[res.error]) || 'No pudimos registrar tu lugar. Intenta de nuevo en un momento.';
+      note.innerHTML = legal;
+      const campo = res.error ? form.querySelector<HTMLElement>(`[name="${res.error}"]`) : null;
+      if (!campo) btn.before(error);
+      avisar((res.error && msg[res.error]) || 'No pudimos registrar tu lugar. Intenta de nuevo en un momento.', campo);
       return;
     }
 
@@ -181,6 +203,9 @@ const { clase = '', fecha = '', titulo = '' } = Astro.props;
   .rf select, .rf input { min-width: 0; max-width: 100%; }
   .rf__btn { width: 100%; padding-block: 17px; font-size: 17px; }
   .rf__note { font-size: 13px; color: var(--muted); text-align: center; }
+  .rf__error { margin: 0; font-size: 16px; font-weight: 600; color: #b3121d; }
+  .rf__error[hidden] { display: none; }
+  .rf :global(.rf__mal input), .rf :global(.rf__mal select) { border-color: #b3121d; }
   .rf__ya { display: grid; gap: 10px; background: var(--red-soft); border-radius: 16px; padding: 16px; font-size: 15px; }
   .rf__ya[hidden], .rf__btn[hidden] { display: none; }
   .rf__ya .lnk { background: none; border: 0; font: inherit; font-size: 14px; color: var(--fuerte); text-decoration: underline; cursor: pointer; padding: 0; justify-self: center; }
